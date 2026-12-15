@@ -525,13 +525,13 @@ function renderArtists(){
     choice.options.length = 1;
     profiles.replaceChildren();
     for(const person of artists){
-        const name = person.slug === 'samira' && lang !== 'ru' ? 'Samira' : person.name;
+        const name = lang === 'ru' ? person.name : person.name.replace(/^Самира(?= |$)/, 'Samira');
         choice.add(new Option(name,person.slug));
         const article = document.createElement('article');
         article.innerHTML = '<div class="artist"><div class="portrait" aria-hidden="true"></div><div><h3></h3><p></p></div><a href="#booking" class="btn" aria-haspopup="dialog"></a></div><div class="portfolio"></div>';
         article.querySelector('h3').textContent = name;
         const avatar = article.querySelector('.portrait');
-        avatar.textContent = name[0];
+        avatar.textContent = name[0] + (name.match(/ [0-9]+$/)?.[0] || '');
         const portfolio = article.querySelector('.portfolio');
         for(const photo of person.photos){
             const image = new Image();
@@ -546,7 +546,7 @@ function renderArtists(){
         article.querySelector('p').textContent = portfolio.childElementCount ? heading[lang] : pending[lang];
         const link = article.querySelector('a');
         link.textContent = {
-            ru: person.slug === 'samira' ? 'Записаться к Самире' : 'Выбрать мастера',
+            ru: /^Самира( [0-9]+)?$/.test(name) ? 'Записаться к '+name.replace(/^Самира/, 'Самире') : 'Выбрать мастера',
             uz: name+'ga yozilish', en:'Book with '+name, tr:name+' ile randevu al'
         }[lang];
         link.onclick = event => {
@@ -572,7 +572,8 @@ async function loadArtists(){
 }
 loadArtists().catch(()=>{
     if(!artists.length){
-        artists.push({slug:'samira',name:'Самира',photos:[]});
+        artists.push({slug:'samira',name:'Самира',photos:[]},{slug:'samira-2',name:'Самира 2',photos:[]});
+        shuffleArtists(artists);
         renderArtists();
     }
 });
