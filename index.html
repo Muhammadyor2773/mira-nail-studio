@@ -60,7 +60,46 @@ h2{font-size:34px}
         gap: 15px;
     }
 }
-#booking{background:#eee6dd}
+#booking {
+    width:min(560px,94vw);
+    max-height:92vh;
+    max-height:92dvh;
+    padding:32px;
+    border:0;
+    border-radius:22px;
+    background:#faf8f5;
+    color:#302923;
+    overscroll-behavior:contain;
+    box-shadow:0 24px 80px #28191030;
+    --offset:18px;
+}
+#booking[open]{animation:enter .3s ease-out}
+#booking::backdrop{background:#291e1866;backdrop-filter:blur(7px)}
+body:has(#booking[open]){overflow:hidden}
+#booking h2{padding-right:34px;font-size:clamp(28px,5vw,36px)}
+#booking .close{position:absolute;top:15px;right:15px;background:#efe7df;width:38px;height:38px;border-radius:50%;font-size:25px;color:inherit}
+#booking .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:14px}
+#booking .days button{background:#eee6dd;border-radius:9px;padding:8px 0;font-size:12px;color:inherit}
+#booking .days strong{display:block;font:21px Georgia,serif;margin-top:4px}
+#booking .days [aria-pressed=true]{background:#48362d;color:white}
+#booking [role=status]:empty{display:none}
+#booking [data-message=received]{white-space:pre-line;text-align:center;font:22px/1.5 Georgia,serif;outline:0;padding:18px 0;animation:enter .4s ease-out}
+#booking [data-message=received]::before{content:"✓";display:block;margin:0 auto 18px;background:#e0e8dc;color:#36563a;width:54px;border-radius:50%;font:26px/54px Arial}
+#booking:has([data-message=received]) form>p:first-of-type{display:none}
+#booking .btn,.mobile-book{border-radius:10px}
+.mobile-book{display:none}
+.contact .btn{margin-inline:4px}
+@keyframes enter{from{transform:translateY(var(--offset));opacity:0}to{transform:translateY(0);opacity:1}}
+@media(max-width:700px){
+    #booking{margin:auto 0 0;width:100%;max-width:100%;border-radius:22px 22px 0 0;padding:24px 18px calc(24px + env(safe-area-inset-bottom));--offset:100%}
+    .mobile-book{display:block;position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:16px;right:16px;text-align:center;box-shadow:0 6px 24px #24180f33;z-index:5}
+    body:has(#booking[open]) .mobile-book{display:none}
+    footer{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    #booking[open],#booking [data-message=received]{animation:none}
+}
 #booking form{max-width:650px;margin:auto;text-align:left}
 #booking h2{margin:0 0 12px}
 #booking p{color:#604f46;line-height:1.55}
@@ -125,9 +164,10 @@ h2{font-size:34px}
 <a class="btn" href="https://t.me/samiramiy" data-ru="Узнать стоимость" data-uz="Narxlarni bilish">Узнать стоимость</a>
 </section>
 
-<section id="booking">
+<dialog id="booking" aria-labelledby="booking-title">
+<button type="button" class="close" aria-label="Закрыть">×</button>
 <form id="appointment">
-<h2 data-ru="Онлайн-запись" data-uz="Onlayn yozilish" data-en="Book an appointment" data-tr="Online randevu">Онлайн-запись</h2>
+<h2 id="booking-title" data-ru="Онлайн-запись" data-uz="Onlayn yozilish" data-en="Book an appointment" data-tr="Online randevu">Онлайн-запись</h2>
 <p data-ru="Выберите желаемое время по Ташкенту. Студия свяжется с вами для подтверждения записи." data-uz="Toshkent vaqti bilan qulay vaqtni tanlang. Tasdiqlash uchun siz bilan bog‘lanamiz." data-en="Choose your preferred time in Tashkent. We’ll contact you to confirm." data-tr="Taşkent saatine göre bir saat seçin. Onay için sizinle iletişime geçeceğiz.">Выберите желаемое время по Ташкенту. Студия свяжется с вами для подтверждения записи.</p>
 <div id="fields">
 <label><span data-ru="Услуга" data-uz="Xizmat" data-en="Service" data-tr="Hizmet">Услуга</span>
@@ -137,6 +177,7 @@ h2{font-size:34px}
 <option value="Наращивание ногтей" data-ru="Наращивание ногтей" data-uz="Tirnoq uzaytirish">Наращивание ногтей</option>
 <option value="Педикюр" data-ru="Педикюр" data-uz="Pedikyur">Педикюр</option>
 </select></label>
+<div class="days"></div>
 <div class="when">
 <label><span data-ru="Дата" data-uz="Sana" data-en="Date" data-tr="Tarih">Дата</span><input type="date" name="requested_day" required></label>
 <label><span data-ru="Желаемое время" data-uz="Qulay vaqt" data-en="Preferred time" data-tr="Tercih edilen saat">Желаемое время</span><input type="time" name="requested_time" max="23:58" required></label>
@@ -147,7 +188,7 @@ h2{font-size:34px}
 </div>
 <p role="status" tabindex="-1"></p>
 </form>
-</section>
+</dialog>
 
 <section id="gallery">
 <div class="label">NAIL INSPIRATION</div>
@@ -164,6 +205,7 @@ h2{font-size:34px}
 <div class="label">YOUR BEAUTY MOMENT</div>
 <h2 data-ru="Время для себя" data-uz="O‘zingiz uchun vaqt">Время для себя</h2>
 <p data-ru="Запишитесь на маникюр в Mira Nail Studio." data-uz="Mira Nail Studio manikyuriga yoziling.">Запишитесь на маникюр в Mira Nail Studio.</p>
+<a class="btn" href="#booking" data-ru="Записаться онлайн" data-uz="Onlayn yozilish">Записаться онлайн</a>
 <a class="btn" href="https://t.me/samiramiy" data-ru="Написать в Telegram" data-uz="Telegram orqali yozish">Написать в Telegram</a>
 </section>
 
@@ -174,6 +216,7 @@ h2{font-size:34px}
 <a href="https://t.me/samiramiy">Telegram</a>
 <p>© 2026 Mira Nail Studio</p>
 </footer>
+<a class="btn mobile-book" href="#booking" data-ru="Записаться онлайн" data-uz="Onlayn yozilish">Записаться онлайн</a>
 
 <script>
 const translations = {
@@ -286,10 +329,10 @@ function language(lang) {
 
 
 const form = document.getElementById('appointment');
-const submitButton = form.querySelector('button');
+const submitButton = form.querySelector('[type=submit]');
 const feedback = form.querySelector('[role=status]');
 const messages = {
-    received: ['Заявка получена. Дождитесь подтверждения студии.', 'So‘rovingiz qabul qilindi. Studiya tasdig‘ini kuting.', 'Request received. Please wait for studio confirmation.', 'Talebiniz alındı. Lütfen stüdyo onayını bekleyin.'],
+    received: ['Спасибо! Ваша заявка принята 🤍\nСкоро наши мастера выйдут на связь.', 'Rahmat! So‘rovingiz qabul qilindi 🤍\nTez orada ustalarimiz siz bilan bog‘lanadi.', 'Thank you! We’ve received your request 🤍\nOur nail artists will be in touch soon.', 'Teşekkürler! Talebiniz alındı 🤍\nUzmanlarımız yakında sizinle iletişime geçecek.'],
     date: ['Выберите будущее время в ближайшие 90 дней.', 'Keyingi 90 kun ichida kelajakdagi vaqtni tanlang.', 'Choose a future time within 90 days.', 'Önümüzdeki 90 gün içinde bir saat seçin.'],
     invalid: ['Проверьте имя и номер телефона с кодом страны.', 'Ism va telefon raqamini mamlakat kodi bilan tekshiring.', 'Check your name and phone number with country code.', 'Adınızı ve ülke koduyla telefon numaranızı kontrol edin.'],
     limit: ['Повторите через 15 минут.', '15 daqiqadan keyin qayta urining.', 'Try again in 15 minutes.', '15 dakika sonra tekrar deneyin.'],
@@ -307,8 +350,65 @@ function calendarBounds() {
     day.min = tashkent.format(new Date());
     day.max = tashkent.format(new Date(Date.now() + 90 * 86400000));
 }
-calendarBounds();
-form.elements.requested_day.addEventListener('focus', calendarBounds);
+const dialog = document.getElementById('booking');
+const day = form.elements.requested_day;
+const time = form.elements.requested_time;
+const days = dialog.querySelector('.days');
+const closeButton = dialog.querySelector('.close');
+function updateTime() {
+    const next = new Date(Date.now() + 60000);
+    const clock = new Intl.DateTimeFormat('sv-SE', {
+        timeZone:'Asia/Tashkent', hour:'2-digit', minute:'2-digit'
+    });
+    time.min = day.value === day.min ? clock.format(next) : '';
+    for (const button of days.children) {
+        button.setAttribute('aria-pressed', button.value === day.value);
+    }
+}
+function showBooking() {
+    calendarBounds();
+    const lang = document.documentElement.lang;
+    closeButton.setAttribute('aria-label', {ru:'Закрыть',uz:'Yopish',en:'Close',tr:'Kapat'}[lang]);
+    days.replaceChildren();
+    for (let offset=0; offset<7; offset++) {
+        const date = new Date(day.min+'T12:00:00Z');
+        date.setUTCDate(date.getUTCDate()+offset);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.value = date.toISOString().slice(0,10);
+        button.setAttribute('aria-label', date.toLocaleDateString(lang,{dateStyle:'full',timeZone:'UTC'}));
+        button.textContent = date.toLocaleDateString(lang,{weekday:'short',timeZone:'UTC'});
+        const number = document.createElement('strong');
+        number.textContent = date.getUTCDate();
+        button.append(number);
+        button.onclick = () => {
+            day.value = button.value;
+            updateTime();
+        };
+        days.append(button);
+    }
+    updateTime();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+}
+day.addEventListener('input',updateTime);
+closeButton.onclick = () => dialog.close();
+dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+});
+for (const link of document.querySelectorAll('a[href="#booking"]')) {
+    link.setAttribute('aria-haspopup','dialog');
+    link.onclick = event => {
+        event.preventDefault();
+        showBooking();
+    };
+}
+window.addEventListener('hashchange', () => {
+    if (location.hash === '#booking' && !dialog.open) showBooking();
+});
 let previousPayload;
 let requestId;
 form.addEventListener('submit', async event => {
@@ -345,6 +445,7 @@ form.addEventListener('submit', async event => {
         if (result === 'received') {
             form.reset();
             document.getElementById('fields').hidden = true;
+            if (!dialog.open) showBooking();
             feedback.focus();
         }
     } catch {
@@ -355,9 +456,19 @@ form.addEventListener('submit', async event => {
     }
 });
 
+dialog.addEventListener('close', () => {
+    if (location.hash === '#booking') history.replaceState(null,'',location.pathname+location.search);
+    if (feedback.dataset.message === 'received') {
+        document.getElementById('fields').hidden = false;
+        feedback.textContent = '';
+        delete feedback.dataset.message;
+        previousPayload = undefined;
+    }
+});
 let savedLanguage;
 try { savedLanguage = localStorage.getItem('miraLanguage'); } catch { /* Private browsing */ }
 language(['ru', 'uz', 'en', 'tr'].includes(savedLanguage) ? savedLanguage : 'ru');
+if (location.hash === '#booking') showBooking();
 </script>
 </body>
 </html>
