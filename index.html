@@ -111,6 +111,25 @@ body:has(#booking[open]){overflow:hidden}
 #booking button:disabled{opacity:.6}
 #booking [role=status]{font-weight:bold}
 @media(max-width:440px){#booking .when{grid-template-columns:1fr}}
+#artists{background:white}
+#artists h2{margin:0 0 32px}
+.artist{padding:30px 0;border-top:1px solid #e5ded6;display:flex;align-items:center;gap:28px}
+.portrait{display:grid;place-items:center;width:112px;height:112px;flex:none;border-radius:50%;background:#eee3db;color:#775748;font:italic 54px Georgia;overflow:hidden}
+.portrait img{width:100%;height:100%;object-fit:cover;min-height:0}
+.artist h3{font:normal 32px Georgia;margin:0}
+.artist p{margin:6px 0 0}
+.artist .btn{margin:0 0 0 auto;border-radius:10px;text-align:center}
+.portfolio{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+.portfolio img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.portfolio:empty{display:none}
+@media(max-width:850px){
+    .artist{flex-wrap:wrap;gap:18px}
+    .portrait{width:78px;height:78px;font-size:38px}
+    .artist .btn{width:100%}
+    .artist div:nth-child(2){flex:1;min-width:145px}
+    .portfolio{gap:7px}
+    header{flex-wrap:wrap;gap:12px}
+}
 </style>
 </head>
 <body>
@@ -120,6 +139,7 @@ body:has(#booking[open]){overflow:hidden}
 <nav>
 <a href="#services" data-ru="Услуги" data-uz="Xizmatlar">Услуги</a>
 <a href="#gallery" data-ru="Работы" data-uz="Ishlarimiz">Работы</a>
+<a href="#artists" data-ru="Мастера" data-uz="Ustalar" data-en="Artists" data-tr="Uzmanlar">Мастера</a>
 <a href="#contact" data-ru="Контакты" data-uz="Aloqa">Контакты</a>
 </nav>
 <div>
@@ -170,6 +190,10 @@ body:has(#booking[open]){overflow:hidden}
 <h2 id="booking-title" data-ru="Онлайн-запись" data-uz="Onlayn yozilish" data-en="Book an appointment" data-tr="Online randevu">Онлайн-запись</h2>
 <p data-ru="Выберите желаемое время по Ташкенту. Студия свяжется с вами для подтверждения записи." data-uz="Toshkent vaqti bilan qulay vaqtni tanlang. Tasdiqlash uchun siz bilan bog‘lanamiz." data-en="Choose your preferred time in Tashkent. We’ll contact you to confirm." data-tr="Taşkent saatine göre bir saat seçin. Onay için sizinle iletişime geçeceğiz.">Выберите желаемое время по Ташкенту. Студия свяжется с вами для подтверждения записи.</p>
 <div id="fields">
+<label><span data-ru="Мастер" data-uz="Usta" data-en="Nail artist" data-tr="Uzman">Мастер</span>
+<select name="artist">
+<option value="" data-ru="Любой мастер" data-uz="Istalgan usta" data-en="Any available artist" data-tr="Fark etmez">Любой мастер</option>
+</select></label>
 <label><span data-ru="Услуга" data-uz="Xizmat" data-en="Service" data-tr="Hizmet">Услуга</span>
 <select name="service" required>
 <option value="Маникюр" data-ru="Маникюр" data-uz="Manikyur">Маникюр</option>
@@ -201,6 +225,10 @@ body:has(#booking[open]){overflow:hidden}
 <a class="btn" href="https://www.instagram.com/mira.studio.tashkent/" data-ru="Наш Instagram" data-uz="Instagram sahifamiz">Наш Instagram</a>
 </section>
 
+<section id="artists">
+<h2 data-ru="Наши мастера" data-uz="Ustalarimiz" data-en="Our nail artists" data-tr="Uzmanlarımız">Наши мастера</h2>
+<div id="profiles"></div>
+</section>
 <section class="contact" id="contact">
 <div class="label">YOUR BEAUTY MOMENT</div>
 <h2 data-ru="Время для себя" data-uz="O‘zingiz uchun vaqt">Время для себя</h2>
@@ -214,6 +242,7 @@ body:has(#booking[open]){overflow:hidden}
 <p>Tashkent · Uzbekistan</p>
 <a href="https://www.instagram.com/mira.studio.tashkent/">Instagram</a>
 <a href="https://t.me/samiramiy">Telegram</a>
+<p><a href="master.html" data-ru="Кабинет мастера" data-uz="Usta kabineti" data-en="Artist login" data-tr="Uzman girişi">Кабинет мастера</a></p>
 <p>© 2026 Mira Nail Studio</p>
 </footer>
 <a class="btn mobile-book" href="#booking" data-ru="Записаться онлайн" data-uz="Onlayn yozilish">Записаться онлайн</a>
@@ -311,6 +340,7 @@ document.querySelectorAll('[data-ru]').forEach(el => {
 
 function language(lang) {
     document.documentElement.lang = lang;
+    renderArtists();
     if (feedback.dataset.message) showMessage(feedback.dataset.message);
 
     document.querySelectorAll('[data-ru]').forEach(el => {
@@ -403,6 +433,7 @@ for (const link of document.querySelectorAll('a[href="#booking"]')) {
     link.setAttribute('aria-haspopup','dialog');
     link.onclick = event => {
         event.preventDefault();
+        form.elements.artist.value = '';
         showBooking();
     };
 }
@@ -422,6 +453,7 @@ form.addEventListener('submit', async event => {
         showMessage('invalid');
         return;
     }
+    if (!values.artist) delete values.artist;
     const payload = JSON.stringify(values);
     if (previousPayload !== payload) {
         requestId = crypto.randomUUID();
@@ -432,7 +464,8 @@ form.addEventListener('submit', async event => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-        const response = await fetch('https://djjzdhmgfwspkszlhcgu.supabase.co/rest/v1/rpc/mira_submit_booking', {
+        const rpc = values.artist ? 'mira_artist_booking' : 'mira_submit_booking';
+        const response = await fetch(apiBase+'rpc/'+rpc, {
             method: 'POST',
             headers: {apikey: 'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB', 'Content-Type': 'application/json'},
             body: JSON.stringify({...values, request_id:requestId}),
@@ -465,6 +498,61 @@ dialog.addEventListener('close', () => {
         previousPayload = undefined;
     }
 });
+const apiBase = 'https://djjzdhmgfwspkszlhcgu.supabase.co/rest/v1/';
+const artists = [{slug:'samira',name:'Самира',photos:[]}];
+function renderArtists(){
+    const lang = document.documentElement.lang;
+    const profiles = document.getElementById('profiles');
+    const choice = form.elements.artist;
+    const selected = choice.value;
+    choice.options.length = 1;
+    profiles.replaceChildren();
+    for(const person of artists){
+        const name = person.slug === 'samira' && lang !== 'ru' ? 'Samira' : person.name;
+        choice.add(new Option(name,person.slug));
+        const article = document.createElement('article');
+        article.innerHTML = '<div class="artist"><div class="portrait" aria-hidden="true"></div><div><h3></h3><p></p></div><a href="#booking" class="btn" aria-haspopup="dialog"></a></div><div class="portfolio"></div>';
+        article.querySelector('h3').textContent = name;
+        const avatar = article.querySelector('.portrait');
+        avatar.textContent = name[0];
+        const portfolio = article.querySelector('.portfolio');
+        for(const photo of person.photos){
+            const image = new Image();
+            image.loading = 'lazy';
+            image.alt = name;
+            image.src = photo.photo;
+            if(photo.slot === 0) avatar.replaceChildren(image);
+            else portfolio.append(image);
+        }
+        const heading = {ru:'Работы мастера',uz:'Ustaning ishlari',en:'Portfolio',tr:'Çalışmalar'};
+        const pending = {ru:'Скоро здесь появятся работы',uz:'Tez orada ishlar joylanadi',en:'Portfolio coming soon',tr:'Çalışmalar yakında burada'};
+        article.querySelector('p').textContent = portfolio.childElementCount ? heading[lang] : pending[lang];
+        const link = article.querySelector('a');
+        link.textContent = {
+            ru: person.slug === 'samira' ? 'Записаться к Самире' : 'Выбрать мастера',
+            uz: name+'ga yozilish', en:'Book with '+name, tr:name+' ile randevu al'
+        }[lang];
+        link.onclick = event => {
+            event.preventDefault();
+            choice.value = person.slug;
+            showBooking();
+        };
+        profiles.append(article);
+    }
+    choice.value = selected;
+}
+async function loadArtists(){
+    const response = await fetch(apiBase+'mira_artists?select=slug,name,photos:mira_portfolio(slot,photo)&order=slug&photos.order=slot',{
+        headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB'}
+    });
+    if(!response.ok) return;
+    const rows = await response.json();
+    if(rows.length){
+        artists.splice(0,artists.length,...rows);
+        renderArtists();
+    }
+}
+loadArtists().catch(()=>{ /* Keep the built-in profile when offline. */ });
 let savedLanguage;
 try { savedLanguage = localStorage.getItem('miraLanguage'); } catch { /* Private browsing */ }
 language(['ru', 'uz', 'en', 'tr'].includes(savedLanguage) ? savedLanguage : 'ru');
