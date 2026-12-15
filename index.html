@@ -1,116 +1,3 @@
-
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mira Nail Studio</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-            background: #f8f5f1;
-            color: #302923;
-            font-family: Arial, sans-serif;
-        }
-        header {
-            padding: 30px;
-            text-align: center;
-            background: white;
-        }
-        .logo {
-            font-family: Georgia, serif;
-            font-size: 48px;
-            letter-spacing: 8px;
-        }
-        .subtitle {
-            font-size: 12px;
-            letter-spacing: 5px;
-        }
-        .hero {
-            padding: 100px 20px;
-            text-align: center;
-        }
-        h1 {
-            font-family: Georgia, serif;
-            font-size: clamp(36px, 6vw, 64px);
-            font-weight: normal;
-        }
-        p {
-            line-height: 1.8;
-            color: #85766c;
-        }
-        .button {
-            display: inline-block;
-            background: #302923;
-            color: white;
-            padding: 18px 35px;
-            text-decoration: none;
-            margin-top: 20px;
-            transition: 0.3s;
-        }
-        .button:hover {
-            background: #a68b7c;
-        }
-        .services {
-            background: white;
-            padding: 60px 20px;
-            text-align: center;
-        }
-        .service {
-            max-width: 500px;
-            margin: 20px auto;
-            padding: 20px;
-            border-bottom: 1px solid #ddd;
-        }
-        footer {
-            text-align: center;
-            padding: 40px 20px;
-        }
-        footer a {
-            color: #85766c;
-            margin: 10px;
-        }
-    </style>
-</head>
-<body>
-
-    <header>
-        <div class="logo">Mira</div>
-        <div class="subtitle">NAIL STUDIO</div>
-    </header>
-
-    <section class="hero">
-        <p>NAIL STUDIO · TASHKENT</p>
-        <h1>Красота в каждой детали.</h1>
-        <p>Эстетика, нежность и безупречный маникюр.</p>
-        <a class="button" href="https://t.me/samiramiy" target="_blank" rel="noopener noreferrer">
-            Записаться на маникюр
-        </a>
-    </section>
-
-    <section class="services">
-        <h2>Наши услуги</h2>
-        <div class="service">Маникюр</div>
-        <div class="service">Покрытие гель-лаком</div>
-        <div class="service">Наращивание ногтей</div>
-        <div class="service">Педикюр</div>
-        <p>Стоимость уточняйте при записи.</p>
-    </section>
-
-    <footer>
-        <h2>Mira Nail Studio</h2>
-        <p>Ташкент, Узбекистан</p>
-        <a href="https://www.instagram.com/mira.studio.tashkent/">Instagram</a>
-        <a href="https://t.me/samiramiy">Telegram</a>
-        <p>© 2026 Mira Nail Studio</p>
-    </footer>
-
-</body>
-</html>
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -158,6 +45,21 @@ section{padding:50px 6%}
 .gallery img{height:350px}
 h2{font-size:34px}
 }
+
+.lang {
+    margin: 2px;
+    border-radius: 4px;
+}
+.lang.active {
+    background: #302923;
+    color: white;
+}
+@media(max-width:700px) {
+    header {
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+}
 </style>
 </head>
 <body>
@@ -171,7 +73,9 @@ h2{font-size:34px}
 </nav>
 <div>
 <button class="lang" onclick="language('ru')">RU</button>
-<button class="lang" onclick="language('uz')">UZ</button>
+    <button class="lang" onclick="language('uz')">UZ</button>
+    <button class="lang" onclick="language('en')">EN</button>
+    <button class="lang" onclick="language('tr')">TR</button>
 </div>
 </header>
 
@@ -234,35 +138,6 @@ h2{font-size:34px}
 <a href="https://t.me/samiramiy">Telegram</a>
 <p>© 2026 Mira Nail Studio</p>
 </footer>
-
-<script>
-function language(lang){
-document.documentElement.lang=lang;
-document.querySelectorAll('[data-'+lang+']').forEach(function(el){
-el.textContent=el.getAttribute('data-'+lang);
-});
-}
-</script>
-
-</body>
-</html>
-
-<style>
-.lang {
-    margin: 2px;
-    border-radius: 4px;
-}
-.lang.active {
-    background: #302923;
-    color: white;
-}
-@media(max-width:700px) {
-    header {
-        flex-wrap: wrap;
-        gap: 15px;
-    }
-}
-</style>
 
 <script>
 const translations = {
@@ -355,15 +230,6 @@ document.querySelectorAll('[data-ru]').forEach(el => {
     }
 });
 
-const langBox = document.querySelector('.lang').parentElement;
-
-langBox.innerHTML = `
-    <button class="lang" onclick="language('ru')">RU</button>
-    <button class="lang" onclick="language('uz')">UZ</button>
-    <button class="lang" onclick="language('en')">EN</button>
-    <button class="lang" onclick="language('tr')">TR</button>
-`;
-
 function language(lang) {
     document.documentElement.lang = lang;
 
@@ -378,8 +244,12 @@ function language(lang) {
         );
     });
 
-    localStorage.setItem('miraLanguage', lang);
+    try { localStorage.setItem('miraLanguage', lang); } catch { /* Private browsing */ }
 }
 
-language(localStorage.getItem('miraLanguage') || 'ru');
+let savedLanguage;
+try { savedLanguage = localStorage.getItem('miraLanguage'); } catch { /* Private browsing */ }
+language(['ru', 'uz', 'en', 'tr'].includes(savedLanguage) ? savedLanguage : 'ru');
 </script>
+</body>
+</html>
