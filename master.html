@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Моё расписание · MIRA NAILS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f4f1;color:#342722;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 32px,620px);margin:6vh auto}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #decec6;padding-bottom:20px}
+.brand,h1{font:normal 34px Georgia,serif}
+.brand{letter-spacing:5px}.brand small{font:12px system-ui;letter-spacing:4px}
+form,article{background:white;border:1px solid #eadfd9;border-radius:16px;padding:20px;margin:16px 0}
+label{display:block;margin-bottom:16px}
+input,button{font:inherit;border-radius:10px;padding:12px 16px}
+input{display:block;width:100%;border:1px solid #baa9a0;margin-top:6px;background:white;color:inherit}
+button{cursor:pointer;background:#604338;border:0;color:white}
+button:disabled{opacity:.6}
+a,#status,small{color:#73584d}
+article{overflow-wrap:anywhere}article p{white-space:pre-wrap;margin:8px 0 0}
+h2{font-size:18px;margin:8px 0}#date{width:auto;max-width:100%}
+#photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+#photos button{width:100%;padding:8px}
+#portfolio select{font:inherit;width:100%;padding:10px}
+</style>
+<main>
+<header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
+<h1 id="title">Вход для мастера</h1>
+<form id="login">
+<label>Электронная почта<input id="email" type="email" autocomplete="username" required></label>
+<label>Пароль<input id="password" type="password" autocomplete="current-password" required></label>
+<div class="row"><button id="submit">Войти</button><a href="index.html">На сайт студии</a></div>
+</form>
+<section id="schedule" hidden>
+<div class="row"><input type="date" aria-label="День записи" id="date" required><button id="refresh">Обновить</button></div>
+</section>
+<p id="status" role="status"></p><div id="events"></div>
+<details id="portfolio" hidden>
+<summary>Моё фото и работы</summary>
+<form id="upload">
+<label>Что добавить<select id="kind"><option value="avatar">Фото профиля</option><option value="work">Фото работы</option></select></label>
+<label>Фотография<input type="file" id="file" accept="image/jpeg,image/png,image/webp" required></label>
+<button>Опубликовать на сайте</button>
+</form>
+<p role="status" id="notice"></p>
+<div id="photos"></div>
+</details>
+</main>
+<script>
+const base='https://djjzdhmgfwspkszlhcgu.supabase.co';
+const apikey='sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB';
+const get=id=>document.getElementById(id);
+const date=get('date');
+date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent'}).format(new Date());
+let session=null;
+let generation=0;
+let expiry;
+async function request(path,token,body){
+    const headers={apikey,'Content-Type':'application/json'};
+    if(token) headers.Authorization='Bearer '+token;
+    const response=await fetch(base+path,{method:body?'POST':'GET',headers,
+        body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(15000)});
+    if(!response.ok) throw Error(String(response.status));
+    return response.status===204 ? null : response.json();
+}
+function signOut(message){
+    generation++;
+    clearTimeout(expiry);
+    const old=session;
+    session=null;
+    get('portfolio').hidden=true;
+    get('portfolio').open=false;
+    get('photos').replaceChildren();
+    get('upload').reset();
+    get('notice').textContent='';
+    get('events').replaceChildren();
+    get('login').hidden=false;
+    get('login').reset();
+    get('logout').hidden=get('schedule').hidden=true;
+    get('title').textContent='Вход для мастера';
+    get('status').textContent=message;
+    if(old) request('/auth/v1/logout?scope=local',old.access_token,{}).catch(()=>{});
+}
+function addText(parent,tag,text){
+    const element=document.createElement(tag);
+    element.textContent=text;
+    parent.append(element);
+}
+async function refresh(){
+    const current=session;
+    if(!current) return;
+    const attempt=++generation;
+    const list=get('events');
+    list.replaceChildren();
+    if(!date.value){get('status').textContent='Выберите дату.';return;}
+    get('status').textContent='Обновляем расписание…';
+    try {
+        const rows=await request('/rest/v1/mira_calendar?select=data&data->>date=eq.'+
+            encodeURIComponent(date.value)+'&data->>master_id=eq.'+current.user.id+'&order=data->>start.asc',current.access_token);
+        if(attempt!==generation) return;
+        for(const {data} of rows){
+            if(data.master_id!==current.user.id || data.date!==date.value) continue;
+            const card=document.createElement('article');
+            const state=data.state==='done'?'Выполнено':data.state==='cancelled'?'Отменено':'Запланировано';
+            addText(card,'small',data.start+'–'+data.end+' · '+state);
+            addText(card,'h2',data.title);
+            if(data.note) addText(card,'p',data.note);
+            list.append(card);
+        }
+        get('status').textContent=list.childElementCount?'':'На этот день записей нет.';
+    } catch(error){
+        if(attempt!==generation) return;
+        if(['401','403'].includes(error.message)) signOut('Войдите снова.');
+        else get('status').textContent='Не удалось загрузить расписание. Нажмите «Обновить».';
+    }
+}
+get('login').onsubmit=async event=>{
+    event.preventDefault();
+    if(get('submit').disabled) return;
+    get('submit').disabled=true;
+    get('status').textContent='Проверяем доступ…';
+    try{
+        const data=await request('/auth/v1/token?grant_type=password',null,{
+            email:get('email').value.trim(),password:get('password').value});
+        get('password').value='';
+        session=data;
+        const staff=await request('/rest/v1/mira_staff?select=display_name,artist_slug&role=eq.master&active=eq.true&user_id=eq.'+data.user.id,data.access_token);
+        if(!staff.length){signOut('Для этой учётной записи доступ мастера закрыт.');return;}
+        data.artist=staff[0].artist_slug;
+        if(data.artist){
+            get('portfolio').hidden=false;
+            loadPortfolio(data);
+        }
+        get('login').hidden=true;
+        get('logout').hidden=get('schedule').hidden=false;
+        get('title').textContent='Моё расписание · '+staff[0].display_name;
+        expiry=setTimeout(()=>signOut('Войдите снова.'),data.expires_in*1000);
+        await refresh();
+    }catch(error){
+        signOut(error.message==='400'?'Проверьте почту и пароль.':'Не удалось проверить доступ. Повторите вход.');
+    }finally{get('submit').disabled=false;}
+};
+date.onchange=refresh;
+get('refresh').onclick=refresh;
+get('logout').onclick=()=>signOut('Вы вышли.');
+document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){generation++;get('events').replaceChildren();}
+    else refresh();
+});
+setInterval(()=>{if(!document.hidden) refresh();},60000);
+async function loadPortfolio(current){
+    try{
+        const rows=await request('/rest/v1/mira_portfolio?select=slot,photo&artist_slug=eq.'+current.artist+'&order=slot',current.access_token);
+        if(session!==current) return;
+        current.slots=rows.map(row=>row.slot);
+        const list=get('photos');
+        list.replaceChildren();
+        for(const row of rows){
+            const card=document.createElement('div');
+            const image=new Image();
+            image.src=row.photo;
+            image.alt=row.slot?'Работа':'Фото профиля';
+            const remove=document.createElement('button');
+            remove.textContent=row.slot?'Убрать работу':'Убрать аватар';
+            remove.onclick=()=>{
+                if(confirm('Удалить это фото с сайта?')) savePhoto(current,row.slot,null);
+            };
+            card.append(image,remove);
+            list.append(card);
+        }
+    }catch{
+        if(session===current) get('notice').textContent='Не удалось загрузить фотографии. Откройте раздел заново.';
+    }
+}
+get('portfolio').ontoggle=()=>{
+    if(get('portfolio').open && session?.artist) loadPortfolio(session);
+};
+async function compressPhoto(file){
+    if(file.size>15000000) throw Error();
+    const bitmap=await createImageBitmap(file);
+    const canvas=document.createElement('canvas');
+    const scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext('2d');
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    bitmap.close();
+    for(const quality of [.85,.7,.5,.3]){
+        const image=canvas.toDataURL('image/jpeg',quality);
+        if(image.length<=360000) return image;
+    }
+    throw Error();
+}
+async function savePhoto(current,slot,photo){
+    if(session!==current || current.saving) return;
+    current.saving=true;
+    get('notice').textContent='Сохраняем…';
+    try{
+        const filter=photo ? '' : '?artist_slug=eq.'+current.artist+'&slot=eq.'+slot;
+        const response=await fetch(base+'/rest/v1/mira_portfolio'+filter,{
+            method:photo?'POST':'DELETE',
+            headers:{apikey,Authorization:'Bearer '+current.access_token,'Content-Type':'application/json',
+                Prefer:slot===0 && photo?'resolution=merge-duplicates,return=representation':'return=representation'},
+            body:photo?JSON.stringify({artist_slug:current.artist,slot,photo}):undefined,
+            signal:AbortSignal.timeout(20000)
+        });
+        if(!response.ok || !(await response.json()).length) throw Error();
+        if(session!==current) return;
+        get('notice').textContent=photo?'Фото опубликовано.':'Фото удалено.';
+        get('file').value='';
+    }catch{
+        if(session===current) get('notice').textContent='Не удалось подтвердить изменение. Проверьте фото и повторите.';
+    }finally{
+        if(session===current) await loadPortfolio(current);
+        current.saving=false;
+    }
+}
+get('upload').onsubmit=async event=>{
+    event.preventDefault();
+    const current=session;
+    if(!current?.slots || current.saving) return;
+    const slot=get('kind').value==='avatar'?0:[1,2,3,4,5,6,7,8,9].find(n=>!current.slots.includes(n));
+    if(slot===undefined){get('notice').textContent='Уже опубликовано 9 работ. Уберите одну, чтобы добавить новую.';return;}
+    const button=get('upload').querySelector('button');
+    button.disabled=true;
+    try{
+        const photo=await compressPhoto(get('file').files[0]);
+        await savePhoto(current,slot,photo);
+    }catch{
+        if(session===current) get('notice').textContent='Выберите другое изображение до 15 МБ.';
+    }finally{button.disabled=false;}
+};
+</script>
+</html>
