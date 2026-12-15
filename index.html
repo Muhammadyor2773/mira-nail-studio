@@ -60,6 +60,18 @@ h2{font-size:34px}
         gap: 15px;
     }
 }
+#booking{background:#eee6dd}
+#booking form{max-width:650px;margin:auto;text-align:left}
+#booking h2{margin:0 0 12px}
+#booking p{color:#604f46;line-height:1.55}
+#booking label{display:block;margin:18px 0;font-size:15px;min-width:0}
+#booking input,#booking select{display:block;background:#fff;color:#302923;border:1px solid #c8b7ab;border-radius:6px;padding:13px;width:100%;min-width:0;font:16px Arial,sans-serif;margin-top:7px}
+#booking .when{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#booking .when label{margin:0}
+#booking button{width:100%;border:0;margin:0}
+#booking button:disabled{opacity:.6}
+#booking [role=status]{font-weight:bold}
+@media(max-width:440px){#booking .when{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -84,7 +96,7 @@ h2{font-size:34px}
 <div class="label">BEAUTY · TASHKENT</div>
 <h1 data-ru="Красота в каждой детали." data-uz="Har bir detalda go‘zallik.">Красота в каждой детали.</h1>
 <p data-ru="Маникюр, который подчёркивает вашу индивидуальность." data-uz="Sizning o‘ziga xosligingizni ta’kidlaydigan manikyur.">Маникюр, который подчёркивает вашу индивидуальность.</p>
-<a class="btn" href="https://t.me/samiramiy" target="_blank" rel="noopener noreferrer" data-ru="Записаться онлайн" data-uz="Onlayn yozilish">Записаться онлайн</a>
+<a class="btn" href="#booking" data-ru="Записаться онлайн" data-uz="Onlayn yozilish">Записаться онлайн</a>
 </div>
 <div class="hero-image">
 <img src="https://images.unsplash.com/photo-1604654894610-df63bc536371?w=1200&auto=format&fit=crop" alt="Маникюр">
@@ -111,6 +123,30 @@ h2{font-size:34px}
 <span data-ru="Уточнить цену" data-uz="Narxni aniqlash">Уточнить цену</span>
 </div>
 <a class="btn" href="https://t.me/samiramiy" data-ru="Узнать стоимость" data-uz="Narxlarni bilish">Узнать стоимость</a>
+</section>
+
+<section id="booking">
+<form id="appointment">
+<h2 data-ru="Онлайн-запись" data-uz="Onlayn yozilish" data-en="Book an appointment" data-tr="Online randevu">Онлайн-запись</h2>
+<p data-ru="Выберите желаемое время по Ташкенту. Студия свяжется с вами для подтверждения записи." data-uz="Toshkent vaqti bilan qulay vaqtni tanlang. Tasdiqlash uchun siz bilan bog‘lanamiz." data-en="Choose your preferred time in Tashkent. We’ll contact you to confirm." data-tr="Taşkent saatine göre bir saat seçin. Onay için sizinle iletişime geçeceğiz.">Выберите желаемое время по Ташкенту. Студия свяжется с вами для подтверждения записи.</p>
+<div id="fields">
+<label><span data-ru="Услуга" data-uz="Xizmat" data-en="Service" data-tr="Hizmet">Услуга</span>
+<select name="service" required>
+<option value="Маникюр" data-ru="Маникюр" data-uz="Manikyur">Маникюр</option>
+<option value="Покрытие гель-лаком" data-ru="Покрытие гель-лаком" data-uz="Gel-lak qoplamasi">Покрытие гель-лаком</option>
+<option value="Наращивание ногтей" data-ru="Наращивание ногтей" data-uz="Tirnoq uzaytirish">Наращивание ногтей</option>
+<option value="Педикюр" data-ru="Педикюр" data-uz="Pedikyur">Педикюр</option>
+</select></label>
+<div class="when">
+<label><span data-ru="Дата" data-uz="Sana" data-en="Date" data-tr="Tarih">Дата</span><input type="date" name="requested_day" required></label>
+<label><span data-ru="Желаемое время" data-uz="Qulay vaqt" data-en="Preferred time" data-tr="Tercih edilen saat">Желаемое время</span><input type="time" name="requested_time" max="23:58" required></label>
+</div>
+<label><span data-ru="Ваше имя" data-uz="Ismingiz" data-en="Your name" data-tr="Adınız">Ваше имя</span><input name="customer" autocomplete="name" maxlength="70" required></label>
+<label><span data-ru="Телефон" data-uz="Telefon" data-en="Phone" data-tr="Telefon">Телефон</span><input type="tel" name="phone" autocomplete="tel" maxlength="28" placeholder="+998 90 123 45 67" required></label>
+<button class="btn" type="submit" data-ru="Отправить заявку" data-uz="So‘rov yuborish" data-en="Send request" data-tr="Talep gönder">Отправить заявку</button>
+</div>
+<p role="status" tabindex="-1"></p>
+</form>
 </section>
 
 <section id="gallery">
@@ -232,6 +268,7 @@ document.querySelectorAll('[data-ru]').forEach(el => {
 
 function language(lang) {
     document.documentElement.lang = lang;
+    if (feedback.dataset.message) showMessage(feedback.dataset.message);
 
     document.querySelectorAll('[data-ru]').forEach(el => {
         el.textContent = el.dataset[lang] || el.dataset.ru;
@@ -246,6 +283,77 @@ function language(lang) {
 
     try { localStorage.setItem('miraLanguage', lang); } catch { /* Private browsing */ }
 }
+
+
+const form = document.getElementById('appointment');
+const submitButton = form.querySelector('button');
+const feedback = form.querySelector('[role=status]');
+const messages = {
+    received: ['Заявка получена. Дождитесь подтверждения студии.', 'So‘rovingiz qabul qilindi. Studiya tasdig‘ini kuting.', 'Request received. Please wait for studio confirmation.', 'Talebiniz alındı. Lütfen stüdyo onayını bekleyin.'],
+    date: ['Выберите будущее время в ближайшие 90 дней.', 'Keyingi 90 kun ichida kelajakdagi vaqtni tanlang.', 'Choose a future time within 90 days.', 'Önümüzdeki 90 gün içinde bir saat seçin.'],
+    invalid: ['Проверьте имя и номер телефона с кодом страны.', 'Ism va telefon raqamini mamlakat kodi bilan tekshiring.', 'Check your name and phone number with country code.', 'Adınızı ve ülke koduyla telefon numaranızı kontrol edin.'],
+    limit: ['Повторите через 15 минут.', '15 daqiqadan keyin qayta urining.', 'Try again in 15 minutes.', '15 dakika sonra tekrar deneyin.'],
+    sending: ['Отправляем…', 'Yuborilmoqda…', 'Sending…', 'Gönderiliyor…'],
+    error: ['Отправку подтвердить не удалось. Нажмите ещё раз.', 'Yuborish tasdiqlanmadi. Qayta urining.', 'Delivery could not be confirmed. Please retry.', 'Gönderim doğrulanamadı. Tekrar deneyin.']
+};
+function showMessage(key) {
+    feedback.dataset.message = key;
+    const languageIndex = ['ru','uz','en','tr'].indexOf(document.documentElement.lang);
+    feedback.textContent = messages[key][languageIndex];
+}
+function calendarBounds() {
+    const tashkent = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Tashkent'});
+    const day = form.elements.requested_day;
+    day.min = tashkent.format(new Date());
+    day.max = tashkent.format(new Date(Date.now() + 90 * 86400000));
+}
+calendarBounds();
+form.elements.requested_day.addEventListener('focus', calendarBounds);
+let previousPayload;
+let requestId;
+form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submitButton.disabled) return;
+    const values = Object.fromEntries(new FormData(form));
+    values.customer = values.customer.trim();
+    const digits = values.phone.replace(/[\s()\-]/g, '');
+    values.phone = /^\d{9}$/.test(digits) ? '+998' + digits : digits.replace(/^998/, '+998');
+    if (!values.customer || /[<>]/.test(values.customer) || !/^\+[1-9]\d{7,14}$/.test(values.phone)) {
+        showMessage('invalid');
+        return;
+    }
+    const payload = JSON.stringify(values);
+    if (previousPayload !== payload) {
+        requestId = crypto.randomUUID();
+        previousPayload = payload;
+    }
+    submitButton.disabled = true;
+    showMessage('sending');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+        const response = await fetch('https://djjzdhmgfwspkszlhcgu.supabase.co/rest/v1/rpc/mira_submit_booking', {
+            method: 'POST',
+            headers: {apikey: 'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB', 'Content-Type': 'application/json'},
+            body: JSON.stringify({...values, request_id:requestId}),
+            signal: controller.signal
+        });
+        if (!response.ok) throw Error();
+        const result = await response.json();
+        if (!['received','date','invalid','limit'].includes(result)) throw Error();
+        showMessage(result);
+        if (result === 'received') {
+            form.reset();
+            document.getElementById('fields').hidden = true;
+            feedback.focus();
+        }
+    } catch {
+        showMessage('error');
+    } finally {
+        clearTimeout(timer);
+        submitButton.disabled = false;
+    }
+});
 
 let savedLanguage;
 try { savedLanguage = localStorage.getItem('miraLanguage'); } catch { /* Private browsing */ }
