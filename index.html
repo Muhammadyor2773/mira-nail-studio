@@ -85,7 +85,6 @@ body:has(#booking[open]){overflow:hidden}
 #booking [role=status]:empty{display:none}
 #booking [data-message=received]{white-space:pre-line;text-align:center;font:22px/1.5 Georgia,serif;outline:0;padding:18px 0;animation:enter .4s ease-out}
 #booking [data-message=received]::before{content:"✓";display:block;margin:0 auto 18px;background:#e0e8dc;color:#36563a;width:54px;border-radius:50%;font:26px/54px Arial}
-#booking:has([data-message=received]) form>p:first-of-type{display:none}
 #booking .btn,.mobile-book{border-radius:10px}
 .mobile-book{display:none}
 .contact .btn{margin-inline:4px}
@@ -164,7 +163,7 @@ body:has(#booking[open]){overflow:hidden}
 #booking .note{font:13px/1.45 Arial;color:#715a61;margin:10px 0}
 #booking .review{background:#f9eff0;border-radius:18px;padding:18px;font:16px/1.65 Arial;white-space:pre-line;overflow-wrap:anywhere}
 #booking .back{background:none;color:var(--wine);text-align:left;padding:10px 0;font-size:14px;text-decoration:underline;text-underline-offset:4px}
-#booking [data-message=received]{font:500 20px/1.45 Arial}
+#booking [data-message=received]{display:block;font:500 18px/1.5 Arial;margin:0;padding:16px 0 4px}
 #booking .receipt{background:#f9eff0}
 #booking .wish{font:italic 17px Georgia}
 @media(max-width:700px){#booking{width:100%;padding:22px 16px calc(18px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0}}
@@ -355,7 +354,7 @@ body:has(#viewer[open]){overflow:hidden}
 <label><span data-ru="Телефон" data-uz="Telefon" data-en="Phone" data-tr="Telefon">Телефон</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="28" aria-describedby="statusText" placeholder="+998 90 123 45 67" required></label>
 <p class="note"><span data-ru="Студия свяжется с вами для подтверждения времени." data-uz="Vaqtni tasdiqlash uchun siz bilan bog‘lanamiz." data-en="We’ll contact you to confirm the time." data-tr="Saati onaylamak için sizinle iletişime geçeceğiz.">Студия свяжется с вами для подтверждения времени.</span></p><button class="btn" type="submit" data-ru="Отправить заявку" data-uz="So‘rov yuborish" data-en="Send request" data-tr="Talep gönder">Отправить заявку</button>
 </div>
-</div><p role="status" tabindex="-1" id="statusText"></p>
+</div><div role="status" tabindex="-1" aria-atomic="true" id="statusText"></div>
 <button class="btn done" type="button" hidden data-ru="Готово" data-uz="Tayyor" data-en="Done" data-tr="Tamam">Готово</button>
 </form>
 </dialog>
@@ -532,7 +531,7 @@ const wishes = [
 const messages = {
     phone: ['Проверьте номер. Например, +998 90 123 45 67.','Raqamni tekshiring. Masalan, +998 90 123 45 67.','Check your number. Example: +998 90 123 45 67.','Numarayı kontrol edin. Örnek: +998 90 123 45 67.'],
     name: ['Проверьте имя. Уберите знаки < и >.','Ismingizni tekshiring. < va > belgilarini olib tashlang.','Check your name and remove < and >.','Adınızı kontrol edin. < ve > işaretlerini kaldırın.'],
-    received: ['Спасибо, {name}! Ваша заявка принята 🤍\nСкоро наши мастера выйдут на связь.', 'Rahmat, {name}! So‘rovingiz qabul qilindi 🤍\nTez orada ustalarimiz siz bilan bog‘lanadi.', 'Thank you, {name}! We’ve received your request 🤍\nOur nail artists will be in touch soon.', 'Teşekkürler, {name}! Talebiniz alındı 🤍\nUzmanlarımız yakında sizinle iletişime geçecek.'],
+    received: ['Спасибо, {name}! 🤍\nМы получили вашу заявку.\nСкоро наши мастера свяжутся с вами, чтобы подтвердить время.', 'Rahmat, {name}! So‘rovingiz qabul qilindi 🤍\nTez orada ustalarimiz siz bilan bog‘lanadi.', 'Thank you, {name}! We’ve received your request 🤍\nOur nail artists will be in touch soon.', 'Teşekkürler, {name}! Talebiniz alındı 🤍\nUzmanlarımız yakında sizinle iletişime geçecek.'],
     date: ['Выберите будущее время в ближайшие 90 дней.', 'Keyingi 90 kun ichida kelajakdagi vaqtni tanlang.', 'Choose a future time within 90 days.', 'Önümüzdeki 90 gün içinde bir saat seçin.'],
     invalid: ['Проверьте имя и номер телефона с кодом страны.', 'Ism va telefon raqamini mamlakat kodi bilan tekshiring.', 'Check your name and phone number with country code.', 'Adınızı ve ülke koduyla telefon numaranızı kontrol edin.'],
     limit: ['Повторите через 15 минут.', '15 daqiqadan keyin qayta urining.', 'Try again in 15 minutes.', '15 dakika sonra tekrar deneyin.'],
@@ -768,7 +767,7 @@ form.addEventListener('submit', async event => {
     const lang = document.documentElement.lang;
     const dateLabel = new Date(values.requested_day+'T12:00:00Z').toLocaleDateString(lang,{dateStyle:'long',timeZone:'UTC'});
     const note = {
-        ru:'Время по Ташкенту. Дождитесь подтверждения студии.',
+        ru:'Желаемое время по Ташкенту',
         uz:'Toshkent vaqti. Studiyadan tasdiq kuting.',
         en:'Tashkent time. Please wait for the studio to confirm.',
         tr:'Taşkent saati. Lütfen stüdyonun onayını bekleyin.'
