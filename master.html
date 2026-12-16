@@ -170,6 +170,37 @@ details[open]>summary::after{content:"−"}
 .clientBox .contactLinks a:hover{box-shadow:0 3px 10px #79234722}
 .clientBox p{font-size:13px;color:#715460;margin-top:12px}
 @media(max-width:390px){.clientBox{padding:12px}.clientBox .initial{display:none}.clientBox dl{gap:6px 10px}}
+
+#showClients{width:100%;background:#713449;color:white;font-weight:600;display:flex;align-items:center;justify-content:space-between;padding:10px 20px;margin:14px 0}
+#showClients span{font:26px Georgia}#showClients[aria-expanded=true]{display:none}
+#clientScreen{margin-top:18px}
+#clientScreen h2{font:normal 27px Georgia;color:#512334}
+#clientScreen small,#clientScope,#bookNotice{color:#76545f;font-size:14px}
+#clientScreen button{font-size:14px;min-height:44px;padding:10px 15px}
+#clientScreen .row button[aria-pressed=true],#clientScreen .mainSave{background:#713449;color:white}
+#bookFilter .row{margin-top:10px}
+#bookList .entry{width:100%;display:block;text-align:left;border-radius:18px;background:#fff;color:#42252f;border:1px solid #ecdae0;margin:10px 0;padding:16px;overflow-wrap:anywhere}
+#bookList .entry:hover{border-color:#b5778f}
+#bookList .entry strong{display:block;font:normal 21px Georgia;margin-bottom:4px}
+#bookList .entry small{display:block;margin-top:6px;font-weight:400}
+#clientScreen .chip{display:inline-block;padding:5px 10px;background:#f4e2e9;color:#723245;border-radius:14px;font:600 13px system-ui;margin:6px 6px 0 0}
+#clientScreen .due{background:#f5e7d0;color:#79501e}
+#clientScreen .story{padding:16px;margin:12px 0}
+#clientScreen h3{margin:8px 0;font-size:18px}
+#clientScreen .story p{font-size:14px}
+#clientScreen textarea{display:block;font:inherit;resize:vertical;width:100%;padding:12px;border:1px solid #dec7d0;border-radius:13px;min-height:85px;margin-top:6px}
+#clientScreen .story form{padding:12px;box-shadow:none}
+#clientScreen .story img{display:block;width:100%;border-radius:16px;margin:10px 0}
+#clientScreen .story input[type=checkbox]{display:inline-block;width:18px;height:18px;vertical-align:middle;margin:0 8px 0 0}
+#clientScreen .story label{font-size:14px}
+#clientScreen .story input,#clientScreen .story textarea{font-size:16px}
+#clientScreen .story button{margin:5px 6px 3px 0}
+#clientScreen .soft{background:#f5e6ed;color:#713449}
+#clientScreen .profileLinks{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+#clientScreen .profileLinks a{padding:10px 13px;color:#713449;border:1px solid #dcbfcc;border-radius:24px;text-decoration:none;background:white;font-size:14px}
+#clientScreen .clientBox{overflow-wrap:anywhere}
+#bookList{scroll-margin-top:10px}
+#clientScreen .row{flex-wrap:wrap}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -192,6 +223,16 @@ details[open]>summary::after{content:"−"}
 <small id="rememberHelp">Вход сохранится без ограничения по времени. Используйте только на личном устройстве.</small>
 <div class="row"><button id="submit" type="submit">Войти</button><a href="index.html">На сайт студии</a></div>
 </form>
+<button type="button" id="showClients" hidden aria-expanded="false">Клиенты <span aria-hidden="true">›</span></button>
+<section id="clientScreen" hidden>
+<div class="row"><h2>Клиенты</h2><button id="closeClients" type="button">К расписанию</button></div>
+<p id="clientScope"></p>
+<div id="bookFilter">
+<input id="findClient" placeholder="Имя или телефон" aria-label="Поиск клиента" type="search" autocomplete="off">
+<div class="row"><button id="allCards" type="button" aria-pressed="true">Все</button><button id="dueCards" type="button" aria-pressed="false">Напоминания</button><button type="button" id="reloadCards">Обновить</button></div>
+</div>
+<p id="bookNotice" role="status"></p><div id="bookList"></div>
+</section>
 <section id="schedule" hidden>
 <nav id="visitNav" hidden aria-label="Работа с записями">
 <button type="button" id="calendarView" aria-pressed="true">Расписание</button>
@@ -213,7 +254,8 @@ details[open]>summary::after{content:"−"}
 <form id="staffForm" hidden>
 <h2 id="staffHeading">Новый мастер</h2>
 <fieldset class="miraSet" id="cardLabel"><legend>Карточка на сайте</legend><select hidden id="staffCard"></select><div id="staffCardChoices"></div></fieldset>
-<label>Имя на сайте<input id="staffName" required maxlength="60" autocomplete="off"></label>
+<label>Имя мастера<input id="staffName" required maxlength="60" autocomplete="off"></label>
+<label>Отчество · необязательно<input id="staffPatronymic" maxlength="60" autocomplete="off"></label>
 <label>Почта для входа<input id="staffMail" type="email" maxlength="254" required autocomplete="off"></label>
 <fieldset id="skills"><legend>Услуги мастера</legend></fieldset>
 <label>Фото профиля · по желанию<input id="staffPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -230,7 +272,7 @@ details[open]>summary::after{content:"−"}
 <details id="manual"><summary>Создать с паролем вручную</summary><form id="newMaster" hidden>
 <h2>Добавить мастера</h2>
 <fieldset class="miraSet"><legend>Карточка на сайте</legend><select hidden required id="masterCard"></select><div id="masterCardChoices"></div></fieldset>
-<label hidden id="nameBox">Имя на сайте<input id="masterName" maxlength="60" autocomplete="off"></label>
+<label hidden id="nameBox">Имя и отчество мастера<input id="masterName" maxlength="60" autocomplete="off"></label>
 <label>Почта мастера<input id="masterEmail" type="email" maxlength="254" autocomplete="off" required></label>
 <label>Пароль для входа<input id="masterPass" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label>
 <small>От 12 символов. Проверьте почту и передайте пароль мастеру лично. Письмо не отправляется.</small>
@@ -344,6 +386,7 @@ async function request(path,token,body){
     return response.status===204 ? null : response.json();
 }
 function signOut(message){
+    resetBook();get('showClients').hidden=true;
     if(miraBox.open)miraBox.close("no");
     get('retryLogin').hidden=true;
     clearTeam();
@@ -440,7 +483,8 @@ function clientDetails(card,data,masters,current){
     miraNode(top,'span',Array.from(name)[0]?.toUpperCase()||'—','initial').setAttribute('aria-hidden','true');
     const info=miraNode(top,'div');
     miraNode(info,'div','Клиент','eyebrow');
-    miraNode(info,'h2',name||'Имя не указано');
+    miraNode(info,'h2',[name,data.patronymic,data.surname].filter(Boolean).join(' ')||'Имя не указано');
+    if(data.gift_earned)miraNode(info,'strong','Сюрприз для клиента');
     miraNode(info,'div',valid?phone.replace(/^(\+998)(\d{2})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5'):rawPhone||'Телефон не указан','number');
     const list=miraNode(box,'dl');
     function line(key,value){miraNode(list,'dt',key);miraNode(list,'dd',value)}
@@ -551,6 +595,7 @@ function assignment(card,row,masters,current){
     card.append(box);
 }
 async function refresh(){
+    if(!bookScreen.hidden)return;
     const current=session;
     if(!current || !['master','admin'].includes(current.role)) return;
     editing=false;
@@ -641,6 +686,8 @@ function scheduleExpiry(data){
 }
 async function openAccount(data,person){
         session=data;
+        data.display=person.display_name;
+        get('showClients').hidden=false;
         data.role=person.role;
         panel.hidden=data.role!=='admin';
         get('visitNav').hidden=data.role!=='admin';setPending(false);
@@ -745,11 +792,20 @@ date.onchange=()=>{setPending(false);refresh()};
 get('refresh').onclick=refresh;
 get('logout').onclick=()=>signOut('Вы вышли.');
 document.addEventListener('visibilitychange',()=>{
+    if(!bookScreen.hidden){
+        if(!document.hidden&&session&&!session.renewing){
+          const owner=session;
+          staffInfo(owner).then(profile=>{
+           if(owner===session&&(!profile||profile.role!==owner.role||profile.artist_slug!==owner.slug))signOut('Доступ изменился.');
+          }).catch(()=>{if(owner===session&&!bookSaving)closeBook()});
+        }
+        return;
+    }
     if(document.hidden){generation++;get('events').replaceChildren();}
     else if(session?.deviceId&&(savedLogin()?.id!==session.deviceId||Date.now()>=Math.min(session.renewAt,session.until??Infinity)))resume(session);
     else refresh();
 });
-setInterval(()=>{if(!document.hidden && !miraBox.open && !saving && !editing && !session?.renewing) refresh();},60000);
+setInterval(()=>{if(bookScreen.hidden && !document.hidden && !miraBox.open && !saving && !editing && !session?.renewing) refresh();},60000);
 async function loadPortfolio(current){
     try{
         const rows=await request('/rest/v1/mira_portfolio?select=slot,photo&artist_slug=eq.'+current.artist+'&order=slot',current.access_token);
@@ -861,6 +917,10 @@ function staffAction(fn){
   }finally{busyStaff=false}
  };
 }
+function fillStaffName(name){
+ const [first,...rest]=name.trim().split(/\s+/);
+ get('staffName').value=first;get('staffPatronymic').value=rest.join(' ');
+}
 function openEditor(person){
  if(!directory||busyStaff)return;
  hideInvite();editor.reset();msg.textContent='';
@@ -869,14 +929,14 @@ function openEditor(person){
  get('cardLabel').hidden=!!person;
  cards.replaceChildren(new Option('Создать новую карточку',''));
  for(const c of directory.cards)cards.add(new Option(c.name,c.slug));
- get('staffName').value=person?.name||'';
+ fillStaffName(person?.name||'');
  get('staffMail').value=person?.email||'';
  get('staffMail').readOnly=!!person;
  get('saveStaff').textContent=person?'Сохранить изменения':'Создать и получить ссылку';
  for(const el of get('skills').querySelectorAll('input'))el.checked=!person||person.services?.includes(el.value);
  editor.hidden=false;get('staffName').focus();
 }
-cards.onchange=()=>{get('staffName').value=directory.cards.find(c=>c.slug===cards.value)?.name||''};
+cards.onchange=()=>{fillStaffName(directory.cards.find(c=>c.slug===cards.value)?.name||'')};
 async function invite(who,body){
  const res=await request('/functions/v1/mira-invite-master',who.access_token,body);
  if(!res?.token)throw Error(res?.error||'failed');
@@ -936,7 +996,8 @@ editor.onsubmit=e=>{
  return staffAction(async who=>{
   const selected=Array.from(get('skills').querySelectorAll('input:checked'),el=>el.value);
   if(!selected.length)return 'Выберите хотя бы одну услугу.';
-  const body={name:get('staffName').value.trim(),email:get('staffMail').value.trim(),services:selected,slug:cards.value};
+  const body={name:[get('staffName').value.trim(),get('staffPatronymic').value.trim()].filter(Boolean).join(' '),email:get('staffMail').value.trim(),services:selected,slug:cards.value};
+  if(body.name.length>60)return 'Имя с отчеством — до 60 символов.';
   if(!body.name||/[<>]/.test(body.name))return 'Проверьте имя.';
   const id=editId;
   const file=get('staffPhoto').files[0];
@@ -1136,6 +1197,240 @@ function miraChoices(field){
  field.form.addEventListener('reset',()=>queueMicrotask(draw));
 }
 for(const key of ['staffCard','masterCard','kind'])miraChoices(get(key));
+
+
+const bookScreen=get('clientScreen'),bookList=get('bookList'),bookNotice=get('bookNotice');
+let clients=[],bookEpoch=0,onlyReminders=false,activeClient=null,bookSaving=false;
+const sums=n=>Number(n).toLocaleString('ru-RU')+' сум';
+const localDay=d=>d?.split('-').reverse().join('.')||'—';
+function normalizeTel(raw){
+ let v=String(raw||'').replace(/[\s()\-]/g,'');
+ if(/^\d{9}$/.test(v))v='+998'+v;
+ if(/^998\d{9}$/.test(v))v='+'+v;
+ return /^\+[1-9]\d{7,14}$/.test(v)?v:'';
+}
+function parseVisit(row){
+ const d=row.data, title=d.title||'', sep=title.indexOf(' — ');
+ const number=normalizeTel(d.phone||d.note?.match(/^Телефон:\s*([^\r\n]+)/)?.[1]);
+ const name=d.customer||(sep<0?'':title.slice(sep+3).trim());
+ const service=d.service||(sep<0?title:title.slice(0,sep)).split(' · ').at(-1);
+ const master=row.assigned||d.assigned_name||(d.master_id?'Мастер':'Не назначен');
+ const key=number||'visit-'+row.id;
+ return {...row,key,number,name,master,service,stamp:d.date+' '+d.start};
+}
+function buildBook(rows,legacy){
+ const map=new Map();
+ function ensure(key,number){
+  if(!map.has(key))map.set(key,{key,number,visits:[],old:[]});
+  return map.get(key);
+ }
+ for(const r of rows){const v=parseVisit(r);ensure(v.key,v.number).visits.push(v)}
+ for(const c of legacy){const n=normalizeTel(c.phone);ensure(n||'old-'+c.id,n).old.push(c)}
+ for(const p of map.values()){
+  p.visits.sort((a,b)=>b.stamp.localeCompare(a.stamp));
+  const done=p.visits.filter(v=>v.data.state==='done');
+  const names=[...done,...p.visits],first=names.find(v=>v.name);
+  p.name=[first?.name,names.find(v=>v.data.patronymic)?.data.patronymic,names.find(v=>v.data.surname)?.data.surname].filter(Boolean).join(' ')||p.old[0]?.full_name||'Имя не указано';
+  p.search=[p.name,...p.visits.map(v=>v.name),...p.old.map(c=>c.full_name)].join(' ').toLowerCase();
+  p.count=done.length;
+  p.total=done.reduce((n,v)=>n+Number(v.amount||0),0);
+  p.unpriced=done.filter(v=>v.amount==null).length;
+  p.last=done[0]?.data.date;
+  p.gift=done[0]?.data.gift_earned===true;
+  const last=done[0];
+  if(last?.days&&!last.reminded){
+   const when=new Date(last.data.date+'T12:00:00Z');
+   when.setUTCDate(when.getUTCDate()+last.days);
+   if(!isNaN(when))p.due=when.toISOString().slice(0,10);
+  }
+ }
+ return [...map.values()].sort((a,b)=>(b.visits[0]?.stamp||'').localeCompare(a.visits[0]?.stamp||'')||a.name.localeCompare(b.name,'ru'));
+}
+function resetBook(){
+ bookEpoch++;clients=[];activeClient=null;onlyReminders=false;
+ bookScreen.hidden=true;bookList.replaceChildren();bookNotice.textContent='';
+ get('findClient').value='';get('bookFilter').hidden=false;
+ get('showClients').setAttribute('aria-expanded','false');
+}
+function closeBook(){
+ if(bookSaving)return;
+ resetBook();if(!session)return;
+ get('schedule').hidden=false;get('portfolio').hidden=!session.artist;
+ get('title').textContent=session.role==='admin'?'Вся студия · '+session.display:'Моё расписание · '+session.display;
+ refresh();
+}
+get('closeClients').onclick=closeBook;
+get('showClients').onclick=()=>{
+ if(!session||saving||bookSaving)return;
+ generation++;editing=false;
+ get('schedule').hidden=get('portfolio').hidden=true;
+ get('events').replaceChildren();get('status').textContent='';get('pager').hidden=true;
+ get('showClients').setAttribute('aria-expanded','true');
+ get('title').textContent='MIRA · '+session.display;
+ get('clientScope').textContent=session.role==='admin'?'Все клиенты студии. Суммы считаются по выполненным визитам.':'Только ваши записи. Суммы и посещения учитываются по вашим визитам.';
+ bookScreen.hidden=false;loadBook();
+};
+async function loadBook(key){
+ const who=session,epoch=++bookEpoch;
+ if(!who||bookScreen.hidden)return;
+ bookList.replaceChildren();bookNotice.textContent='Загружаем историю…';
+ get('bookFilter').hidden=true;
+ try{
+  const profile=await staffInfo(who);
+  if(epoch!==bookEpoch||session!==who)return;
+  if(!profile||profile.role!==who.role||profile.artist_slug!==who.slug){signOut('Доступ изменился. Войдите снова.');return}
+  const rows=[];
+  for(;;){
+   const pack=await request('/rest/v1/rpc/mira_client_history',who.access_token,{v_offset:rows.length});
+   if(epoch!==bookEpoch||session!==who)return;
+   rows.push(...pack);if(pack.length<150)break;
+  }
+  const old=who.role==='admin'?await request('/rest/v1/mira_clients?select=id,full_name,phone,master,notes&order=created_at.desc',who.access_token):[];
+  if(session!==who||epoch!==bookEpoch)return;
+  clients=buildBook(rows.filter(r=>who.role==='admin'||r.data.master_id===who.user.id),old);
+  const p=clients.find(x=>x.key===key);
+  if(p)showProfile(p);else showDirectory();
+ }catch(e){
+  if(session!==who||epoch!==bookEpoch)return;
+  clients=[];activeClient=null;
+  if(['401','403'].includes(e.message)){signOut('Войдите снова.');return}
+  bookNotice.textContent='Не удалось загрузить клиентов.';
+  miraBtn(bookList,'Повторить',()=>loadBook());
+ }
+}
+function bookFlags(parent,p){
+ if(p.due)miraNode(parent,'span',(p.due<=today()?'Пора напомнить · ':'Напомнить · ')+localDay(p.due),p.due<=today()?'chip due':'chip');
+ if(p.gift)miraNode(parent,'span','Сюрприз для клиента','chip');
+ if(!p.number)miraNode(parent,'span','Проверьте телефон','chip due');
+}
+function showDirectory(){
+ if(bookScreen.hidden)return;
+ activeClient=null;get('bookFilter').hidden=false;
+ bookList.replaceChildren();
+ const query=get('findClient').value.trim().toLowerCase(),digits=query.replace(/\D/g,'');
+ const due=clients.filter(p=>p.due).sort((a,b)=>a.due.localeCompare(b.due));
+ const matches=(onlyReminders?due:clients).filter(p=>!query||p.search.includes(query)||(digits&&p.number.includes(digits)));
+ get('allCards').setAttribute('aria-pressed',String(!onlyReminders));
+ get('dueCards').setAttribute('aria-pressed',String(onlyReminders));
+ get('dueCards').textContent='Напоминания · '+due.filter(p=>p.due<=today()).length;
+ bookNotice.textContent=onlyReminders?'Сначала ближайшие напоминания. Счётчик показывает, кому пора написать. Сообщения автоматически не отправляются.':'Клиентов · '+matches.length;
+ if(!matches.length)miraNode(bookList,'p',onlyReminders?'Нет подходящих напоминаний.':'Клиентов пока нет или измените поиск.');
+ for(const p of matches){
+  const b=miraBtn(bookList,'',()=>showProfile(p),'entry');
+  miraNode(b,'strong',p.name);miraNode(b,'span',p.number||'Без номера');
+  miraNode(b,'small','Визитов · '+p.count+'  /  '+(p.count&&p.unpriced===p.count?'Сумма не указана':sums(p.total))+(p.last?'  /  '+localDay(p.last):''));
+  bookFlags(b,p);
+ }
+}
+get('findClient').oninput=showDirectory;
+get('reloadCards').onclick=()=>loadBook();
+get('allCards').onclick=()=>{onlyReminders=false;showDirectory()};
+get('dueCards').onclick=()=>{onlyReminders=true;showDirectory()};
+
+function showProfile(p){
+ if(bookScreen.hidden||!clients.includes(p))return;
+ activeClient=p;get('bookFilter').hidden=true;
+ bookList.replaceChildren();bookNotice.textContent='';
+ miraBtn(bookList,'‹ К списку',()=>{if(!bookSaving)showDirectory()},'soft');
+ const box=miraNode(bookList,'section','','clientBox');
+ miraNode(box,'h2',p.name);miraNode(box,'div',p.number||'Номер не указан','number');
+ bookFlags(box,p);
+ const stats=miraNode(box,'dl');
+ function fact(label,value){miraNode(stats,'dt',label);miraNode(stats,'dd',value)}
+ fact('Посещений',p.count);
+ fact('Оплачено',p.count&&p.unpriced===p.count?'Не указано':sums(p.total));
+ if(p.unpriced)fact('Без суммы',p.unpriced);
+ fact('Последний визит',localDay(p.last));
+ if(p.number){
+  const actions=miraNode(box,'div','','profileLinks');
+  miraNode(actions,'a','Позвонить').href='tel:'+p.number;
+  const tg=miraNode(actions,'a','Telegram');tg.href='https://t.me/'+p.number;tg.rel='noopener noreferrer';tg.target='_blank';
+ }
+ for(const c of p.old){
+  const prev=miraNode(bookList,'article','','story');
+  miraNode(prev,'small','Ранее созданная карточка');
+  miraNode(prev,'h3',c.full_name);
+  if(!p.number&&c.phone)miraNode(prev,'p','Указано в поле телефона · '+c.phone);
+  if(c.master)miraNode(prev,'p','Мастер · '+c.master);
+  if(c.notes)miraNode(prev,'p',c.notes);
+ }
+ miraNode(bookList,'h3','История посещений');
+ if(!p.visits.length)miraNode(bookList,'p','Нет связанных онлайн-записей.');
+ for(const v of p.visits)storyCard(p,v);
+ bookList.scrollIntoView({block:'start'});
+}
+function storyCard(p,v){
+ const d=v.data,who=session;
+ const card=miraNode(bookList,'article','','story');
+ const done=d.state==='done',cancelled=d.state==='cancelled';
+ miraNode(card,'small',localDay(d.date)+' · '+d.start+'–'+d.end);
+ miraNode(card,'h3',v.service||'Услуга не указана');
+ miraNode(card,'p','Мастер · '+v.master);
+ if(d.client_master&&d.client_master!==v.master)miraNode(card,'p','Выбор клиента · '+d.client_master);
+ miraNode(card,'span',done?'Выполнено':cancelled?'Отменено':d.master_id?'Назначено':'Новая заявка','chip');
+ if(d.gift_earned)miraNode(card,'span','Сюрприз за пятый визит','chip');
+ if(done)miraNode(card,'p',v.amount==null?'Сумма не указана':'Оплачено · '+sums(v.amount));
+ if(v.note)miraNode(card,'p',v.note);
+ if(v.days&&!cancelled)miraNode(card,'p',v.reminded?'Напоминание отмечено':'Напомнить через '+v.days+' дн. после посещения');
+ if(v.has_photo){
+  const frame=miraNode(card,'div');
+  const toggle=miraBtn(card,'Посмотреть фото',async()=>{
+   if(frame.childElementCount){frame.replaceChildren();toggle.textContent='Посмотреть фото';return}
+   toggle.disabled=true;
+   try{
+    const r=await request('/rest/v1/mira_visit_details?select=photo&visit_id=eq.'+encodeURIComponent(v.id),who.access_token);
+    if(!card.isConnected||session!==who)return;
+    if(!r[0]?.photo?.startsWith('data:image/jpeg;base64,'))throw Error();
+    const photo=miraNode(frame,'img');photo.alt='Результат процедуры';photo.src=r[0].photo;
+    toggle.textContent='Скрыть фото';
+   }catch{toggle.textContent='Повторить загрузку фото'}finally{toggle.disabled=false}
+  },'soft');
+ }
+ if(cancelled)return;
+ const edit=miraBtn(card,'Изменить',()=>{
+  if(card.querySelector('form'))return;
+  edit.hidden=true;
+  const f=miraNode(card,'form');
+  function field(label,type,value){
+   const l=miraNode(f,'label',label);
+   const el=miraNode(l,type==='textarea'?'textarea':'input');
+   if(type!=='textarea')el.type=type;
+   if(value!=null)el.value=value;
+   return el;
+  }
+  const note=field('Заметки мастера','textarea',v.note);note.maxLength=2000;
+  const amount=field('Оплачено, сум','number',v.amount);amount.min=0;amount.max=9999999999;amount.step=1;amount.inputMode='numeric';
+  const days=field('Через сколько дней напомнить','number',v.days);days.min=1;days.max=365;days.step=1;days.placeholder='Оставьте пустым, чтобы отключить';
+  const reminded=field(' Уже напомнили клиенту','checkbox');reminded.checked=!!v.reminded;
+  reminded.parentElement.hidden=!done;
+  days.oninput=()=>{reminded.checked=false};
+  const file=field('Фото результата · только для кабинета','file');file.accept='image/jpeg,image/png,image/webp';
+  const drop=v.has_photo?field(' Убрать фото','checkbox'):null;
+  const msg=miraNode(f,'p');msg.setAttribute('role','status');
+  const save=miraNode(f,'button','Сохранить','mainSave');save.type='submit';
+  const cancel=miraBtn(f,'Отмена',()=>{if(!bookSaving){f.remove();edit.hidden=false}},'soft');
+  f.onsubmit=async e=>{
+   e.preventDefault();
+   if(bookSaving||session!==who||!card.isConnected)return;
+   if(drop?.checked&&file.files[0]){msg.textContent='Выберите замену или удаление фото.';return}
+   if(drop?.checked&&!await miraConfirm('Убрать фото из истории визита?'))return;
+   if(session!==who||!card.isConnected)return;
+   bookSaving=save.disabled=cancel.disabled=true;
+   msg.textContent='Сохраняем…';
+   try{
+    const photo=file.files[0]?await compressPhoto(file.files[0]):drop?.checked?'':null;
+    if(session!==who||!card.isConnected)return;
+    const result=await request('/rest/v1/rpc/mira_edit_visit',who.access_token,{v_id:v.id,v_rev:v.revision||0,v_note:note.value.trim(),v_amount:amount.value===''?null:Number(amount.value),v_days:days.value?Number(days.value):null,v_reminded:!!days.value&&done&&reminded.checked,v_photo:photo});
+    if(session!==who)return;
+    if(result!=='saved'){msg.textContent='Запись изменилась. Скопируйте заметки и обновите список.';return}
+    await loadBook(p.key);
+    if(session===who&&activeClient?.key===p.key)bookNotice.textContent='Изменения сохранены.';
+   }catch{msg.textContent='Не удалось сохранить. Проверьте доступ и подключение. Фото должно быть до 15 МБ.'}
+   finally{bookSaving=save.disabled=cancel.disabled=false}
+  };
+  note.focus();
+ },'soft');
+}
 
 if(!inviteToken)resume();
 </script>
