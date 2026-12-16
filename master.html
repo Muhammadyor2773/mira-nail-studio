@@ -139,6 +139,22 @@ details[open]>summary::after{content:"−"}
 .miraSheet p{overflow-wrap:anywhere;text-align:center}
 @media(forced-colors:active){.miraSet input,#skills input,#remember{appearance:auto}}
 
+
+#visitNav,#visitFilters{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}
+#visitNav{padding:5px;background:#f2e4ea;border-radius:28px}
+#visitNav button,#visitFilters button{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:10px 5px;min-height:46px;color:#713449;background:transparent;font-size:15px;font-weight:600;min-width:0}
+#visitNav button[aria-pressed=true]{background:#713449;color:white}
+#visitFilters button{border-radius:15px;background:#fff;border:1px solid #eadbe0;justify-content:space-between;padding:10px;font-size:14px}
+#visitFilters button[aria-pressed=true]{background:#fae9ef;border-color:#9a4b67;box-shadow:inset 0 0 0 1px #9a4b67}
+#visitFilters b,#newTotal{border-radius:18px;background:#f4e5eb;color:#713449;font-size:13px;padding:2px 7px}
+#newTotal,#visitFilters [aria-pressed=true] b{background:#843854;color:#fff}
+#pending[aria-pressed=true] #newTotal{background:#fff;color:#713449}
+.inboxHint{font-size:13px;color:#725462}
+.visitActions,#pager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:15px}
+.visitActions button,#pager button{padding:10px 14px;min-height:44px;font-size:14px}
+.visitActions .cancelVisit{background:#fff8f7;color:#8a3348;border:1px solid #ead1d6}
+#pager{font-size:14px}
+@media(max-width:370px){#visitFilters button{font-size:12px;padding:7px 5px;gap:2px}#visitNav button{font-size:13px}}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -162,6 +178,19 @@ details[open]>summary::after{content:"−"}
 <div class="row"><button id="submit" type="submit">Войти</button><a href="index.html">На сайт студии</a></div>
 </form>
 <section id="schedule" hidden>
+<nav id="visitNav" hidden aria-label="Работа с записями">
+<button type="button" id="calendarView" aria-pressed="true">Расписание</button>
+<button type="button" id="pending" aria-pressed="false">Заявки <span id="newTotal" aria-label="Новые заявки">…</span></button>
+</nav>
+<section id="inbox" hidden aria-label="Заявки с сайта">
+<div id="visitFilters" role="group" aria-label="Статус заявки">
+<button data-kind="new">Новые <b>…</b></button>
+<button data-kind="assigned">Назначенные <b>…</b></button>
+<button data-kind="done">Выполненные <b>…</b></button>
+<button data-kind="cancelled">Отменённые <b>…</b></button>
+</div>
+<p class="inboxHint">Заявки с сайта за все даты. В «Новых» видны все заявки без мастера, в том числе за прошлые дни.</p>
+</section>
 <details hidden id="people">
 <summary>Управление сотрудниками</summary>
 <p class="hint">Создайте профиль и передайте личную ссылку мастеру. Пароль мастер задаст самостоятельно.</p>
@@ -195,12 +224,13 @@ details[open]>summary::after{content:"−"}
 <p id="masterResult" role="status"></p>
 </details></details>
 <div id="scope"></div>
-<button id="pending" type="button" hidden aria-pressed="false">Заявки без мастера · с сегодняшнего дня</button>
+
 <p id="noticeAssign" role="status"></p>
-<div class="dates"><button id="prev" aria-label="Предыдущий день">‹</button><input type="date" aria-label="День записи" id="date" required><button id="next" aria-label="Следующий день">›</button></div>
+<div class="dates" id="dateControls"><button id="prev" aria-label="Предыдущий день">‹</button><input type="date" aria-label="День записи" id="date" required><button id="next" aria-label="Следующий день">›</button></div>
 <div class="row"><button id="today">Сегодня</button><button id="tomorrow">Завтра</button><button id="refresh">Обновить</button></div>
 </section>
 <p id="status" role="status"></p><div id="events"></div>
+<div id="pager" hidden><button id="earlierPage">Назад</button><span id="pageLabel"></span><button id="laterPage">Далее</button></div>
 <details id="portfolio" hidden>
 <summary>Моё фото и работы</summary>
 <form id="upload">
@@ -220,13 +250,62 @@ const date=get('date');
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent'}).format(new Date());
 date.value=today();
 let pending=false, saving=false, editing=false;
-function setPending(value){
-    pending=value;
-    get('pending').setAttribute('aria-pressed',String(value));
-    get('pending').textContent=value?'Вернуться к расписанию':'Заявки без мастера · с сегодняшнего дня';
+let kind='new',pageNo=0;
+const filters=[...get('visitFilters').querySelectorAll('button')];
+function updateCounts(counts){
+    get('newTotal').textContent=counts?(counts.new||0):'…';
+    for(const b of filters)b.querySelector('b').textContent=counts?(counts[b.dataset.kind]||0):'…';
+}
+function setPending(value,tab='new'){
+    pending=!!value && session?.role==='admin';
+    kind=tab;pageNo=0;
+    get('pending').setAttribute('aria-pressed',String(pending));
+    get('calendarView').setAttribute('aria-pressed',String(!pending));
+    get('inbox').hidden=!pending;
+    get('dateControls').hidden=get('today').hidden=get('tomorrow').hidden=pending;
+    get('pager').hidden=true;
+    for(const b of filters)b.setAttribute('aria-pressed',String(kind===b.dataset.kind));
     get('noticeAssign').textContent='';
 }
-get('pending').onclick=()=>{setPending(!pending);refresh()};
+function switchView(tab){
+    if(saving||session?.role!=='admin')return;
+    setPending(!!tab,tab||'new');refresh();
+}
+get('pending').onclick=()=>switchView('new');
+get('calendarView').onclick=()=>switchView(null);
+for(const b of filters)b.onclick=()=>switchView(b.dataset.kind);
+function goPage(delta){
+ if(!pending||saving||session?.role!=='admin')return;
+ pageNo=Math.max(0,pageNo+delta);refresh();get('visitNav').scrollIntoView({block:'start'});
+}
+get('earlierPage').onclick=()=>goPage(-1);
+get('laterPage').onclick=()=>goPage(1);
+function visitActions(card,row,current){
+ const d=row.data;
+ if(current.role!=='admin'||d.source!=='website'||(d.state||'planned')!=='planned')return;
+ const bar=miraNode(card,'div','','visitActions');
+ async function change(next){
+    if(saving||current!==session||!card.isConnected)return;
+    const cancel=next==='cancelled';
+    const question=(cancel?'Отменить заявку':'Отметить визит как выполненный')+' «'+(d.title||'Запись')+'» на '+d.date.split('-').reverse().join('.')+' в '+d.start+'?';
+    if(!await miraConfirm(question)||session!==current||!card.isConnected||saving)return;
+    saving=true;
+    const notice=get('noticeAssign');
+    notice.textContent='Сохраняем…';
+    try{
+      const result=await request('/rest/v1/rpc/mira_visit_state',current.access_token,{visit_id:row.id,expected_data:d,next_state:next});
+      if(session!==current)return;
+      notice.textContent=result==='saved'?(cancel?'Заявка перенесена в «Отменённые».':'Визит перенесён в «Выполненные».'):result==='denied'?'Недостаточно прав.':'Заявка изменилась. Проверьте её ещё раз.';
+    }catch{
+      if(session===current)notice.textContent='Не удалось подтвердить изменение. Проверьте статус заявки.';
+    }finally{
+      saving=false;
+      if(session===current){await refresh();notice.scrollIntoView({block:'nearest'})}
+    }
+ }
+ miraBtn(bar,'Отменить заявку',()=>change('cancelled'),'cancelVisit');
+ if(d.master_id)miraBtn(bar,'Выполнено',()=>change('done'));
+}
 function moveDay(start,offset){
     setPending(false);
     const day=new Date((start||today())+'T12:00:00Z');
@@ -260,7 +339,7 @@ function signOut(message){
     get("deviceNote").textContent="";
     session=null;
     setPending(false);
-    get('pending').hidden=true;
+    get('visitNav').hidden=true;updateCounts(null);
     masterForm.reset();masterForm.hidden=true;get('createMaster').disabled=false;get('manual').open=false;outcome.textContent='';cardChoice.replaceChildren();
     editing=false;
     get('scope').textContent='';
@@ -426,9 +505,9 @@ async function refresh(){
     editing=false;
     const attempt=++generation;
     const list=get('events');
-    list.replaceChildren();
+    list.replaceChildren();get('pager').hidden=true;
     if(!date.value && !pending){get('status').textContent='Выберите дату.';return;}
-    get('status').textContent='Обновляем расписание…';
+    get('status').textContent=pending?'Загружаем заявки…':'Обновляем расписание…';
     try {
         const staff=await staffInfo(current);
         if(attempt!==generation || session!==current) return;
@@ -438,16 +517,27 @@ async function refresh(){
         const admin=current.role==='admin';
         const filter=admin?'':'&data->>master_id=eq.'+encodeURIComponent(current.user.id);
         const queue=admin && pending;
-        const range=queue?'&data->>source=eq.website&data->>master_id=is.null&data->>date=gte.'+today():'&data->>date=eq.'+encodeURIComponent(date.value);
-        const [rows,masters]=await Promise.all([
-            request('/rest/v1/mira_calendar?select=id,data'+range+filter+'&order=data->>date.asc,data->>start.asc,id.asc',current.access_token),
-            admin?request('/rest/v1/mira_staff?select=user_id,display_name,artist_slug&active=eq.true&role=eq.master&order=display_name',current.access_token):[]
+        const range='&data->>date=eq.'+encodeURIComponent(date.value);
+        const [daily,masters,summary]=await Promise.all([
+            queue?[]:request('/rest/v1/mira_calendar?select=id,data'+range+filter+'&order=data->>date.asc,data->>start.asc,id.asc',current.access_token),
+            admin?request('/rest/v1/mira_staff?select=user_id,display_name,artist_slug&active=eq.true&role=eq.master&order=display_name',current.access_token):[],
+            admin?request('/rest/v1/rpc/mira_visit_inbox',current.access_token,{category:queue?kind:'counts',page_no:pageNo}).catch(e=>{if(queue)throw e;return null}):null
         ]);
         if(attempt!==generation || session!==current) return;
+        if(admin)updateCounts(summary?.counts);
+        const rows=queue?summary.items:daily;
+        if(queue){
+          const pages=Math.max(1,Math.ceil((summary.counts[kind]||0)/20));
+          if(pageNo>=pages){pageNo=pages-1;return refresh()}
+          get('pager').hidden=pages===1;
+          get('earlierPage').disabled=pageNo===0;
+          get('laterPage').disabled=pageNo>=pages-1;
+          get('pageLabel').textContent=(pageNo+1)+' из '+pages;
+        }
         for(const row of rows){
             const data=row.data;
             if(!data || (!queue && data.date!==date.value) || (!admin && data.master_id!==current.user.id)) continue;
-            if(queue && (data.master_id || data.source!=='website' || ['cancelled','done'].includes(data.state)))continue;
+            if(queue && data.source!=='website')continue;
             const card=document.createElement('article');
             const state=data.state==='done'?'Выполнено':data.state==='cancelled'?'Отменено':'Запланировано';
             addText(card,'small',(queue?data.date.split('-').reverse().join('.')+' · ':'')+data.start+'–'+data.end+' · '+state);
@@ -455,13 +545,14 @@ async function refresh(){
             if(admin && data.source==='website')assignment(card,row,masters,current);
             else if(admin && data.master_id)addText(card,'small',data.assigned_name||data.client_master||'Мастер назначен');
             if(data.note) addText(card,'p',data.note);
+            if(admin&&data.source==='website')visitActions(card,row,current);
             list.append(card);
         }
-        get('status').textContent=queue?'Предстоящих заявок без мастера — '+list.childElementCount:list.childElementCount?'Записей за день — '+list.childElementCount:'На этот день записей нет.';
+        get('status').textContent=queue?(list.childElementCount?'Заявок в разделе — '+summary.counts[kind]:'В этом разделе пока нет заявок.'):list.childElementCount?'Записей за день — '+list.childElementCount:'На этот день записей нет.';
     } catch(error){
         if(attempt!==generation) return;
         if(['401','403'].includes(error.message)) signOut('Войдите снова.');
-        else get('status').textContent='Не удалось загрузить расписание. Нажмите «Обновить».';
+        else get('status').textContent='Не удалось загрузить данные. Нажмите «Обновить».';
     }
 }
 const deviceKey='mira.team.session.v1';
@@ -497,7 +588,7 @@ async function openAccount(data,person){
         session=data;
         data.role=person.role;
         panel.hidden=data.role!=='admin';
-        get('pending').hidden=data.role!=='admin';
+        get('visitNav').hidden=data.role!=='admin';setPending(false);
         data.slug=person.artist_slug;
         data.artist=data.role==='master'?data.slug:null;
         get('scope').textContent=(data.role==='admin'?'Все мастера и записи без назначения':'Только мои записи')+' · Время Ташкента';
@@ -536,7 +627,7 @@ async function resume(old=null){
             Object.assign(old,{access_token:data.access_token,refresh_token:data.refresh_token,expires_in:data.expires_in});
             rememberLogin(old,id,saved.until);
             scheduleExpiry(old);
-            if(!editing&&!saving)await refresh();
+            if(!editing&&!saving&&!miraBox.open)await refresh();
         }else{
             rememberLogin(data,id,saved.until);
             await openAccount(data,person);
