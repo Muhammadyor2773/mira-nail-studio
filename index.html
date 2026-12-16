@@ -303,6 +303,7 @@ input.miraDate::-webkit-calendar-picker-indicator{filter:invert(24%) sepia(24%) 
 .miraSheet .foot button{flex:1;border:1px solid var(--line);border-radius:24px;min-height:44px}
 .miraSheet .clockGrid{grid-template-columns:repeat(6,minmax(0,1fr));max-height:41dvh;overflow:auto;scrollbar-color:#c99bae transparent}
 input.miraDate::-webkit-calendar-picker-indicator{display:none}
+#booking .moreName{margin:12px 0;color:#713449;font-size:14px}#booking .moreName summary{cursor:pointer;padding:8px 0}#booking .giftText{display:block;padding:14px;margin:14px 0;background:#fbe8ed;color:#713449;border-radius:16px;font:bold 16px/1.5 system-ui}
 </style>
 </head>
 <body>
@@ -394,8 +395,12 @@ input.miraDate::-webkit-calendar-picker-indicator{display:none}
 <div id="contactStep" hidden>
 <div class="review"></div>
 <button class="back" type="button">← <span data-ru="Изменить выбор" data-uz="Tanlovni o‘zgartirish" data-en="Change selection" data-tr="Seçimi değiştir">Изменить выбор</span></button>
-<label><span data-ru="Ваше имя" data-uz="Ismingiz" data-en="Your name" data-tr="Adınız">Ваше имя</span><input name="customer" autocomplete="name" maxlength="70" aria-describedby="statusText" required></label>
+<label><span data-ru="Ваше имя" data-uz="Ismingiz" data-en="Your name" data-tr="Adınız">Ваше имя</span><input name="customer" autocomplete="given-name" maxlength="70" aria-describedby="statusText" required></label>
 <label><span data-ru="Телефон" data-uz="Telefon" data-en="Phone" data-tr="Telefon">Телефон</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="28" aria-describedby="statusText" placeholder="+998 90 123 45 67" required></label>
+<details class="moreName"><summary><span data-ru="Фамилия и отчество · необязательно" data-uz="Familiya va otasining ismi · ixtiyoriy" data-en="Last and middle names · optional" data-tr="Soyadı ve baba adı · isteğe bağlı">Фамилия и отчество · необязательно</span></summary>
+<label><span data-ru="Фамилия" data-uz="Familiya" data-en="Last name" data-tr="Soyadı">Фамилия</span><input name="surname" autocomplete="family-name" maxlength="60"></label>
+<label><span data-ru="Отчество" data-uz="Otasining ismi" data-en="Middle name" data-tr="Baba adı">Отчество</span><input name="patronymic" autocomplete="additional-name" maxlength="60"></label>
+</details>
 <p class="note"><span data-ru="Студия свяжется с вами для подтверждения времени." data-uz="Vaqtni tasdiqlash uchun siz bilan bog‘lanamiz." data-en="We’ll contact you to confirm the time." data-tr="Saati onaylamak için sizinle iletişime geçeceğiz.">Студия свяжется с вами для подтверждения времени.</span></p><button class="btn" type="submit" data-ru="Отправить заявку" data-uz="So‘rov yuborish" data-en="Send request" data-tr="Talep gönder">Отправить заявку</button>
 </div>
 </div><div role="status" tabindex="-1" aria-atomic="true" id="statusText"></div>
@@ -594,6 +599,11 @@ function showMessage(key) {
         wish.className = 'wish';
         wish.textContent = wishes[receipt.wish][languageIndex];
         feedback.append(summary, wish);
+        if(receipt.gift){
+          const gift=document.createElement('span');gift.className='giftText';
+          gift.textContent=['Для вас есть сюрприз! Спасибо, что возвращаетесь в MIRA. Спросите о нём у мастера.','Siz uchun syurpriz bor! MIRA’ga yana kelganingiz uchun rahmat. Ustangizdan so‘rang.','We have a surprise for you! Thank you for coming back to MIRA. Ask your nail artist.','Size bir sürprizimiz var! MIRA’ya tekrar geldiğiniz için teşekkürler. Uzmanınıza sorun.'][languageIndex];
+          feedback.prepend(gift);
+        }
     }
 }
 function calendarBounds() {
@@ -896,19 +906,26 @@ form.addEventListener('submit', async event => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-        const rpc = values.artist ? 'mira_artist_booking' : 'mira_submit_booking';
+        const rpc='mira_client_booking';
+        let device=null;
+        try{
+          const key='mira.studio.loyalty';
+          const old=localStorage.getItem(key);
+          const next=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(old||'')?old:crypto.randomUUID();
+          localStorage.setItem(key,next);device=next;
+        }catch{}
         const response = await fetch(apiBase+'rpc/'+rpc, {
             method: 'POST',
             headers: {apikey: 'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB', 'Content-Type': 'application/json'},
-            body: JSON.stringify({...values, request_id:requestId}),
+            body: JSON.stringify({...values, artist:values.artist||null, surname:values.surname||null, patronymic:values.patronymic||null, device, request_id:requestId}),
             signal: controller.signal
         });
         if (!response.ok) throw Error();
-        const result = await response.json();
+        const reply=await response.json(); const result=reply.result;
         if (!['received','date','invalid','limit'].includes(result)) throw Error();
         if (result === 'received') {
             receipt = {
-                details,
+                gift:reply.gift===true,details,
                 name: values.customer.split(/\s+/)[0],
                 wish: Math.floor(Math.random() * wishes.length)
             };
@@ -916,7 +933,7 @@ form.addEventListener('submit', async event => {
         showMessage(result);
         if(result==='date'){stage(false);}
         if (result === 'received') {
-            form.reset();
+            form.reset();form.querySelector(".moreName").open=false;
             document.getElementById('fields').hidden = true;
             if (!dialog.open) showBooking();
             done.hidden=false;
