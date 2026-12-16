@@ -358,7 +358,7 @@ body:has(#viewer[open]){overflow:hidden}
 <div role="group" aria-labelledby="artistTitle" class="picker" id="artistList"></div>
 <button type="button" hidden id="artistWorks" aria-haspopup="dialog" data-ru="Посмотреть работы" data-uz="Ishlarni ko‘rish" data-en="View portfolio" data-tr="Çalışmaları gör">Посмотреть работы</button>
 <div class="caption"><span data-ru="Дата и время · Ташкент" data-uz="Sana va vaqt · Toshkent" data-en="Date & time · Tashkent" data-tr="Tarih ve saat · Taşkent">Дата и время · Ташкент</span></div>
-<div class="days"></div>
+<div id="serviceHint" aria-live="polite"></div><div class="days"></div>
 <div class="when">
 <label><span data-ru="Дата" data-uz="Sana" data-en="Date" data-tr="Tarih">Дата</span><input type="date" name="requested_day" required></label>
 <label><span data-ru="Желаемое время" data-uz="Qulay vaqt" data-en="Preferred time" data-tr="Tercih edilen saat">Желаемое время</span><input type="time" name="requested_time" max="23:58" required></label>
@@ -519,7 +519,6 @@ document.querySelectorAll('[data-ru]').forEach(el => {
 
 function language(lang) {
     document.documentElement.lang = lang;
-    renderArtists();
     translateGallery(lang);
     if (feedback.dataset.message) showMessage(feedback.dataset.message);
 
@@ -527,6 +526,7 @@ function language(lang) {
         el.textContent = el.dataset[lang] || el.dataset.ru;
     });
 
+    renderArtists();
     document.querySelectorAll('.lang').forEach(btn => {
         btn.setAttribute('aria-pressed',String(btn.textContent.toLowerCase()===lang));
         btn.classList.toggle(
@@ -654,12 +654,14 @@ function artistTiles(field,box){
         works.onclick=()=>zoom?.click();
         revealPerson(box);
     };
-    any.onclick=()=>{field.value='';sync()};
+    any.onclick=()=>{document.getElementById('serviceHint').textContent='';field.value='';sync()};
     for(const option of Array.from(field.options).slice(1)){
         const photo=artists.find(p=>p.slug===option.value)?.photos.find(p=>p.slot===0);
         const tile=personTile(option.textContent,photo?.photo);
         tile.value=option.value;
-        tile.onclick=()=>{field.value=option.value;sync()};
+        const person=artists.find(p=>p.slug===option.value);
+        tile.disabled=!!person?.services && !person.services.includes(form.elements.service.value);
+        tile.onclick=()=>{document.getElementById('serviceHint').textContent='';field.value=option.value;sync()};
         box.append(tile);
     }
     sync();
@@ -672,11 +674,23 @@ function tiles(field,id){
         const b=document.createElement('button');
         b.type='button';
         b.setAttribute('aria-pressed',String(option.selected));
+        if(field.name==='artist' && option.value){
+            const person=artists.find(p=>p.slug===option.value);
+            b.disabled=!!person?.services && !person.services.includes(form.elements.service.value);
+        }
         const label=document.createElement('span');
         label.textContent=option.textContent;
         b.append(label);
         b.onclick=()=>{
             field.value=option.value;
+            if(field.name==='service'){
+                const artist=artists.find(p=>p.slug===form.elements.artist.value);
+                if(artist?.services && !artist.services.includes(option.value)){
+                    form.elements.artist.value='';
+                    document.getElementById('serviceHint').textContent={ru:'У выбранного мастера нет этой услуги. Выберите другого мастера.',uz:'Bu usta ushbu xizmatni ko‘rsatmaydi. Boshqasini tanlang.',en:'Please choose another artist for this service.',tr:'Bu hizmet için başka bir uzman seçin.'}[document.documentElement.lang];
+                }else document.getElementById('serviceHint').textContent='';
+                tiles(form.elements.artist,'artistList');
+            }else document.getElementById('serviceHint').textContent='';
             for(const item of box.children)item.setAttribute('aria-pressed',String(item===b));
         };
         box.append(b);
@@ -744,6 +758,9 @@ function updateTime() {
     }
 }
 function showBooking() {
+    document.getElementById('serviceHint').textContent='';
+    const preferred=artists.find(p=>p.slug===form.elements.artist.value);
+    if(preferred?.services?.length && !preferred.services.includes(form.elements.service.value))form.elements.service.value=preferred.services[0];
     updateTime();
     const lang = document.documentElement.lang;
     closeButton.setAttribute('aria-label', {ru:'Закрыть',uz:'Yopish',en:'Close',tr:'Kapat'}[lang]);
@@ -792,7 +809,11 @@ for (const link of document.querySelectorAll('a[href="#booking"]')) {
     link.setAttribute('aria-haspopup','dialog');
     link.onclick = event => {
         event.preventDefault();
-        if(link.dataset.service)form.elements.service.value=link.dataset.service;
+        if(link.dataset.service){
+            form.elements.service.value=link.dataset.service;
+            const preferred=artists.find(p=>p.slug===form.elements.artist.value);
+            if(preferred?.services && !preferred.services.includes(link.dataset.service))form.elements.artist.value='';
+        }
         showBooking();
     };
 }
@@ -946,6 +967,11 @@ function renderArtists(){
         const heading = {ru:'Работы мастера',uz:'Ustaning ishlari',en:'Portfolio',tr:'Çalışmalar'};
         const pending = {ru:'Скоро здесь появятся работы',uz:'Tez orada ishlar joylanadi',en:'Portfolio coming soon',tr:'Çalışmalar yakında burada'};
         article.querySelector('p').textContent = portfolio.childElementCount ? heading[lang] : pending[lang];
+        if(person.services?.length){
+            const serviceLine=document.createElement('p');
+            serviceLine.textContent=Array.from(form.elements.service.options).filter(o=>person.services.includes(o.value)).map(o=>o.dataset[lang]||o.value).join(' · ');
+            article.querySelector('h3').after(serviceLine);
+        }
         const link = article.querySelector('a');
         link.textContent = {
             ru: /^Самира( [0-9]+)?$/.test(name) ? 'Записаться к '+name.replace(/^Самира/, 'Самире') : 'Выбрать мастера',
@@ -962,25 +988,21 @@ function renderArtists(){
     if(dialog.open)refreshTiles();
 }
 async function loadArtists(){
-    const response = await fetch(apiBase+'mira_artists?select=slug,name,photos:mira_portfolio(slot,photo)&order=slug&photos.order=slot',{
+    const response = await fetch(apiBase+'mira_artists?select=slug,name,services,photos:mira_portfolio(slot,photo)&order=slug&photos.order=slot',{
         headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB'},
         signal:artistRequest.signal
     });
     if(!response.ok) throw Error();
     const rows = await response.json();
-    if(!rows.length)throw Error();
-    shuffleArtists(rows);
+    if(!Array.isArray(rows))throw Error();
+    if(rows.length)shuffleArtists(rows);
     artists.splice(0,artists.length,...rows);
     renderArtists();
 }
 const artistRequest = new AbortController();
 const artistTimer = setTimeout(()=>artistRequest.abort(),8000);
 loadArtists().catch(()=>{
-    if(!artists.length){
-        artists.push({slug:'samira',name:'Самира',photos:[]},{slug:'samira-2',name:'Самира 2',photos:[]});
-        shuffleArtists(artists);
-        renderArtists();
-    }
+    document.getElementById('profiles').textContent={ru:'Список мастеров временно недоступен. Можно оставить заявку без выбора мастера.',uz:'Ustalar ro‘yxati vaqtincha mavjud emas.',en:'The artist list is temporarily unavailable.',tr:'Uzman listesi şu anda yüklenemiyor.'}[document.documentElement.lang];
 }).finally(()=>clearTimeout(artistTimer));
 const viewer=document.getElementById('viewer');
 const frame=viewer.querySelector('.frame');
