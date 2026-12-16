@@ -350,11 +350,16 @@ function assignment(card,row,masters,current){
     clear.type='button';
     clear.textContent='Снять назначение';
     clear.hidden=!data.master_id;
-    let selected=data.master_id||null;
+    const only=masters.length===1&&!data.master_id;
+    let selected=data.master_id||(only?masters[0].user_id:null);
+    const hint=document.createElement('small');
+    hint.setAttribute('role','status');
     function sync(){
         for(const tile of picker.children)tile.setAttribute('aria-pressed',String(tile.value===selected));
         clear.setAttribute('aria-pressed',String(!selected));
-        button.disabled=selected===(data.master_id||null);
+        button.disabled=!!data.master_id&&selected===data.master_id;
+        button.dataset.changed=String(selected!==(data.master_id||null)&&!only);
+        hint.textContent=only?'Выбран мастер · '+masters[0].display_name+' · Нажмите «Назначить» и подтвердите.':!data.master_id&&!selected?'Выберите мастера выше.':button.disabled?'Чтобы изменить назначение, выберите другого мастера или снимите назначение.':'Подтвердите изменение кнопкой ниже.';
         button.textContent=!selected&&data.master_id?'Подтвердить снятие':data.master_id?'Изменить':'Назначить';
         revealPerson(picker);
     }
@@ -362,13 +367,13 @@ function assignment(card,row,masters,current){
         if(saving||session!==current)return;
         selected=id;
         sync();
-        editing=!!document.querySelector('.assign .saveMaster:enabled');
+        editing=!!document.querySelector('.assign .saveMaster[data-changed="true"]');
     }
     clear.onclick=()=>choose(null);
     for(const m of masters){
         const tile=personTile(m.display_name);
         tile.value=m.user_id;
-        tile.onclick=()=>choose(selected===m.user_id&&!data.master_id?null:m.user_id);
+        tile.onclick=()=>choose(m.user_id);
         picker.append(tile);
         if(m.artist_slug)masterPhotos(current).then(photos=>{
             const photo=photos.get(m.artist_slug);
@@ -385,7 +390,13 @@ function assignment(card,row,masters,current){
     button.onclick=async()=>{
         if(saving || session!==current || current.role!=='admin' || button.disabled)return;
         const target=selected;
+        if(!target&&!data.master_id){
+            hint.textContent='Сначала нажмите на фото нужного мастера.';
+            picker.firstElementChild?.focus();
+            return;
+        }
         if(!await miraConfirm((target?'Назначить мастера «'+masters.find(m=>m.user_id===target).display_name+'»':'Снять назначение')+' на '+data.date+' в '+data.start+'?'))return;
+        if(session!==current||!button.isConnected)return;
         saving=true;
         button.disabled=clear.disabled=true;
         for(const tile of picker.children)tile.disabled=true;
@@ -406,7 +417,7 @@ function assignment(card,row,masters,current){
             }
         }
     };
-    box.append(picker,clear,button);
+    box.append(picker,hint,clear,button);
     card.append(box);
 }
 async function refresh(){
@@ -592,7 +603,7 @@ document.addEventListener('visibilitychange',()=>{
     else if(session?.deviceId&&(savedLogin()?.id!==session.deviceId||Date.now()>=Math.min(session.renewAt,session.until??Infinity)))resume(session);
     else refresh();
 });
-setInterval(()=>{if(!document.hidden && !saving && !editing && !session?.renewing) refresh();},60000);
+setInterval(()=>{if(!document.hidden && !miraBox.open && !saving && !editing && !session?.renewing) refresh();},60000);
 async function loadPortfolio(current){
     try{
         const rows=await request('/rest/v1/mira_portfolio?select=slot,photo&artist_slug=eq.'+current.artist+'&order=slot',current.access_token);
