@@ -70,12 +70,13 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
 <h1 id="title">Вход для команды</h1>
 <p id="deviceNote" role="status"></p>
+<div id="retryLogin" hidden><button id="retryAccess" type="button">Повторить вход</button> <button id="forgetAccess" type="button">Выйти</button></div>
 <form id="login" method="post" autocomplete="on">
 <p>Мастерам доступны свои записи, администратору — расписание всей студии.</p>
 <label>Электронная почта<input id="email" name="username" type="email" autocomplete="username" required></label>
 <label>Пароль<input id="password" name="password" type="password" autocomplete="current-password" required></label>
-<label class="remember"><input type="checkbox" id="remember" aria-describedby="rememberHelp">Запомнить меня на 7 дней</label>
-<small id="rememberHelp">Только на личном устройстве. Пароль можно сохранить в браузере.</small>
+<label class="remember"><input type="checkbox" id="remember" aria-describedby="rememberHelp">Запомнить меня на этом устройстве</label>
+<small id="rememberHelp">Вход сохранится без ограничения по времени. Используйте только на личном устройстве.</small>
 <div class="row"><button id="submit" type="submit">Войти</button><a href="index.html">На сайт студии</a></div>
 </form>
 <section id="schedule" hidden>
@@ -153,6 +154,7 @@ async function request(path,token,body){
     return response.status===204 ? null : response.json();
 }
 function signOut(message){
+    get('retryLogin').hidden=true;
     resetTeam();
     generation++;
     clearTimeout(expiry);
@@ -291,6 +293,7 @@ function savedLogin(){
 function forget(id){
     try{if(id && savedLogin()?.id===id)localStorage.removeItem(deviceKey)}catch{}
 }
+// Respect the original expiry for sessions created with the old seven-day option.
 function rememberLogin(data,id,until){
     try{
         if(!data.refresh_token)throw Error();
@@ -310,7 +313,7 @@ function scheduleExpiry(data){
         expiry=setTimeout(()=>signOut('Войдите снова.'),data.expires_in*1000);
         return;
     }
-    expiry=setTimeout(()=>resume(data),Math.max(0,Math.min(data.until,data.renewAt)-Date.now()));
+    expiry=setTimeout(()=>resume(data),Math.max(0,Math.min(data.until??Infinity,data.renewAt)-Date.now()));
 }
 async function openAccount(data,person){
         session=data;
@@ -342,9 +345,12 @@ async function resume(old=null){
     const run=async()=>{
         if(session!==old)return;
         const saved=savedLogin();
-        if(saved?.id!==id||!(saved.until>Date.now())||!saved.token)throw Error('expired');
+        if(saved?.id!==id||(saved.until!==undefined&&!(saved.until>Date.now()))||!saved.token)throw Error('expired');
         const data=await request('/auth/v1/token?grant_type=refresh_token',null,{refresh_token:saved.token});
         if(session!==old||savedLogin()?.id!==id)throw Error('expired');
+        if(data.refresh_token){
+            localStorage.setItem(deviceKey,JSON.stringify({...saved,token:data.refresh_token}));
+        }
         const person=await staffInfo(data);
         if(session!==old||savedLogin()?.id!==id)throw Error('expired');
         if(!person||old&&(old.user.id!==data.user.id||old.role!==person.role||old.slug!==person.artist_slug))throw Error('denied');
@@ -363,6 +369,19 @@ async function resume(old=null){
         else await run();
     }catch(error){
         if(session===old){
+            if((error.name==='TypeError'||error.name==='TimeoutError'||/^(429|5\d\d)$/.test(error.message))&&savedLogin()?.id===id){
+                if(old)session=null;
+                signOut('Не удалось связаться с сервером. Проверьте интернет и повторите вход.');
+                get('login').hidden=true;
+                get('retryLogin').hidden=false;
+                get('retryAccess').onclick=()=>{
+                    get('retryLogin').hidden=true;
+                    if(savedLogin()?.id===id)resume();
+                    else signOut('Войдите снова.');
+                };
+                get('forgetAccess').onclick=()=>{forget(id);signOut('Вы вышли.')};
+                return;
+            }
             forget(id);
             signOut(error.message==='denied'?'Доступ закрыт. Обратитесь к администратору.':'Не удалось восстановить вход. Войдите снова.');
         }
@@ -384,7 +403,7 @@ get('login').onsubmit=async event=>{
         const person=await staffInfo(data);
         if(!person){session=data;signOut('Активный профиль сотрудника не найден.');return;}
         if(remember){
-            rememberLogin(data,crypto.randomUUID(),Date.now()+7*86400000);
+            rememberLogin(data,crypto.randomUUID());
             if(window.PasswordCredential&&navigator.credentials?.store){
                 try{
                     const credential=new PasswordCredential({id:email,password});
@@ -403,7 +422,7 @@ get('refresh').onclick=refresh;
 get('logout').onclick=()=>signOut('Вы вышли.');
 document.addEventListener('visibilitychange',()=>{
     if(document.hidden){generation++;get('events').replaceChildren();}
-    else if(session?.deviceId&&(savedLogin()?.id!==session.deviceId||Date.now()>=Math.min(session.renewAt,session.until)))resume(session);
+    else if(session?.deviceId&&(savedLogin()?.id!==session.deviceId||Date.now()>=Math.min(session.renewAt,session.until??Infinity)))resume(session);
     else refresh();
 });
 setInterval(()=>{if(!document.hidden && !saving && !editing && !session?.renewing) refresh();},60000);
