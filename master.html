@@ -155,6 +155,21 @@ details[open]>summary::after{content:"−"}
 .visitActions .cancelVisit{background:#fff8f7;color:#8a3348;border:1px solid #ead1d6}
 #pager{font-size:14px}
 @media(max-width:370px){#visitFilters button{font-size:12px;padding:7px 5px;gap:2px}#visitNav button{font-size:13px}}
+
+.clientBox{margin:12px 0 14px;padding:16px;background:linear-gradient(125deg,#fcf0f3,#fff9f5);border:1px solid #efdce1;border-radius:18px;color:#412c35}
+.clientBox .clientTop{display:flex;align-items:center;gap:12px}
+.clientBox .initial{flex:none;display:grid;place-items:center;width:46px;height:46px;background:#eed4dc;border-radius:50%;font:italic 25px Georgia;color:#72314a}
+.clientBox h2{font:normal 23px/1.2 Georgia,serif;margin:2px 0}
+.clientBox .eyebrow{font-size:11px;color:#7c4559;letter-spacing:1.3px;text-transform:uppercase;font-weight:600}
+.clientBox .number{font-size:16px;font-variant-numeric:tabular-nums;color:#673247;user-select:all}
+.clientBox dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 15px;margin:14px 0 0;border-top:1px solid #ebd8de;padding-top:12px;font-size:14px}
+.clientBox dt{color:#805a68}.clientBox dd{margin:0;font-weight:500}
+.clientBox .contactLinks{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.clientBox .contactLinks a{display:grid;place-content:center;text-align:center;text-decoration:none;flex:1 1 145px;min-height:44px;border:1px solid #d9afbf;color:#702f47;border-radius:24px;background:#fff;font-size:14px;font-weight:600;padding:8px}
+.clientBox .contactLinks a:first-child{background:#713449;color:white;border-color:#713449}
+.clientBox .contactLinks a:hover{box-shadow:0 3px 10px #79234722}
+.clientBox p{font-size:13px;color:#715460;margin-top:12px}
+@media(max-width:390px){.clientBox{padding:12px}.clientBox .initial{display:none}.clientBox dl{gap:6px 10px}}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -404,12 +419,48 @@ function masterPhotos(current){
     }
     return current.portraits;
 }
+function clientDetails(card,data,masters,current){
+    const raw=String(data.title||'').trim();
+    const split=raw.indexOf(' — ');
+    const name=String(data.customer||data.client_name||(split>=0?raw.slice(split+3):'')).trim();
+    const parts=(split>=0?raw.slice(0,split):raw).replace(/^Заявка\s*·\s*/,'').split(' · ');
+    const service=data.service||parts.pop()||'Не указана';
+    const preference=data.client_master||parts.join(' · ');
+    const notes=String(data.note||'').split(/\r?\n/);
+    const telIndex=notes.findIndex(line=>/^\s*Телефон\s*:/i.test(line));
+    const rawPhone=String(data.phone||data.client_phone||(telIndex>=0?notes[telIndex].replace(/^[^:]*:/,''):'')).trim();
+    let phone=rawPhone.replace(/[\s()\-]/g,'');
+    if(/^\d{9}$/.test(phone))phone='+998'+phone;
+    else if(/^998\d{9}$/.test(phone))phone='+'+phone;
+    const valid=/^\+[1-9]\d{7,14}$/.test(phone);
+    if(telIndex>=0&&valid&&!data.phone&&!data.client_phone)notes.splice(telIndex,1);
+    const box=miraNode(card,'section','','clientBox');
+    box.setAttribute('aria-label','Данные клиента');
+    const top=miraNode(box,'div','','clientTop');
+    miraNode(top,'span',Array.from(name)[0]?.toUpperCase()||'—','initial').setAttribute('aria-hidden','true');
+    const info=miraNode(top,'div');
+    miraNode(info,'div','Клиент','eyebrow');
+    miraNode(info,'h2',name||'Имя не указано');
+    miraNode(info,'div',valid?phone.replace(/^(\+998)(\d{2})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5'):rawPhone||'Телефон не указан','number');
+    const list=miraNode(box,'dl');
+    function line(key,value){miraNode(list,'dt',key);miraNode(list,'dd',value)}
+    line('Услуга',service);
+    line('Дата',String(data.date||'—').split('-').reverse().join('.'));
+    line('Время',[data.start,data.end].filter(Boolean).join('–')||'—');
+    const assigned=masters.find(m=>m.user_id===data.master_id)?.display_name||data.assigned_name;
+    line('Мастер',data.master_id?(assigned||(current.role==='master'?'Вы':'Мастер вне списка')):'Не назначен');
+    if(preference&&preference!==assigned)line('Пожелание',preference);
+    if(valid){
+        const links=miraNode(box,'div','','contactLinks');
+        miraNode(links,'a','Позвонить').href='tel:'+phone;
+        const tg=miraNode(links,'a','Написать в Telegram');
+        tg.href='https://t.me/'+phone;tg.target='_blank';tg.rel='noopener noreferrer';tg.referrerPolicy='no-referrer';
+    }
+    const note=notes.join('\n').trim();
+    if(note)miraNode(box,'p',note);
+}
 function assignment(card,row,masters,current){
     const data=row.data;
-    const chosen=masters.find(m=>m.user_id===data.master_id);
-    const assigned=chosen?.display_name || data.assigned_name;
-    if(data.client_master) addText(card,'small','Выбор клиента · '+data.client_master);
-    addText(card,'p',data.master_id?'Назначен · '+(assigned||'Мастер вне списка'):'Мастер не назначен');
     if(['done','cancelled'].includes(data.state))return;
     if(!masters.length && !data.master_id){
         addText(card,'small','Для назначения нужен активный аккаунт мастера.');
@@ -540,12 +591,16 @@ async function refresh(){
             if(queue && data.source!=='website')continue;
             const card=document.createElement('article');
             const state=data.state==='done'?'Выполнено':data.state==='cancelled'?'Отменено':'Запланировано';
-            addText(card,'small',(queue?data.date.split('-').reverse().join('.')+' · ':'')+data.start+'–'+data.end+' · '+state);
-            addText(card,'h2',data.title||'Запись');
-            if(admin && data.source==='website')assignment(card,row,masters,current);
-            else if(admin && data.master_id)addText(card,'small',data.assigned_name||data.client_master||'Мастер назначен');
-            if(data.note) addText(card,'p',data.note);
-            if(admin&&data.source==='website')visitActions(card,row,current);
+            if(data.source==='website'){
+                addText(card,'small',data.state==='done'||data.state==='cancelled'?state:data.master_id?'Мастер назначен':'Новая заявка');
+                clientDetails(card,data,masters,current);
+                if(admin){assignment(card,row,masters,current);visitActions(card,row,current)}
+            }else{
+                addText(card,'small',data.start+'–'+data.end+' · '+state);
+                addText(card,'h2',data.title||'Запись');
+                if(admin && data.master_id)addText(card,'small',data.assigned_name||data.client_master||'Мастер назначен');
+                if(data.note)addText(card,'p',data.note);
+            }
             list.append(card);
         }
         get('status').textContent=queue?(list.childElementCount?'Заявок в разделе — '+summary.counts[kind]:'В этом разделе пока нет заявок.'):list.childElementCount?'Записей за день — '+list.childElementCount:'На этот день записей нет.';
