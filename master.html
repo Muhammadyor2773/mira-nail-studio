@@ -54,6 +54,12 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 #newMaster select{display:block;width:100%;font:inherit;color:inherit;background:white;border:1px solid #dacbd0;border-radius:12px;padding:12px;margin-top:6px}
 #newMaster label{display:block;margin:12px 0}
 #masterResult{overflow-wrap:anywhere;color:#713449}
+.staffRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid #eadde2}
+.staffRow small{display:block;color:#526858}
+.staffRow[data-blocked=true] small{color:#8b374c}
+.staffRow button{font-size:14px;min-height:44px}
+.staffRow[data-blocked=false] button{background:#fff1f3;color:#802e42;border:1px solid #e3c8ce}
+#accessResult{color:#713449}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -67,6 +73,7 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 <section id="schedule" hidden>
 <details id="team" hidden>
 <summary>Сотрудники</summary>
+<p id="accessResult" role="status"></p>
 <div id="roster"></div>
 
 <p role="status" id="teamMsg"></p>
@@ -423,7 +430,45 @@ masterForm.onsubmit=async e=>{
         outcome.textContent=({'401':'Войдите заново.','403':'Нужен доступ администратора.','400':'Проверьте данные мастера.','422':'Проверьте пароль и почту. Возможно, аккаунт уже существует.','409':'Не удалось создать аккаунт. Обновите список и проверьте карточку.'})[err.message]||'Не удалось подтвердить создание. Обновите список перед повторной попыткой.';
     }finally{if(session===current)submit.disabled=false}
 };
+function renderMember(person,current){
+    const row=document.createElement('div'), info=document.createElement('div');
+    const action=document.createElement('button');
+    row.className='staffRow';
+    row.dataset.blocked=String(!person.active);
+    addText(info,'strong',person.display_name);
+    addText(info,'small',person.active?'Доступ открыт':'Доступ заблокирован');
+    action.type='button';
+    action.textContent=person.active?'Заблокировать':'Восстановить доступ';
+    action.setAttribute('aria-label',action.textContent+' · '+person.display_name);
+    action.onclick=async()=>{
+        const reload=get('reloadTeam'), create=get('createMaster'), result=get('accessResult');
+        if(session!==current||current.role!=='admin'||reload.disabled||create.disabled)return;
+        const enabled=!person.active;
+        const note=enabled?'Мастер снова увидит свои записи и сможет менять фото.':'История сохранится. Карточка останется на сайте, новые заявки попадут в раздел «Заявки без мастера».';
+        if(!confirm(action.textContent+' — '+person.display_name+'?\n'+note))return;
+        reload.disabled=create.disabled=true;
+        for(const b of roster.querySelectorAll('button'))b.disabled=true;
+        result.textContent='Меняем доступ…';
+        try{
+            const changed=await request('/rest/v1/rpc/mira_set_master_active',current.access_token,{target_id:person.user_id,enabled});
+            if(session!==current)return;
+            result.textContent=changed===true?person.display_name+(enabled?' · Доступ восстановлен.':' · Доступ заблокирован.'):'Статус уже изменился. Проверьте список.';
+        }catch(error){
+            if(session!==current)return;
+            result.textContent='Не удалось подтвердить изменение. Проверьте статус в обновлённом списке.';
+        }finally{
+            if(session===current){
+                reload.disabled=create.disabled=false;
+                listTeam();
+                if(!saving&&!editing)refresh();
+            }
+        }
+    };
+    row.append(info,action);
+    roster.append(row);
+}
 function resetTeam(){
+    get('accessResult').textContent='';
     masterForm.reset();
     masterForm.hidden=true;
     cardChoice.replaceChildren();
@@ -444,17 +489,19 @@ async function listTeam(){
     roster.replaceChildren();
     try{
         const [staff,cards]=await Promise.all([
-            request('/rest/v1/mira_staff?select=display_name,artist_slug,active&role=eq.master&order=display_name',current.access_token),
+            request('/rest/v1/mira_staff?select=user_id,display_name,artist_slug,active&role=eq.master&order=display_name',current.access_token),
             request('/rest/v1/mira_artists?select=name,slug&order=name',current.access_token)
         ]);
         if(current!==session)return;
         addText(roster,'h2','Мастера · '+staff.length);
         if(!staff.length)addText(roster,'p','У мастеров пока нет аккаунтов.');
-        for(const s of staff)addText(roster,'p',s.display_name+(s.active?' · Доступ открыт':' · Доступ закрыт'));
+        for(const s of staff)renderMember(s,current);
         const free=cards.filter(c=>!staff.some(s=>s.artist_slug===c.slug));
+        const previous=cardChoice.value;
         cardChoice.replaceChildren(new Option('Выберите карточку',''));
         for(const c of free) cardChoice.add(new Option(c.name,c.slug));
         cardChoice.add(new Option('Создать новую карточку','new'));
+        if(previous==='new'||free.some(c=>c.slug===previous))cardChoice.value=previous;
         cardChoice.onchange();
         masterForm.hidden=false;
         if(free.length){
@@ -468,6 +515,6 @@ async function listTeam(){
     }finally{if(session===current)get('reloadTeam').disabled=false}
 }
 team.ontoggle=()=>{if(team.open)listTeam()};
-get('reloadTeam').onclick=listTeam;
+get('reloadTeam').onclick=()=>{get('accessResult').textContent='';listTeam()};
 </script>
 </html>
