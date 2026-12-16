@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Расписание команды · MIRA NAILS</title>
 <style>
@@ -60,15 +61,22 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 .staffRow button{font-size:14px;min-height:44px}
 .staffRow[data-blocked=false] button{background:#fff1f3;color:#802e42;border:1px solid #e3c8ce}
 #accessResult{color:#713449}
+#login .remember{display:flex;align-items:center;gap:10px;margin:4px 0;cursor:pointer;min-height:40px}
+#remember{width:20px;height:20px;margin:0;accent-color:#713449;flex:none}
+#login small,#deviceNote{display:block;color:#694c55;font-size:14px;margin:0 0 16px}
+#deviceNote:empty{display:none}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
 <h1 id="title">Вход для команды</h1>
-<form id="login">
+<p id="deviceNote" role="status"></p>
+<form id="login" method="post" autocomplete="on">
 <p>Мастерам доступны свои записи, администратору — расписание всей студии.</p>
-<label>Электронная почта<input id="email" type="email" autocomplete="username" required></label>
-<label>Пароль<input id="password" type="password" autocomplete="current-password" required></label>
-<div class="row"><button id="submit">Войти</button><a href="index.html">На сайт студии</a></div>
+<label>Электронная почта<input id="email" name="username" type="email" autocomplete="username" required></label>
+<label>Пароль<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+<label class="remember"><input type="checkbox" id="remember" aria-describedby="rememberHelp">Запомнить меня на 7 дней</label>
+<small id="rememberHelp">Только на личном устройстве. Пароль можно сохранить в браузере.</small>
+<div class="row"><button id="submit" type="submit">Войти</button><a href="index.html">На сайт студии</a></div>
 </form>
 <section id="schedule" hidden>
 <details id="team" hidden>
@@ -149,6 +157,8 @@ function signOut(message){
     generation++;
     clearTimeout(expiry);
     const old=session;
+    forget(old?.deviceId);
+    get("deviceNote").textContent="";
     session=null;
     setPending(false);
     get('pending').hidden=true;
@@ -274,18 +284,36 @@ async function refresh(){
         else get('status').textContent='Не удалось загрузить расписание. Нажмите «Обновить».';
     }
 }
-get('login').onsubmit=async event=>{
-    event.preventDefault();
-    if(get('submit').disabled) return;
-    get('submit').disabled=true;
-    get('status').textContent='Проверяем доступ…';
+const deviceKey='mira.team.session.v1';
+function savedLogin(){
+    try{return JSON.parse(localStorage.getItem(deviceKey))}catch{return null}
+}
+function forget(id){
+    try{if(id && savedLogin()?.id===id)localStorage.removeItem(deviceKey)}catch{}
+}
+function rememberLogin(data,id,until){
     try{
-        const data=await request('/auth/v1/token?grant_type=password',null,{
-            email:get('email').value.trim(),password:get('password').value});
-        get('password').value='';
-        const person=await staffInfo(data);
+        if(!data.refresh_token)throw Error();
+        localStorage.setItem(deviceKey,JSON.stringify({id,until,token:data.refresh_token}));
+        data.deviceId=id;
+        data.until=until;
+    }catch{
+        forget(id);
+        data.deviceId=null;
+        get('deviceNote').textContent='Браузер не сохранил вход. После закрытия страницы войдите заново.';
+    }
+}
+function scheduleExpiry(data){
+    clearTimeout(expiry);
+    data.renewAt=Date.now()+Math.max(1000,(data.expires_in-60)*1000);
+    if(!data.deviceId){
+        expiry=setTimeout(()=>signOut('Войдите снова.'),data.expires_in*1000);
+        return;
+    }
+    expiry=setTimeout(()=>resume(data),Math.max(0,Math.min(data.until,data.renewAt)-Date.now()));
+}
+async function openAccount(data,person){
         session=data;
-        if(!person){signOut('Активный профиль сотрудника не найден.');return;}
         data.role=person.role;
         team.hidden=data.role!=='admin';
         get('pending').hidden=data.role!=='admin';
@@ -299,8 +327,73 @@ get('login').onsubmit=async event=>{
         get('login').hidden=true;
         get('logout').hidden=get('schedule').hidden=false;
         get('title').textContent=(data.role==='admin'?'Вся студия · ':'Моё расписание · ')+person.display_name;
-        expiry=setTimeout(()=>signOut('Войдите снова.'),data.expires_in*1000);
+        scheduleExpiry(data);
         await refresh();
+}
+async function resume(old=null){
+    if(old!==session||old?.renewing)return;
+    const id=old?.deviceId||savedLogin()?.id;
+    if(!id)return;
+    if(old)old.renewing=true;
+    else{
+        get('login').hidden=true;
+        get('status').textContent='Проверяем сохранённый вход…';
+    }
+    const run=async()=>{
+        if(session!==old)return;
+        const saved=savedLogin();
+        if(saved?.id!==id||!(saved.until>Date.now())||!saved.token)throw Error('expired');
+        const data=await request('/auth/v1/token?grant_type=refresh_token',null,{refresh_token:saved.token});
+        if(session!==old||savedLogin()?.id!==id)throw Error('expired');
+        const person=await staffInfo(data);
+        if(session!==old||savedLogin()?.id!==id)throw Error('expired');
+        if(!person||old&&(old.user.id!==data.user.id||old.role!==person.role||old.slug!==person.artist_slug))throw Error('denied');
+        if(old){
+            Object.assign(old,{access_token:data.access_token,refresh_token:data.refresh_token,expires_in:data.expires_in});
+            rememberLogin(old,id,saved.until);
+            scheduleExpiry(old);
+            if(!editing&&!saving)await refresh();
+        }else{
+            rememberLogin(data,id,saved.until);
+            await openAccount(data,person);
+        }
+    };
+    try{
+        if(navigator.locks)await navigator.locks.request(deviceKey,run);
+        else await run();
+    }catch(error){
+        if(session===old){
+            forget(id);
+            signOut(error.message==='denied'?'Доступ закрыт. Обратитесь к администратору.':'Не удалось восстановить вход. Войдите снова.');
+        }
+    }finally{if(old)old.renewing=false}
+}
+window.addEventListener('storage',e=>{
+    if((!e.key||e.key===deviceKey)&&session?.deviceId&&savedLogin()?.id!==session.deviceId)signOut('Вход завершён в другой вкладке.');
+});
+get('login').onsubmit=async event=>{
+    event.preventDefault();
+    if(get('submit').disabled)return;
+    get('submit').disabled=true;
+    get('deviceNote').textContent='';
+    get('status').textContent='Проверяем доступ…';
+    const remember=get('remember').checked;
+    const email=get('email').value.trim(),password=get('password').value;
+    try{
+        const data=await request('/auth/v1/token?grant_type=password',null,{email,password});
+        const person=await staffInfo(data);
+        if(!person){session=data;signOut('Активный профиль сотрудника не найден.');return;}
+        if(remember){
+            rememberLogin(data,crypto.randomUUID(),Date.now()+7*86400000);
+            if(window.PasswordCredential&&navigator.credentials?.store){
+                try{
+                    const credential=new PasswordCredential({id:email,password});
+                    navigator.credentials.store(credential).catch(()=>{});
+                }catch{}
+            }
+        }
+        get('password').value='';
+        await openAccount(data,person);
     }catch(error){
         signOut(error.message==='400'?'Проверьте почту и пароль.':'Не удалось проверить доступ. Повторите вход.');
     }finally{get('submit').disabled=false;}
@@ -310,9 +403,10 @@ get('refresh').onclick=refresh;
 get('logout').onclick=()=>signOut('Вы вышли.');
 document.addEventListener('visibilitychange',()=>{
     if(document.hidden){generation++;get('events').replaceChildren();}
+    else if(session?.deviceId&&(savedLogin()?.id!==session.deviceId||Date.now()>=Math.min(session.renewAt,session.until)))resume(session);
     else refresh();
 });
-setInterval(()=>{if(!document.hidden && !saving && !editing) refresh();},60000);
+setInterval(()=>{if(!document.hidden && !saving && !editing && !session?.renewing) refresh();},60000);
 async function loadPortfolio(current){
     try{
         const rows=await request('/rest/v1/mira_portfolio?select=slot,photo&artist_slug=eq.'+current.artist+'&order=slot',current.access_token);
@@ -516,5 +610,7 @@ async function listTeam(){
 }
 team.ontoggle=()=>{if(team.open)listTeam()};
 get('reloadTeam').onclick=()=>{get('accessResult').textContent='';listTeam()};
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+resume();
 </script>
 </html>
