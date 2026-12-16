@@ -169,6 +169,75 @@ body:has(#booking[open]){overflow:hidden}
 #booking .wish{font:italic 17px Georgia}
 @media(max-width:700px){#booking{width:100%;padding:22px 16px calc(18px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0}}
 @media(max-width:380px){#booking .artists button{flex-direction:column}#booking .when input{font-size:13px;padding:6px 2px}}
+body{--accent:#713449;--pale:#faedf0}
+header{gap:18px;flex-wrap:wrap}
+header>div:last-child{display:flex;gap:2px;border-radius:40px;background:#eee7e3;padding:3px}
+header .lang{border:0;border-radius:30px;font-size:12px;padding:10px;background:transparent;color:#4b3b37;margin:0}
+header .lang.active,a.btn{background:var(--accent);color:white}
+nav a{padding:12px 0;font-size:15px}
+nav a:hover,footer a:hover{ text-decoration:underline;text-underline-offset:5px }
+a.btn,.artist .btn,.mobile-book{border-radius:40px;text-align:center}
+.hero-text p,.artist p,.contact p,.label{color:#695850}
+.hero h1{margin:26px 0 20px}
+.hero-image img,.gallery img{border-radius:22px}
+.hero-image{margin:26px 5vw 26px 0;background:transparent}
+.service{border-radius:14px;border:1px solid #eee2df;margin:10px 0;padding:16px 20px;align-items:center;transition:background .2s}
+.service span:last-child{font-size:14px;color:var(--accent);display:flex;gap:9px;align-items:center;flex-shrink:0}
+.service span:last-child:after{content:'↗';font-size:19px}
+.service:hover,.service:focus-visible{background:var(--pale)}
+#booking button:disabled{cursor:default;opacity:.42}
+#booking .days button:disabled,#booking .times button:disabled{text-decoration:line-through}
+#booking .timeAlert{color:#8a253e;margin:8px 0 0;font-size:14px}
+#booking .timeAlert:empty{display:none}
+#booking input[aria-invalid=true]{border-color:#9b2b43;background:#fff6f7}
+#booking .done{margin-top:18px}
+#booking h2:focus{outline:none}
+#booking .days button,#booking .choices button{touch-action:manipulation}
+#booking .review{font-size:16px}
+#booking .when input{font-size:16px}
+#booking .when label{min-width:0}
+#booking #fields[inert]{opacity:.65}
+@media(max-width:1050px){
+ header{padding:14px 5% 5px}
+ nav{order:3;display:flex;width:100%;justify-content:space-between;flex-wrap:wrap;gap:0 12px}
+ nav a{font-size:14px}
+ .hero-text{padding:48px 9%}
+}
+@media(max-width:700px){
+ header{gap:6px}
+ header .logo{font-size:28px;letter-spacing:3px}
+ header .logo small{font-size:8px;letter-spacing:3px}
+ header .lang{padding:12px 9px}
+ .hero{min-height:0}
+ .hero-text{padding:38px 6% 24px}
+ .hero h1{font-size:clamp(38px,11vw,54px);margin:14px 0}
+ .hero-text p{margin-bottom:0}
+ .hero-image{margin:0 6% 24px;height:clamp(240px,75vw,370px)}
+ .service{font-size:16px;padding:15px 12px;gap:8px}
+ .service span:last-child{font-size:13px;gap:4px}
+ .contact .btn{width:100%;margin:10px 0 0}
+ .mobile-book{bottom:calc(10px + env(safe-area-inset-bottom));margin:0}
+ footer{padding:30px 12px calc(110px + env(safe-area-inset-bottom))}
+ footer a{display:inline-block;margin:7px}
+ .gallery{grid-template-columns:1fr 1fr;gap:9px}
+ .gallery img{height:auto;aspect-ratio:1}
+ .gallery img:first-child{grid-column:1/-1;aspect-ratio:1.6}
+ #booking .artists button{flex-direction:column}
+ #booking .artists{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #booking .choices button{min-height:44px}
+ #booking .when input{width:100%;max-width:100%;padding:7px 3px}
+ #booking .when{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+ #booking #nextStep{position:sticky;bottom:0;box-shadow:0 12px 0 12px #fffdfb}
+}
+@media(max-width:390px){
+ nav a{font-size:12px}
+ nav{gap:0 6px}
+ #booking .when{grid-template-columns:1fr}
+ #booking .when input{padding:9px}
+ #booking .when label{display:grid;grid-template-columns:38% 62%;align-items:center}
+ #booking .when input{margin:0}
+}
+@media(prefers-reduced-motion:reduce){.btn,.service{transition:none}.btn:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -204,22 +273,22 @@ body:has(#booking[open]){overflow:hidden}
 <section class="services" id="services">
 <div class="label">MIRA NAIL STUDIO</div>
 <h2 data-ru="Наши услуги" data-uz="Xizmatlarimiz">Наши услуги</h2>
-<div class="service">
+<a class="service" href="#booking" data-service="Маникюр">
 <span data-ru="Маникюр" data-uz="Manikyur" data-en="Manicure" data-tr="Manikür">Маникюр</span>
-<span data-ru="Уточнить цену" data-uz="Narxni aniqlash">Уточнить цену</span>
-</div>
-<div class="service">
+<span data-ru="Записаться" data-uz="Yozilish" data-en="Book" data-tr="Randevu al">Записаться</span>
+</a>
+<a class="service" href="#booking" data-service="Покрытие гель-лаком">
 <span data-ru="Покрытие гель-лаком" data-uz="Gel-lak qoplamasi" data-en="Gel polish" data-tr="Kalıcı oje">Покрытие гель-лаком</span>
-<span data-ru="Уточнить цену" data-uz="Narxni aniqlash">Уточнить цену</span>
-</div>
-<div class="service">
+<span data-ru="Записаться" data-uz="Yozilish" data-en="Book" data-tr="Randevu al">Записаться</span>
+</a>
+<a class="service" href="#booking" data-service="Наращивание ногтей">
 <span data-ru="Наращивание ногтей" data-uz="Tirnoq uzaytirish" data-en="Nail extensions" data-tr="Protez tırnak">Наращивание ногтей</span>
-<span data-ru="Уточнить цену" data-uz="Narxni aniqlash">Уточнить цену</span>
-</div>
-<div class="service">
+<span data-ru="Записаться" data-uz="Yozilish" data-en="Book" data-tr="Randevu al">Записаться</span>
+</a>
+<a class="service" href="#booking" data-service="Педикюр">
 <span data-ru="Педикюр" data-uz="Pedikyur" data-en="Pedicure" data-tr="Pedikür">Педикюр</span>
-<span data-ru="Уточнить цену" data-uz="Narxni aniqlash">Уточнить цену</span>
-</div>
+<span data-ru="Записаться" data-uz="Yozilish" data-en="Book" data-tr="Randevu al">Записаться</span>
+</a>
 <a class="btn" href="https://t.me/samiramiy" data-ru="Узнать стоимость" data-uz="Narxlarni bilish">Узнать стоимость</a>
 </section>
 
@@ -253,17 +322,18 @@ body:has(#booking[open]){overflow:hidden}
 <label><span data-ru="Дата" data-uz="Sana" data-en="Date" data-tr="Tarih">Дата</span><input type="date" name="requested_day" required></label>
 <label><span data-ru="Желаемое время" data-uz="Qulay vaqt" data-en="Preferred time" data-tr="Tercih edilen saat">Желаемое время</span><input type="time" name="requested_time" max="23:58" required></label>
 </div>
-<div class="note" data-ru="Время по желанию · подтвердим после заявки" data-en="Preferred time · confirmed by the studio later" data-uz="Qulay vaqt · studiya keyin tasdiqlaydi" data-tr="Tercih edilen saat · stüdyo daha sonra onaylar">Время по желанию · подтвердим после заявки</div><div class="choices times"></div>
+<div class="note" data-ru="Выберите желаемое время или введите своё. Студия подтвердит запись." data-en="Choose a time or enter your own. The studio will confirm." data-uz="Vaqtni tanlang yoki kiriting. Studiya tasdiqlaydi." data-tr="Saat seçin veya girin. Stüdyo onaylayacak.">Выберите желаемое время или введите своё. Студия подтвердит запись.</div><div class="choices times"></div><div role="alert" class="timeAlert"></div>
 <button type="button" id="nextStep" class="btn"><span data-ru="Продолжить" data-uz="Davom etish" data-en="Continue" data-tr="Devam et">Продолжить</span>  →</button>
 </div>
 <div id="contactStep" hidden>
 <div class="review"></div>
 <button class="back" type="button">← <span data-ru="Изменить выбор" data-uz="Tanlovni o‘zgartirish" data-en="Change selection" data-tr="Seçimi değiştir">Изменить выбор</span></button>
-<label><span data-ru="Ваше имя" data-uz="Ismingiz" data-en="Your name" data-tr="Adınız">Ваше имя</span><input name="customer" autocomplete="name" maxlength="70" required></label>
-<label><span data-ru="Телефон" data-uz="Telefon" data-en="Phone" data-tr="Telefon">Телефон</span><input type="tel" name="phone" autocomplete="tel" maxlength="28" placeholder="+998 90 123 45 67" required></label>
+<label><span data-ru="Ваше имя" data-uz="Ismingiz" data-en="Your name" data-tr="Adınız">Ваше имя</span><input name="customer" autocomplete="name" maxlength="70" aria-describedby="statusText" required></label>
+<label><span data-ru="Телефон" data-uz="Telefon" data-en="Phone" data-tr="Telefon">Телефон</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="28" aria-describedby="statusText" placeholder="+998 90 123 45 67" required></label>
 <p class="note"><span data-ru="Студия свяжется с вами для подтверждения времени." data-uz="Vaqtni tasdiqlash uchun siz bilan bog‘lanamiz." data-en="We’ll contact you to confirm the time." data-tr="Saati onaylamak için sizinle iletişime geçeceğiz.">Студия свяжется с вами для подтверждения времени.</span></p><button class="btn" type="submit" data-ru="Отправить заявку" data-uz="So‘rov yuborish" data-en="Send request" data-tr="Talep gönder">Отправить заявку</button>
 </div>
-</div><p role="status" tabindex="-1"></p>
+</div><p role="status" tabindex="-1" id="statusText"></p>
+<button class="btn done" type="button" hidden data-ru="Готово" data-uz="Tayyor" data-en="Done" data-tr="Tamam">Готово</button>
 </form>
 </dialog>
 
@@ -401,6 +471,7 @@ function language(lang) {
     });
 
     document.querySelectorAll('.lang').forEach(btn => {
+        btn.setAttribute('aria-pressed',String(btn.textContent.toLowerCase()===lang));
         btn.classList.toggle(
             'active',
             btn.textContent.toLowerCase() === lang
@@ -420,6 +491,8 @@ const wishes = [
     ['Пусть сегодня вас ждёт приятный сюрприз.', 'Bugun sizni yoqimli syurpriz kutsin.', 'May today bring you a lovely surprise.', 'Umarız bugün güzel bir sürprizle karşılaşırsınız.']
 ];
 const messages = {
+    phone: ['Проверьте номер. Например, +998 90 123 45 67.','Raqamni tekshiring. Masalan, +998 90 123 45 67.','Check your number. Example: +998 90 123 45 67.','Numarayı kontrol edin. Örnek: +998 90 123 45 67.'],
+    name: ['Проверьте имя. Уберите знаки < и >.','Ismingizni tekshiring. < va > belgilarini olib tashlang.','Check your name and remove < and >.','Adınızı kontrol edin. < ve > işaretlerini kaldırın.'],
     received: ['Спасибо, {name}! Ваша заявка принята 🤍\nСкоро наши мастера выйдут на связь.', 'Rahmat, {name}! So‘rovingiz qabul qilindi 🤍\nTez orada ustalarimiz siz bilan bog‘lanadi.', 'Thank you, {name}! We’ve received your request 🤍\nOur nail artists will be in touch soon.', 'Teşekkürler, {name}! Talebiniz alındı 🤍\nUzmanlarımız yakında sizinle iletişime geçecek.'],
     date: ['Выберите будущее время в ближайшие 90 дней.', 'Keyingi 90 kun ichida kelajakdagi vaqtni tanlang.', 'Choose a future time within 90 days.', 'Önümüzdeki 90 gün içinde bir saat seçin.'],
     invalid: ['Проверьте имя и номер телефона с кодом страны.', 'Ism va telefon raqamini mamlakat kodi bilan tekshiring.', 'Check your name and phone number with country code.', 'Adınızı ve ülke koduyla telefon numaranızı kontrol edin.'],
@@ -456,6 +529,25 @@ const plan = document.getElementById('plan');
 const contactStep = document.getElementById('contactStep');
 const title = document.getElementById('booking-title');
 const quick = dialog.querySelector('.times');
+const warning = dialog.querySelector('.timeAlert');
+const done = dialog.querySelector('.done');
+const fields = document.getElementById('fields');
+done.onclick=()=>dialog.close();
+function clearErrors(){
+    for(const input of [form.elements.customer,form.elements.phone])input.removeAttribute('aria-invalid');
+    if(['phone','name','invalid','date'].includes(feedback.dataset.message)){
+        feedback.textContent='';
+        delete feedback.dataset.message;
+    }
+}
+contactStep.addEventListener('input', clearErrors);
+function lockForm(busy){
+    submitButton.disabled=busy;
+    fields.inert=busy;
+    fields.setAttribute('aria-busy',String(busy));
+    closeButton.disabled=busy;
+}
+dialog.addEventListener('cancel',event=>{if(submitButton.disabled)event.preventDefault()});
 function heading(){
     const lang = document.documentElement.lang;
     const name = form.elements.customer.value.trim().split(/\s+/)[0];
@@ -511,8 +603,12 @@ function stage(second){
     if(dialog.open){ title.focus({preventScroll:true});dialog.scrollTop=0; }
 }
 function advance(){
-    calendarBounds(); updateTime();
-    if(day.reportValidity() && time.reportValidity()){feedback.textContent='';delete feedback.dataset.message;stage(true);}
+    updateTime();
+    if(day.reportValidity() && time.reportValidity()){
+        feedback.textContent='';
+        delete feedback.dataset.message;
+        stage(true);
+    }
 }
 document.getElementById('nextStep').onclick=advance;
 form.elements.customer.addEventListener('input',heading);
@@ -523,6 +619,7 @@ dialog.querySelector('.back').onclick=()=>{
 };
 time.addEventListener('input',updateTime);
 function updateTime() {
+    calendarBounds();
     const next = new Date(Date.now() + 60000);
     const clock = new Intl.DateTimeFormat('sv-SE', {
         timeZone:'Asia/Tashkent', hour:'2-digit', minute:'2-digit'
@@ -532,7 +629,10 @@ function updateTime() {
         day.min = new Date(Date.now()+5*3600000+120000).toISOString().slice(0,10);
     }
     time.min = day.value === day.min && !lastMinute && clock.format(next)!=='23:59' ? clock.format(next) : '';
-    if (time.value && time.value<time.min)time.value='';
+    const expired=time.value && time.value<time.min;
+    if(expired)time.value='';
+    warning.textContent=expired?messages.date[['ru','uz','en','tr'].indexOf(document.documentElement.lang)]:'';
+    for(const btn of days.children)btn.disabled=btn.value<day.min;
     for(const b of quick.children){
         b.disabled=!!time.min && b.textContent<time.min;
         b.setAttribute('aria-pressed',String(time.value===b.textContent));
@@ -542,13 +642,19 @@ function updateTime() {
     }
 }
 function showBooking() {
-    calendarBounds();
     updateTime();
     const lang = document.documentElement.lang;
     closeButton.setAttribute('aria-label', {ru:'Закрыть',uz:'Yopish',en:'Close',tr:'Kapat'}[lang]);
-    if(!day.value || day.value<day.min)day.value=day.min;
+    if(!day.value)day.value=day.min;
+    else if(day.value<day.min){day.value=day.min;time.value='';}
+    clearErrors();
+    warning.textContent='';
     refreshTiles();
-    if(feedback.dataset.message!=='received'){stage(false);feedback.textContent='';delete feedback.dataset.message;}
+    if(feedback.dataset.message!=='received'){
+        stage(false);
+        feedback.textContent='';
+        delete feedback.dataset.message;
+    }
     days.replaceChildren();
     for (let offset=0; offset<7; offset++) {
         const date = new Date(day.min+'T12:00:00Z');
@@ -575,7 +681,7 @@ function showBooking() {
 day.addEventListener('input',updateTime);
 closeButton.onclick = () => dialog.close();
 dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
+    if (submitButton.disabled || event.target !== dialog) return;
     const box = dialog.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right ||
         event.clientY < box.top || event.clientY > box.bottom) dialog.close();
@@ -584,7 +690,7 @@ for (const link of document.querySelectorAll('a[href="#booking"]')) {
     link.setAttribute('aria-haspopup','dialog');
     link.onclick = event => {
         event.preventDefault();
-        form.elements.artist.value = '';
+        if(link.dataset.service)form.elements.service.value=link.dataset.service;
         showBooking();
     };
 }
@@ -598,14 +704,25 @@ form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submitButton.disabled) return;
     if(!plan.hidden){advance();return;}
-    if(!day.validity.valid || !time.validity.valid){stage(false);advance();return;}
+    updateTime();
+    if(!day.validity.valid || !time.validity.valid){
+        stage(false);showMessage('date');
+        (day.validity.valid?time:day).focus();return;
+    }
     if(!form.reportValidity())return;
     const values = Object.fromEntries(new FormData(form));
     values.customer = values.customer.trim();
     const digits = values.phone.replace(/[\s()\-]/g, '');
     values.phone = /^\d{9}$/.test(digits) ? '+998' + digits : digits.replace(/^998/, '+998');
-    if (!values.customer || /[<>]/.test(values.customer) || !/^\+[1-9]\d{7,14}$/.test(values.phone)) {
-        showMessage('invalid');
+    const wrongName=!values.customer || /[<>]/.test(values.customer);
+    const wrongPhone=!/^\+[1-9]\d{7,14}$/.test(values.phone) ||
+        (values.phone.startsWith('+998') && values.phone.length!==13);
+    if(wrongName || wrongPhone){
+        const key=wrongName?'name':'phone';
+        const input=wrongName?form.elements.customer:form.elements.phone;
+        input.setAttribute('aria-invalid','true');
+        showMessage(key);
+        input.focus();
         return;
     }
     if (!values.artist) delete values.artist;
@@ -626,7 +743,7 @@ form.addEventListener('submit', async event => {
         requestId = crypto.randomUUID();
         previousPayload = payload;
     }
-    submitButton.disabled = true;
+    lockForm(true);
     showMessage('sending');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
@@ -649,18 +766,22 @@ form.addEventListener('submit', async event => {
             };
         }
         showMessage(result);
-        if(result==='date')stage(false);
+        if(result==='date'){stage(false);}
         if (result === 'received') {
             form.reset();
             document.getElementById('fields').hidden = true;
             if (!dialog.open) showBooking();
+            done.hidden=false;
             feedback.focus();
+            dialog.scrollTop=0;
         }
     } catch {
         showMessage('error');
     } finally {
         clearTimeout(timer);
-        submitButton.disabled = false;
+        lockForm(false);
+        if(feedback.dataset.message==='date')time.focus();
+        else if(feedback.dataset.message!=='received')feedback.focus();
     }
 });
 
@@ -671,6 +792,7 @@ dialog.addEventListener('close', () => {
         document.getElementById('fields').hidden = false;
         feedback.textContent = '';
         delete feedback.dataset.message;
+        done.hidden=true;
         receipt = null;
         previousPayload = undefined;
     }
@@ -738,23 +860,25 @@ function renderArtists(){
 }
 async function loadArtists(){
     const response = await fetch(apiBase+'mira_artists?select=slug,name,photos:mira_portfolio(slot,photo)&order=slug&photos.order=slot',{
-        headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB'}
+        headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB'},
+        signal:artistRequest.signal
     });
     if(!response.ok) throw Error();
     const rows = await response.json();
-    if(rows.length){
-        shuffleArtists(rows);
-        artists.splice(0,artists.length,...rows);
-        renderArtists();
-    }
+    if(!rows.length)throw Error();
+    shuffleArtists(rows);
+    artists.splice(0,artists.length,...rows);
+    renderArtists();
 }
+const artistRequest = new AbortController();
+const artistTimer = setTimeout(()=>artistRequest.abort(),8000);
 loadArtists().catch(()=>{
     if(!artists.length){
         artists.push({slug:'samira',name:'Самира',photos:[]},{slug:'samira-2',name:'Самира 2',photos:[]});
         shuffleArtists(artists);
         renderArtists();
     }
-});
+}).finally(()=>clearTimeout(artistTimer));
 let savedLanguage;
 try { savedLanguage = localStorage.getItem('miraLanguage'); } catch { /* Private browsing */ }
 language(['ru', 'uz', 'en', 'tr'].includes(savedLanguage) ? savedLanguage : 'ru');
