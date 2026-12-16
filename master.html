@@ -49,6 +49,7 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 .assign small{width:100%}
 #noticeAssign{color:#713449;font-weight:600}
 #noticeAssign:empty{display:none}
+#team{margin:16px 0;overflow-wrap:anywhere}#team summary{cursor:pointer;color:#713449;font-weight:600}#teamMsg{color:#713449}#reloadTeam{background:transparent;color:#713449;padding:6px 0}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -60,6 +61,13 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 <div class="row"><button id="submit">Войти</button><a href="index.html">На сайт студии</a></div>
 </form>
 <section id="schedule" hidden>
+<details id="team" hidden>
+<summary>Сотрудники</summary>
+<div id="roster"></div>
+
+<p role="status" id="teamMsg"></p>
+<button id="reloadTeam" type="button">Обновить список</button>
+</details>
 <div id="scope"></div>
 <button id="pending" type="button" hidden aria-pressed="false">Заявки без мастера · с сегодняшнего дня</button>
 <p id="noticeAssign" role="status"></p>
@@ -116,6 +124,7 @@ async function request(path,token,body){
     return response.status===204 ? null : response.json();
 }
 function signOut(message){
+    resetTeam();
     generation++;
     clearTimeout(expiry);
     const old=session;
@@ -257,6 +266,7 @@ get('login').onsubmit=async event=>{
         session=data;
         if(!person){signOut('Активный профиль сотрудника не найден.');return;}
         data.role=person.role;
+        team.hidden=data.role!=='admin';
         get('pending').hidden=data.role!=='admin';
         data.slug=person.artist_slug;
         data.artist=data.role==='master'?data.slug:null;
@@ -364,5 +374,41 @@ get('upload').onsubmit=async event=>{
         if(session===current) get('notice').textContent='Выберите другое изображение до 15 МБ.';
     }finally{button.disabled=false;}
 };
+const team=get('team'), roster=get('roster'), teamMsg=get('teamMsg');
+function resetTeam(){
+    team.hidden=true;
+    team.open=false;
+    roster.replaceChildren();
+    teamMsg.textContent='';
+    get('reloadTeam').disabled=false;
+}
+async function listTeam(){
+    const current=session;
+    if(current?.role!=='admin'||get('reloadTeam').disabled)return;
+    get('reloadTeam').disabled=true;
+    teamMsg.textContent='Загружаем список…';
+    roster.replaceChildren();
+    try{
+        const [staff,cards]=await Promise.all([
+            request('/rest/v1/mira_staff?select=display_name,artist_slug,active&role=eq.master&order=display_name',current.access_token),
+            request('/rest/v1/mira_artists?select=name,slug&order=name',current.access_token)
+        ]);
+        if(current!==session)return;
+        addText(roster,'h2','Мастера · '+staff.length);
+        if(!staff.length)addText(roster,'p','У мастеров пока нет аккаунтов.');
+        for(const s of staff)addText(roster,'p',s.display_name+(s.active?' · Доступ открыт':' · Доступ закрыт'));
+        const free=cards.filter(c=>!staff.some(s=>s.artist_slug===c.slug));
+        if(free.length){
+            addText(roster,'h2','Карточки без аккаунта · '+free.length);
+            for(const card of free)addText(roster,'p',card.name);
+            addText(roster,'small','Заявки с этих карточек ищите в разделе «Заявки без мастера».');
+        }
+        teamMsg.textContent='';
+    }catch{
+        if(session===current)teamMsg.textContent='Не удалось загрузить список. Нажмите «Обновить список».';
+    }finally{if(session===current)get('reloadTeam').disabled=false}
+}
+team.ontoggle=()=>{if(team.open)listTeam()};
+get('reloadTeam').onclick=listTeam;
 </script>
 </html>
