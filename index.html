@@ -260,6 +260,24 @@ body:has(#viewer[open]){overflow:hidden}
 #viewer button:focus-visible,button.zoom:focus-visible{outline:3px solid #bf7892;outline-offset:2px}
 @media(max-width:700px){.gallery .zoom:last-child{grid-column:1/-1}.gallery .zoom:last-child img{aspect-ratio:1.6;object-position:center 65%}}
 @media(min-width:701px){.gallery .zoom img{height:auto;aspect-ratio:1}}
+#booking #artistList{display:flex;align-items:flex-start;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#caaab5 transparent;padding:5px 3px 9px;min-width:0;width:100%}
+#booking #artistList button.person{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;flex:0 0 94px;width:94px;min-height:0;padding:4px 1px;scroll-snap-align:start;border:0;border-radius:14px;background:transparent;box-shadow:none;color:#513e44;font:14px/1.25 system-ui,sans-serif;overflow-wrap:anywhere;white-space:normal}
+#booking #artistList button.person span{width:100%;text-align:center}
+#booking #artistList button.person .face{display:grid;place-items:center;position:relative;box-sizing:border-box;width:74px;height:74px;border-radius:50%;border:2px solid transparent;padding:3px;background:linear-gradient(145deg,#faefe8,#e9c7d1) content-box;color:#713449;font:italic 27px Georgia}
+#booking #artistList button.person:nth-child(even) .face{background:linear-gradient(135deg,#f7eee3,#dec6b6) content-box}
+#booking #artistList button.person .face img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:50%;object-fit:cover}
+#booking #artistList button.person[aria-pressed=true]{color:#713449;font-weight:650;box-shadow:none;background:transparent;border:0}
+#booking #artistList button.person[aria-pressed=true] .face{border-color:#81344f}
+#booking #artistList button.person[aria-pressed=true] .face::after{content:"✓";position:absolute;right:-2px;bottom:0;border:2px solid #fff;border-radius:50%;background:#81344f;color:white;font:600 13px/20px Arial;width:20px;height:20px}
+#booking #artistList button.person:focus-visible{outline:2px solid #81344f;outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){#booking #artistList button.person .face{transition:transform .2s,border-color .2s}#booking #artistList button.person:hover .face{transform:translateY(-2px)}}
+@media(max-width:400px){#booking #artistList button.person{flex-basis:84px;width:84px;font-size:13px}#booking #artistList button.person .face{width:68px;height:68px}}
+#booking #artistLabel{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:0}
+#booking #anyArtist,#booking #artistWorks{width:auto;min-height:40px;background:transparent;color:#713449;border:1px solid #dfc5ce;border-radius:24px;padding:8px 15px;font:500 14px Arial}
+#booking #anyArtist[aria-pressed=true]{color:white;background:#713449;border-color:#713449}
+#booking #anyArtist[aria-pressed=true]::before{content:"✓  "}
+#booking #artistWorks{border:0;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
+#booking #artistWorks[hidden],#booking #artistList:empty{display:none}
 </style>
 </head>
 <body>
@@ -336,8 +354,9 @@ body:has(#viewer[open]){overflow:hidden}
 </div>
 <div class="caption" id="serviceLabel"><span data-ru="Услуга" data-uz="Xizmat" data-en="Service" data-tr="Hizmet">Услуга</span></div>
 <div role="group" aria-labelledby="serviceLabel" class="choices" id="servicesList"></div>
-<div class="caption" id="artistLabel"><span data-ru="Мастер" data-uz="Usta" data-en="Nail artist" data-tr="Uzman">Мастер</span></div>
-<div role="group" aria-labelledby="artistLabel" class="choices artists" id="artistList"></div>
+<div class="caption" id="artistLabel"><span id="artistTitle" data-ru="Мастер" data-uz="Usta" data-en="Nail artist" data-tr="Uzman">Мастер</span><button type="button" id="anyArtist"></button></div>
+<div role="group" aria-labelledby="artistTitle" class="picker" id="artistList"></div>
+<button type="button" hidden id="artistWorks" aria-haspopup="dialog" data-ru="Посмотреть работы" data-uz="Ishlarni ko‘rish" data-en="View portfolio" data-tr="Çalışmaları gör">Посмотреть работы</button>
 <div class="caption"><span data-ru="Дата и время · Ташкент" data-uz="Sana va vaqt · Toshkent" data-en="Date & time · Tashkent" data-tr="Tarih ve saat · Taşkent">Дата и время · Ташкент</span></div>
 <div class="days"></div>
 <div class="when">
@@ -593,21 +612,66 @@ function heading(){
       : name ? {ru:'Всё верно, '+name+'?',uz:name+', hammasi to‘g‘rimi?',en:'All correct, '+name+'?',tr:name+', bilgiler doğru mu?'}[lang]
       : {ru:'Проверьте детали',uz:'Tanlovni tekshiring',en:'Check the details',tr:'Bilgileri kontrol edin'}[lang];
 }
+function personTile(name,photo){
+    const tile=document.createElement('button');
+    tile.type='button';
+    tile.className='person';
+    const face=document.createElement('i');
+    face.className='face';
+    face.setAttribute('aria-hidden','true');
+    face.textContent=Array.from(name.trim())[0]+(name.match(/ [0-9]+$/)?.[0]||'');
+    if(photo){
+        const img=new Image();
+        img.alt='';
+        img.onerror=()=>img.remove();
+        img.onload=()=>{face.firstChild.nodeType===3 && face.firstChild.remove()};
+        img.src=photo;
+        face.append(img);
+    }
+    const label=document.createElement('span');
+    label.textContent=name;
+    tile.append(face,label);
+    return tile;
+}
+function revealPerson(list){
+    requestAnimationFrame(()=>{
+        const selected=list.querySelector('[aria-pressed=true]');
+        if(!selected){list.scrollLeft=0;return}
+        const shift=selected.getBoundingClientRect().left-list.getBoundingClientRect().left;
+        list.scrollLeft+=shift-(list.clientWidth-selected.offsetWidth)/2;
+    });
+}
+function artistTiles(field,box){
+    const any=document.getElementById('anyArtist');
+    const works=document.getElementById('artistWorks');
+    any.textContent=field.options[0].textContent;
+    const sync=()=>{
+        any.setAttribute('aria-pressed',String(!field.value));
+        for(const tile of box.children)tile.setAttribute('aria-pressed',String(tile.value===field.value));
+        const article=Array.from(document.getElementById('profiles').children).find(el=>el.dataset.slug===field.value);
+        const zoom=article?.querySelector('.portfolio .zoom');
+        works.hidden=!zoom;
+        works.onclick=()=>zoom?.click();
+        revealPerson(box);
+    };
+    any.onclick=()=>{field.value='';sync()};
+    for(const option of Array.from(field.options).slice(1)){
+        const photo=artists.find(p=>p.slug===option.value)?.photos.find(p=>p.slot===0);
+        const tile=personTile(option.textContent,photo?.photo);
+        tile.value=option.value;
+        tile.onclick=()=>{field.value=option.value;sync()};
+        box.append(tile);
+    }
+    sync();
+}
 function tiles(field,id){
-    const box = document.getElementById(id);
+    const box=document.getElementById(id);
     box.replaceChildren();
+    if(field.name==='artist')return artistTiles(field,box);
     for(const option of field.options){
-        const b = document.createElement('button');
+        const b=document.createElement('button');
         b.type='button';
         b.setAttribute('aria-pressed',String(option.selected));
-        if(field.name==='artist'){
-            const photo = artists.find(p=>p.slug===option.value)?.photos.find(p=>p.slot===0);
-            const icon = document.createElement(photo?'img':'b');
-            if(photo){icon.src=photo.photo;icon.alt='';}
-            else icon.textContent=option.value?option.textContent[0]:'✧';
-            icon.setAttribute('aria-hidden','true');
-            b.append(icon);
-        }
         const label=document.createElement('span');
         label.textContent=option.textContent;
         b.append(label);
@@ -865,6 +929,7 @@ function renderArtists(){
         const name = lang === 'ru' ? person.name : person.name.replace(/^Самира(?= |$)/, 'Samira');
         choice.add(new Option(name,person.slug));
         const article = document.createElement('article');
+        article.dataset.slug=person.slug;
         article.innerHTML = '<div class="artist"><div class="portrait" aria-hidden="true"></div><div><h3></h3><p></p></div><a href="#booking" class="btn" aria-haspopup="dialog"></a></div><div class="portfolio"></div>';
         article.querySelector('h3').textContent = name;
         const avatar = article.querySelector('.portrait');
@@ -1001,6 +1066,7 @@ viewer.onclick=e=>{
 photoBook.onclick=()=>{
     if(photoArtist)form.elements.artist.value=photoArtist;
     viewer.close();
+    if(dialog.open){refreshTiles();return}
     showBooking();
 };
 let savedLanguage;
