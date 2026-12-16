@@ -65,6 +65,22 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 #remember{width:20px;height:20px;margin:0;accent-color:#713449;flex:none}
 #login small,#deviceNote{display:block;color:#694c55;font-size:14px;margin:0 0 16px}
 #deviceNote:empty{display:none}
+.picker{display:flex;align-items:flex-start;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#caaab5 transparent;padding:5px 3px 9px;min-width:0;width:100%}
+.picker button.person{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;flex:0 0 94px;width:94px;min-height:0;padding:4px 1px;scroll-snap-align:start;border:0;border-radius:14px;background:transparent;box-shadow:none;color:#513e44;font:14px/1.25 system-ui,sans-serif;overflow-wrap:anywhere;white-space:normal}
+.picker button.person span{width:100%;text-align:center}
+.picker button.person .face{display:grid;place-items:center;position:relative;box-sizing:border-box;width:74px;height:74px;border-radius:50%;border:2px solid transparent;padding:3px;background:linear-gradient(145deg,#faefe8,#e9c7d1) content-box;color:#713449;font:italic 27px Georgia}
+.picker button.person:nth-child(even) .face{background:linear-gradient(135deg,#f7eee3,#dec6b6) content-box}
+.picker button.person .face img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:50%;object-fit:cover}
+.picker button.person[aria-pressed=true]{color:#713449;font-weight:650;box-shadow:none;background:transparent;border:0}
+.picker button.person[aria-pressed=true] .face{border-color:#81344f}
+.picker button.person[aria-pressed=true] .face::after{content:"✓";position:absolute;right:-2px;bottom:0;border:2px solid #fff;border-radius:50%;background:#81344f;color:white;font:600 13px/20px Arial;width:20px;height:20px}
+.picker button.person:focus-visible{outline:2px solid #81344f;outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){.picker button.person .face{transition:transform .2s,border-color .2s}.picker button.person:hover .face{transform:translateY(-2px)}}
+@media(max-width:400px){.picker button.person{flex-basis:84px;width:84px;font-size:13px}.picker button.person .face{width:68px;height:68px}}
+.assign .picker{flex:0 0 100%}
+.assign .clearMaster{background:#f8eef1;color:#713449}
+.assign .clearMaster[aria-pressed=true]{box-shadow:inset 0 0 0 2px #713449}
+.assign .saveMaster{margin-left:auto}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -189,6 +205,44 @@ async function staffInfo(current){
     const rows=await request('/rest/v1/mira_staff?select=display_name,artist_slug,role&active=eq.true&user_id=eq.'+encodeURIComponent(current.user.id),current.access_token);
     return rows.length===1 && ['master','admin'].includes(rows[0].role) ? rows[0] : null;
 }
+function personTile(name,photo){
+    const tile=document.createElement('button');
+    tile.type='button';
+    tile.className='person';
+    const face=document.createElement('i');
+    face.className='face';
+    face.setAttribute('aria-hidden','true');
+    face.textContent=Array.from(name.trim())[0]+(name.match(/ [0-9]+$/)?.[0]||'');
+    if(photo){
+        const img=new Image();
+        img.alt='';
+        img.onerror=()=>img.remove();
+        img.onload=()=>{face.firstChild.nodeType===3 && face.firstChild.remove()};
+        img.src=photo;
+        face.append(img);
+    }
+    const label=document.createElement('span');
+    label.textContent=name;
+    tile.append(face,label);
+    return tile;
+}
+function revealPerson(list){
+    requestAnimationFrame(()=>{
+        const selected=list.querySelector('[aria-pressed=true]');
+        if(!selected){list.scrollLeft=0;return}
+        const shift=selected.getBoundingClientRect().left-list.getBoundingClientRect().left;
+        list.scrollLeft+=shift-(list.clientWidth-selected.offsetWidth)/2;
+    });
+}
+function masterPhotos(current){
+    if(!current.portraits||Date.now()>current.portraitExpiry){
+        current.portraitExpiry=Date.now()+300000;
+        current.portraits=request('/rest/v1/mira_portfolio?select=artist_slug,photo&slot=eq.0',current.access_token)
+            .then(rows=>new Map(rows.map(row=>[row.artist_slug,row.photo])))
+            .catch(()=>{current.portraitExpiry=0;return new Map()});
+    }
+    return current.portraits;
+}
 function assignment(card,row,masters,current){
     const data=row.data;
     const chosen=masters.find(m=>m.user_id===data.master_id);
@@ -202,26 +256,57 @@ function assignment(card,row,masters,current){
     }
     const box=document.createElement('div');
     box.className='assign';
-    const select=document.createElement('select');
-    select.setAttribute('aria-label','Мастер для записи '+data.date+' '+data.start);
-    select.add(new Option(data.master_id?'Снять назначение':'Выберите мастера',''));
-    for(const m of masters)select.add(new Option(m.display_name,m.user_id));
-    if(data.master_id && !chosen)select.add(new Option('Текущий мастер вне списка',data.master_id));
-    select.value=data.master_id||'';
+    const picker=document.createElement('div');
+    picker.className='picker';
+    picker.setAttribute('role','group');
+    picker.setAttribute('aria-label','Мастер для записи '+data.date+' '+data.start);
     const button=document.createElement('button');
-    button.disabled=true;
-    button.textContent=data.master_id?'Изменить':'Назначить';
-    select.onchange=()=>{
-        button.disabled=select.value===(data.master_id||'');
-        editing=!!document.querySelector('.assign button:enabled');
-        button.textContent=select.value?(data.master_id?'Изменить':'Назначить'):'Снять';
-    };
+    button.type='button';
+    button.className='saveMaster';
+    const clear=document.createElement('button');
+    clear.className='clearMaster';
+    clear.type='button';
+    clear.textContent='Снять назначение';
+    clear.hidden=!data.master_id;
+    let selected=data.master_id||null;
+    function sync(){
+        for(const tile of picker.children)tile.setAttribute('aria-pressed',String(tile.value===selected));
+        clear.setAttribute('aria-pressed',String(!selected));
+        button.disabled=selected===(data.master_id||null);
+        button.textContent=!selected&&data.master_id?'Подтвердить снятие':data.master_id?'Изменить':'Назначить';
+        revealPerson(picker);
+    }
+    function choose(id){
+        if(saving||session!==current)return;
+        selected=id;
+        sync();
+        editing=!!document.querySelector('.assign .saveMaster:enabled');
+    }
+    clear.onclick=()=>choose(null);
+    for(const m of masters){
+        const tile=personTile(m.display_name);
+        tile.value=m.user_id;
+        tile.onclick=()=>choose(selected===m.user_id&&!data.master_id?null:m.user_id);
+        picker.append(tile);
+        if(m.artist_slug)masterPhotos(current).then(photos=>{
+            const photo=photos.get(m.artist_slug);
+            if(photo&&session===current&&tile.isConnected){
+                const face=tile.firstElementChild;
+                const img=new Image();
+                img.alt='';
+                img.onload=()=>face.replaceChildren(img);
+                img.src=photo;
+            }
+        });
+    }
+    sync();
     button.onclick=async()=>{
         if(saving || session!==current || current.role!=='admin' || button.disabled)return;
-        const target=select.value||null;
-        if(!confirm((target?'Назначить мастера «'+select.selectedOptions[0].textContent+'»':'Снять назначение')+' на '+data.date+' в '+data.start+'?'))return;
+        const target=selected;
+        if(!confirm((target?'Назначить мастера «'+masters.find(m=>m.user_id===target).display_name+'»':'Снять назначение')+' на '+data.date+' в '+data.start+'?'))return;
         saving=true;
-        button.disabled=select.disabled=true;
+        button.disabled=clear.disabled=true;
+        for(const tile of picker.children)tile.disabled=true;
         const notice=get('noticeAssign');
         notice.textContent='Сохраняем…';
         try{
@@ -239,7 +324,7 @@ function assignment(card,row,masters,current){
             }
         }
     };
-    box.append(select,button);
+    box.append(picker,clear,button);
     card.append(box);
 }
 async function refresh(){
@@ -263,7 +348,7 @@ async function refresh(){
         const range=queue?'&data->>source=eq.website&data->>master_id=is.null&data->>date=gte.'+today():'&data->>date=eq.'+encodeURIComponent(date.value);
         const [rows,masters]=await Promise.all([
             request('/rest/v1/mira_calendar?select=id,data'+range+filter+'&order=data->>date.asc,data->>start.asc,id.asc',current.access_token),
-            admin?request('/rest/v1/mira_staff?select=user_id,display_name&active=eq.true&role=eq.master&order=display_name',current.access_token):[]
+            admin?request('/rest/v1/mira_staff?select=user_id,display_name,artist_slug&active=eq.true&role=eq.master&order=display_name',current.access_token):[]
         ]);
         if(attempt!==generation || session!==current) return;
         for(const row of rows){
