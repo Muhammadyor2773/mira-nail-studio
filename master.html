@@ -42,6 +42,13 @@ details{margin:20px 0;padding:15px;border-radius:18px;background:#fff}
 summary{cursor:pointer}
 h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 [hidden]{display:none!important}
+#pending{margin:14px 0 0;width:100%;background:#f1e0e6;color:#652b42}
+#pending[aria-pressed=true]{background:#713449;color:white}
+.assign{display:flex;flex-wrap:wrap;gap:10px;border-top:1px solid #eadfe2;padding-top:15px;margin-top:15px}
+.assign select{font:inherit;padding:10px;flex:1;min-width:min(190px,100%);background:#fff;border:1px solid #d9c9d0;border-radius:12px;color:inherit}
+.assign small{width:100%}
+#noticeAssign{color:#713449;font-weight:600}
+#noticeAssign:empty{display:none}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -54,6 +61,8 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 </form>
 <section id="schedule" hidden>
 <div id="scope"></div>
+<button id="pending" type="button" hidden aria-pressed="false">Заявки без мастера · с сегодняшнего дня</button>
+<p id="noticeAssign" role="status"></p>
 <div class="dates"><button id="prev" aria-label="Предыдущий день">‹</button><input type="date" aria-label="День записи" id="date" required><button id="next" aria-label="Следующий день">›</button></div>
 <div class="row"><button id="today">Сегодня</button><button id="tomorrow">Завтра</button><button id="refresh">Обновить</button></div>
 </section>
@@ -76,7 +85,16 @@ const get=id=>document.getElementById(id);
 const date=get('date');
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent'}).format(new Date());
 date.value=today();
+let pending=false, saving=false, editing=false;
+function setPending(value){
+    pending=value;
+    get('pending').setAttribute('aria-pressed',String(value));
+    get('pending').textContent=value?'Вернуться к расписанию':'Заявки без мастера · с сегодняшнего дня';
+    get('noticeAssign').textContent='';
+}
+get('pending').onclick=()=>{setPending(!pending);refresh()};
 function moveDay(start,offset){
+    setPending(false);
     const day=new Date((start||today())+'T12:00:00Z');
     day.setUTCDate(day.getUTCDate()+offset);
     date.value=day.toISOString().slice(0,10);
@@ -102,6 +120,9 @@ function signOut(message){
     clearTimeout(expiry);
     const old=session;
     session=null;
+    setPending(false);
+    get('pending').hidden=true;
+    editing=false;
     get('scope').textContent='';
     date.value=today();
     get('portfolio').hidden=true;
@@ -126,13 +147,67 @@ async function staffInfo(current){
     const rows=await request('/rest/v1/mira_staff?select=display_name,artist_slug,role&active=eq.true&user_id=eq.'+encodeURIComponent(current.user.id),current.access_token);
     return rows.length===1 && ['master','admin'].includes(rows[0].role) ? rows[0] : null;
 }
+function assignment(card,row,masters,current){
+    const data=row.data;
+    const chosen=masters.find(m=>m.user_id===data.master_id);
+    const assigned=chosen?.display_name || data.assigned_name;
+    if(data.client_master) addText(card,'small','Выбор клиента · '+data.client_master);
+    addText(card,'p',data.master_id?'Назначен · '+(assigned||'Мастер вне списка'):'Мастер не назначен');
+    if(['done','cancelled'].includes(data.state))return;
+    if(!masters.length && !data.master_id){
+        addText(card,'small','Для назначения нужен активный аккаунт мастера.');
+        return;
+    }
+    const box=document.createElement('div');
+    box.className='assign';
+    const select=document.createElement('select');
+    select.setAttribute('aria-label','Мастер для записи '+data.date+' '+data.start);
+    select.add(new Option(data.master_id?'Снять назначение':'Выберите мастера',''));
+    for(const m of masters)select.add(new Option(m.display_name,m.user_id));
+    if(data.master_id && !chosen)select.add(new Option('Текущий мастер вне списка',data.master_id));
+    select.value=data.master_id||'';
+    const button=document.createElement('button');
+    button.disabled=true;
+    button.textContent=data.master_id?'Изменить':'Назначить';
+    select.onchange=()=>{
+        button.disabled=select.value===(data.master_id||'');
+        editing=!!document.querySelector('.assign button:enabled');
+        button.textContent=select.value?(data.master_id?'Изменить':'Назначить'):'Снять';
+    };
+    button.onclick=async()=>{
+        if(saving || session!==current || current.role!=='admin' || button.disabled)return;
+        const target=select.value||null;
+        if(!confirm((target?'Назначить мастера «'+select.selectedOptions[0].textContent+'»':'Снять назначение')+' на '+data.date+' в '+data.start+'?'))return;
+        saving=true;
+        button.disabled=select.disabled=true;
+        const notice=get('noticeAssign');
+        notice.textContent='Сохраняем…';
+        try{
+            const result=await request('/rest/v1/rpc/mira_assign_visit',current.access_token,
+                {visit_id:row.id,target_master:target,expected_data:data});
+            if(session!==current)return;
+            notice.textContent=({saved:target?'Мастер назначен.':'Назначение снято.',inactive:'Мастер недоступен. Выберите другого.',changed:'Запись изменилась. Проверьте её ещё раз.',denied:'Недостаточно прав.'})[result]||'Проверьте назначение.';
+        }catch{
+            if(session===current)notice.textContent='Не удалось подтвердить изменение. Проверьте расписание.';
+        }finally{
+            saving=false;
+            if(session===current){
+                await refresh();
+                notice.scrollIntoView({block:'nearest'});
+            }
+        }
+    };
+    box.append(select,button);
+    card.append(box);
+}
 async function refresh(){
     const current=session;
     if(!current || !['master','admin'].includes(current.role)) return;
+    editing=false;
     const attempt=++generation;
     const list=get('events');
     list.replaceChildren();
-    if(!date.value){get('status').textContent='Выберите дату.';return;}
+    if(!date.value && !pending){get('status').textContent='Выберите дату.';return;}
     get('status').textContent='Обновляем расписание…';
     try {
         const staff=await staffInfo(current);
@@ -142,21 +217,27 @@ async function refresh(){
         }
         const admin=current.role==='admin';
         const filter=admin?'':'&data->>master_id=eq.'+encodeURIComponent(current.user.id);
-        const rows=await request('/rest/v1/mira_calendar?select=data&data->>date=eq.'+
-            encodeURIComponent(date.value)+filter+'&order=data->>start.asc,id.asc',current.access_token);
+        const queue=admin && pending;
+        const range=queue?'&data->>source=eq.website&data->>master_id=is.null&data->>date=gte.'+today():'&data->>date=eq.'+encodeURIComponent(date.value);
+        const [rows,masters]=await Promise.all([
+            request('/rest/v1/mira_calendar?select=id,data'+range+filter+'&order=data->>date.asc,data->>start.asc,id.asc',current.access_token),
+            admin?request('/rest/v1/mira_staff?select=user_id,display_name&active=eq.true&role=eq.master&order=display_name',current.access_token):[]
+        ]);
         if(attempt!==generation || session!==current) return;
-        for(const {data} of rows){
-            if(!data || data.date!==date.value || (!admin && data.master_id!==current.user.id)) continue;
+        for(const row of rows){
+            const data=row.data;
+            if(!data || (!queue && data.date!==date.value) || (!admin && data.master_id!==current.user.id)) continue;
+            if(queue && (data.master_id || data.source!=='website' || ['cancelled','done'].includes(data.state)))continue;
             const card=document.createElement('article');
             const state=data.state==='done'?'Выполнено':data.state==='cancelled'?'Отменено':'Запланировано';
-            addText(card,'small',data.start+'–'+data.end+' · '+state);
+            addText(card,'small',(queue?data.date.split('-').reverse().join('.')+' · ':'')+data.start+'–'+data.end+' · '+state);
             addText(card,'h2',data.title||'Запись');
-            if(admin) addText(card,'small',data.master_id ? (data.client_master||'Мастер назначен') :
-                (data.client_master?'Пожелание · '+data.client_master+' · ':'')+'Не назначено');
+            if(admin && data.source==='website')assignment(card,row,masters,current);
+            else if(admin && data.master_id)addText(card,'small',data.assigned_name||data.client_master||'Мастер назначен');
             if(data.note) addText(card,'p',data.note);
             list.append(card);
         }
-        get('status').textContent=list.childElementCount?'Записей за день — '+list.childElementCount:'На этот день записей нет.';
+        get('status').textContent=queue?'Предстоящих заявок без мастера — '+list.childElementCount:list.childElementCount?'Записей за день — '+list.childElementCount:'На этот день записей нет.';
     } catch(error){
         if(attempt!==generation) return;
         if(['401','403'].includes(error.message)) signOut('Войдите снова.');
@@ -176,6 +257,7 @@ get('login').onsubmit=async event=>{
         session=data;
         if(!person){signOut('Активный профиль сотрудника не найден.');return;}
         data.role=person.role;
+        get('pending').hidden=data.role!=='admin';
         data.slug=person.artist_slug;
         data.artist=data.role==='master'?data.slug:null;
         get('scope').textContent=(data.role==='admin'?'Все мастера и записи без назначения':'Только мои записи')+' · Время Ташкента';
@@ -192,14 +274,14 @@ get('login').onsubmit=async event=>{
         signOut(error.message==='400'?'Проверьте почту и пароль.':'Не удалось проверить доступ. Повторите вход.');
     }finally{get('submit').disabled=false;}
 };
-date.onchange=refresh;
+date.onchange=()=>{setPending(false);refresh()};
 get('refresh').onclick=refresh;
 get('logout').onclick=()=>signOut('Вы вышли.');
 document.addEventListener('visibilitychange',()=>{
     if(document.hidden){generation++;get('events').replaceChildren();}
     else refresh();
 });
-setInterval(()=>{if(!document.hidden) refresh();},60000);
+setInterval(()=>{if(!document.hidden && !saving && !editing) refresh();},60000);
 async function loadPortfolio(current){
     try{
         const rows=await request('/rest/v1/mira_portfolio?select=slot,photo&artist_slug=eq.'+current.artist+'&order=slot',current.access_token);
