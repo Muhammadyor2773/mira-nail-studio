@@ -94,6 +94,51 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 #staffForm,#roster article{padding:14px}
 #staffPhoto{font-size:14px}
 #people,#join{overflow-wrap:anywhere}
+
+:root{accent-color:#77354e;--berry:#75324b;--petal:#f8eaef;--line:#e9d6dd}
+*{-webkit-tap-highlight-color:rgba(130,55,81,.11)}
+::selection{background:#eed1dd;color:#442332}
+:focus-visible{outline:2px solid var(--berry);outline-offset:3px}
+input:focus{border-color:#a6667d;box-shadow:0 0 0 4px #91345310}
+input:autofill{-webkit-text-fill-color:#38232c;box-shadow:inset 0 0 0 100px #fff7fa}
+input.miraDate{cursor:pointer;color:var(--berry)}
+input.miraDate::-webkit-calendar-picker-indicator{filter:invert(24%) sepia(24%) saturate(1450%) hue-rotate(285deg);cursor:pointer}
+.miraSheet{width:min(390px,94vw);box-sizing:border-box;max-height:90dvh;padding:clamp(12px,4vw,22px);border:1px solid var(--line);border-radius:24px;background:#fffbfa;color:#422832;box-shadow:0 20px 70px #36102138;font:15px/1.45 system-ui;overscroll-behavior:contain;margin:auto}
+.miraSheet::backdrop{background:#32162666;backdrop-filter:blur(4px)}
+.miraSheet h2{font:normal 23px/1.25 Georgia,serif;margin:6px auto 15px;text-align:center;overflow-wrap:anywhere}
+.miraSheet .miraBar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.miraSheet .miraBar strong{text-transform:capitalize;font-weight:600}
+.miraSheet button{display:grid;place-items:center;min-width:0;min-height:40px;padding:4px 0;border:0;border-radius:13px;background:transparent;color:var(--berry);font:500 15px system-ui;cursor:pointer}
+.miraSheet .miraBar button{width:42px;background:var(--petal);font-size:22px}
+.miraGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:12px 0;text-align:center}
+.miraGrid small{font:12px system-ui;color:#835667;padding:7px 0}
+.miraSheet button:disabled{opacity:.32;cursor:default}
+.miraSheet button:enabled:hover{background:#f6e2e9}
+.miraSheet button[aria-pressed=true],.miraSheet .primary,.miraSheet button[aria-pressed=true]:hover,.miraSheet .primary:hover{background:var(--berry);color:white}
+.miraSheet .foot{display:flex;gap:8px;margin-top:12px}
+.miraSheet .foot button{flex:1;border:1px solid var(--line);border-radius:24px;min-height:44px}
+.miraSheet .clockGrid{grid-template-columns:repeat(6,minmax(0,1fr));max-height:41dvh;overflow:auto;scrollbar-color:#c99bae transparent}
+input.miraDate::-webkit-calendar-picker-indicator{display:none}
+input[type=file]{padding:7px;background:#fff9fb;color:#725563;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+input::file-selector-button{border:0;border-radius:22px;background:#f2e0e7;color:#6c2943;font:600 13px system-ui;padding:11px 14px;margin-right:10px;cursor:pointer}
+#people .miraSet,.miraSet{min-width:0;margin:0 0 16px;padding:0;border:none}
+.miraSet legend,#skills legend{padding:0;margin-bottom:7px;font-weight:600;font-size:14px;color:#65414e}
+.miraSet>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:8px}
+.miraSet label,#newMaster .miraSet label,#skills label{background:#fffbfc;border:1px solid var(--line);border-radius:16px;display:flex;gap:10px;align-items:center;cursor:pointer;margin:0;min-height:50px;padding:9px 11px;font-size:14px;color:#5c3a48;overflow-wrap:anywhere}
+#skills label{margin:6px 0}
+.miraSet label:has(:checked),#skills label:has(:checked){background:#f9e9ef;border-color:#b57a90;color:#64263e}
+.miraSet label:hover,#skills label:hover{border-color:#b57a90}
+.miraSet input,#skills input,#remember{appearance:none;display:grid;place-content:center;flex:none;width:21px;height:21px;border:1px solid #ccafbb;background:#fff;border-radius:50%;padding:0;margin:0;cursor:pointer}
+#skills input,#remember{border-radius:7px}
+.miraSet input:checked,#skills input:checked,#remember:checked{background:var(--berry);border-color:var(--berry)}
+input:is([type=radio],[type=checkbox]):checked::after{content:"";width:5px;height:10px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+#people summary,#portfolio summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--berry);font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";display:grid;place-items:center;flex:none;background:var(--petal);border-radius:50%;width:30px;height:30px;font:20px Georgia}
+details[open]>summary::after{content:"−"}
+.miraSheet p{overflow-wrap:anywhere;text-align:center}
+@media(forced-colors:active){.miraSet input,#skills input,#remember{appearance:auto}}
+
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -123,7 +168,7 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 <div class="row"><button id="newStaff">+ Добавить мастера</button><button id="reloadStaff">Обновить</button></div>
 <form id="staffForm" hidden>
 <h2 id="staffHeading">Новый мастер</h2>
-<label id="cardLabel">Карточка на сайте<select id="staffCard"></select></label>
+<fieldset class="miraSet" id="cardLabel"><legend>Карточка на сайте</legend><select hidden id="staffCard"></select><div id="staffCardChoices"></div></fieldset>
 <label>Имя на сайте<input id="staffName" required maxlength="60" autocomplete="off"></label>
 <label>Почта для входа<input id="staffMail" type="email" maxlength="254" required autocomplete="off"></label>
 <fieldset id="skills"><legend>Услуги мастера</legend></fieldset>
@@ -140,7 +185,7 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 <div id="roster"></div>
 <details id="manual"><summary>Создать с паролем вручную</summary><form id="newMaster" hidden>
 <h2>Добавить мастера</h2>
-<label>Карточка на сайте<select required id="masterCard"></select></label>
+<fieldset class="miraSet"><legend>Карточка на сайте</legend><select hidden required id="masterCard"></select><div id="masterCardChoices"></div></fieldset>
 <label hidden id="nameBox">Имя на сайте<input id="masterName" maxlength="60" autocomplete="off"></label>
 <label>Почта мастера<input id="masterEmail" type="email" maxlength="254" autocomplete="off" required></label>
 <label>Пароль для входа<input id="masterPass" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label>
@@ -159,7 +204,7 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 <details id="portfolio" hidden>
 <summary>Моё фото и работы</summary>
 <form id="upload">
-<label>Что добавить<select id="kind"><option value="avatar">Фото профиля</option><option value="work">Фото работы</option></select></label>
+<fieldset class="miraSet"><legend>Что добавить</legend><select hidden id="kind"><option value="avatar">Фото профиля</option><option value="work">Фото работы</option></select><div id="kindChoices"></div></fieldset>
 <label>Фотография<input type="file" id="file" accept="image/jpeg,image/png,image/webp" required></label>
 <button>Опубликовать на сайте</button>
 </form>
@@ -205,6 +250,7 @@ async function request(path,token,body){
     return response.status===204 ? null : response.json();
 }
 function signOut(message){
+    if(miraBox.open)miraBox.close("no");
     get('retryLogin').hidden=true;
     clearTeam();
     generation++;
@@ -339,7 +385,7 @@ function assignment(card,row,masters,current){
     button.onclick=async()=>{
         if(saving || session!==current || current.role!=='admin' || button.disabled)return;
         const target=selected;
-        if(!confirm((target?'Назначить мастера «'+masters.find(m=>m.user_id===target).display_name+'»':'Снять назначение')+' на '+data.date+' в '+data.start+'?'))return;
+        if(!await miraConfirm((target?'Назначить мастера «'+masters.find(m=>m.user_id===target).display_name+'»':'Снять назначение')+' на '+data.date+' в '+data.start+'?'))return;
         saving=true;
         button.disabled=clear.disabled=true;
         for(const tile of picker.children)tile.disabled=true;
@@ -561,8 +607,8 @@ async function loadPortfolio(current){
             image.alt=row.slot?'Работа':'Фото профиля';
             const remove=document.createElement('button');
             remove.textContent=row.slot?'Убрать работу':'Убрать аватар';
-            remove.onclick=()=>{
-                if(confirm('Удалить это фото с сайта?')) savePhoto(current,row.slot,null);
+            remove.onclick=async()=>{
+                if(await miraConfirm('Удалить это фото с сайта?')) savePhoto(current,row.slot,null);
             };
             card.append(image,remove);
             list.append(card);
@@ -703,12 +749,12 @@ async function loadTeam(who){
   addText(item,'p',(p.services||[]).join(' · '));
   action(item,'Изменить',()=>openEditor(p));
   if(!p.confirmed&&p.active)action(item,'Новая ссылка',staffAction(async current=>{
-   if(!confirm('Выпустить новую ссылку для '+p.name+'?'))return;
+   if(!await miraConfirm('Выпустить новую ссылку для '+p.name+'?'))return;
    hideInvite();await invite(current,{resend:p.id,email:p.email});
    return 'Ссылка для '+p.name+' готова.';
   }));
   action(item,p.active?'Закрыть доступ':'Включить доступ',staffAction(async current=>{
-   if(!confirm((p.active?'Закрыть доступ и скрыть карточку':'Вернуть доступ и показать карточку')+' мастера «'+p.name+'»? Существующие записи сохранятся.'))return;
+   if(!await miraConfirm((p.active?'Закрыть доступ и скрыть карточку':'Вернуть доступ и показать карточку')+' мастера «'+p.name+'»? Существующие записи сохранятся.'))return;
    hideInvite();
    const result=await staffRPC(current,'toggle',{id:p.id,active:!p.active});
    if(result!=='saved')throw Error(result);
@@ -740,7 +786,7 @@ editor.onsubmit=e=>{
   if(file){try{body.photo=await compressPhoto(file)}catch{throw Error('photo')}}
   if(session!==who)return;
   if(!id){
-   if(!confirm('Создать мастера «'+body.name+'» для '+body.email+' и опубликовать карточку?'))return;
+   if(!await miraConfirm('Создать мастера «'+body.name+'» для '+body.email+' и опубликовать карточку?'))return;
    await invite(who,body);
   }else{
    const result=await staffRPC(who,'edit',{...body,id});
@@ -792,7 +838,7 @@ masterForm.onsubmit=async e=>{
     const email=get('masterEmail').value.trim(), password=get('masterPass').value;
     if(!name||!card&&/[<>]/.test(name)){outcome.textContent='Проверьте имя мастера.';return}
     if(new TextEncoder().encode(password).length>72){outcome.textContent='Сократите пароль до 72 байт или используйте латиницу.';return}
-    if(!confirm('Создать аккаунт для '+name+' ('+email+')?'+(card?'':' Карточка сразу появится на сайте.')))return;
+    if(!await miraConfirm('Создать аккаунт для '+name+' ('+email+')?'+(card?'':' Карточка сразу появится на сайте.')))return;
     submit.disabled=true;
     get('reloadStaff').disabled=true;
     outcome.textContent='Создаём аккаунт…';
@@ -812,6 +858,128 @@ masterForm.onsubmit=async e=>{
     }finally{if(session===current)submit.disabled=false}
 };
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+
+const miraBox=document.createElement('dialog');
+miraBox.className='miraSheet';
+miraBox.setAttribute('aria-labelledby','miraHeadline');
+document.body.append(miraBox);
+function miraNode(parent,tag,label='',cls=''){
+ const n=document.createElement(tag);n.textContent=label;n.className=cls;parent.append(n);return n;
+}
+function miraBtn(parent,label,fn,cls=''){
+ const b=miraNode(parent,'button',label,cls);b.type='button';b.onclick=fn;return b;
+}
+function miraStart(title){
+ miraBox.replaceChildren();miraNode(miraBox,'h2',title).id='miraHeadline';
+}
+function miraPicker(input){
+ if(!miraBox.showModal)return;
+ input.classList.add('miraDate');
+ function show(e){
+  if(e.type==='keydown'&&!(e.altKey&&e.key==='ArrowDown'||e.key==='F4'||e.key===' '))return;
+  e.preventDefault();
+  if(miraBox.open)return;
+  const lang=document.documentElement.lang||'ru';
+  const words=({ru:['Дата','Отмена','Часы','Минуты','Назад','Предыдущий месяц','Следующий месяц'],en:['Date','Cancel','Hour','Minutes','Back','Previous month','Next month'],uz:['Sana','Bekor qilish','Soat','Daqiqa','Orqaga','Oldingi oy','Keyingi oy'],tr:['Tarih','İptal','Saat','Dakika','Geri','Önceki ay','Sonraki ay']})[lang]||['Date','Cancel','Hour','Minutes','Back','Previous month','Next month'];
+  const pad=n=>String(n).padStart(2,'0');
+  const allowed=v=>(!input.min||v>=input.min)&&(!input.max||v<=input.max);
+  function finish(v){
+   if(!allowed(v))return;
+   miraBox.close();input.value=v;
+   for(const t of ['input','change'])input.dispatchEvent(new Event(t,{bubbles:true}));
+  }
+  function footer(back){
+   const foot=miraNode(miraBox,'div','','foot');
+   if(back)miraBtn(foot,words[4],back);
+   miraBtn(foot,words[1],()=>miraBox.close());
+  }
+  function clock(h){
+   miraStart(h===undefined?words[2]:words[3]+' · '+h+':––');
+   const grid=miraNode(miraBox,'div','','miraGrid clockGrid');
+   for(let i=0;i<(h===undefined?24:60);i++){
+    const s=pad(i),v=h+':'+s;
+    const b=miraBtn(grid,s,()=>h===undefined?clock(s):finish(v));
+    b.disabled=h===undefined?!!((input.min&&s+':59'<input.min)||(input.max&&s+':00'>input.max)):!allowed(v);
+    b.setAttribute('aria-pressed',String(h===undefined?input.value.startsWith(s+':'):input.value===v));
+   }
+   footer(h===undefined?null:()=>clock());
+   if(miraBox.open)grid.querySelector('button:enabled')?.focus();
+  }
+  function month(y,m,focus){
+   const first=new Date(y,m,1,12),last=new Date(y,m+1,0,12);
+   y=first.getFullYear();m=first.getMonth();
+   const key=String(y).padStart(4,'0')+'-'+pad(m+1);
+   miraStart(words[0]);
+   const bar=miraNode(miraBox,'div','','miraBar');
+   const prev=miraBtn(bar,'‹',()=>month(y,m-1,-1));prev.setAttribute('aria-label',words[5]);
+   prev.disabled=y<=1&&m===0||!!input.min&&key<=input.min.slice(0,7);
+   miraNode(bar,'strong',first.toLocaleDateString(lang,{month:'long',year:'numeric'}));
+   const next=miraBtn(bar,'›',()=>month(y,m+1,1));next.setAttribute('aria-label',words[6]);
+   next.disabled=y>=9999&&m===11||!!input.max&&key>=input.max.slice(0,7);
+   const grid=miraNode(miraBox,'div','','miraGrid');
+   for(let k=0;k<7;k++)miraNode(grid,'small',new Date(2024,0,1+k).toLocaleDateString(lang,{weekday:'short'}));
+   for(let d=1;d<=last.getDate();d++){
+    const v=key+'-'+pad(d);
+    const b=miraBtn(grid,d,()=>finish(v));
+    if(d===1)b.style.gridColumnStart=1+(first.getDay()+6)%7;
+    b.disabled=!allowed(v);b.setAttribute('aria-pressed',String(input.value===v));
+   }
+   footer();
+   if(focus)(focus<0?prev:next).focus();
+  }
+  if(input.type==='time')clock();
+  else{
+   const d=new Date((input.value||input.min||new Date().toISOString().slice(0,10))+'T12:00:00');
+   month(d.getFullYear(),d.getMonth());
+  }
+  miraBox.showModal();
+  (miraBox.querySelector('[aria-pressed=true]:enabled')||miraBox.querySelector('.miraGrid button:enabled'))?.focus({preventScroll:true});
+ }
+ input.addEventListener('click',show);
+ input.addEventListener('keydown',show);
+}
+document.querySelectorAll('input[type=date],input[type=time]').forEach(miraPicker);
+
+function miraConfirm(message){
+ if(!miraBox.showModal)return Promise.resolve(window.confirm(message));
+ if(miraBox.open)return Promise.resolve(false);
+ const owner=session;
+ miraStart('MIRA NAILS');
+ miraNode(miraBox,'p',message);
+ const foot=miraNode(miraBox,'div','','foot');
+ miraBtn(foot,'Отмена',()=>miraBox.close('no'));
+ miraBtn(foot,'Подтвердить',()=>miraBox.close('ok'),'primary');
+ miraBox.returnValue='no';
+ return new Promise(resolve=>{
+  miraBox.addEventListener('close',()=>resolve(miraBox.returnValue==='ok'&&session===owner),{once:true});
+  miraBox.showModal();
+ });
+}
+function miraChoices(field){
+ const box=get(field.id+'Choices');
+ function draw(){
+  box.replaceChildren();
+  for(const option of field.options){
+   if(field.id==='masterCard'&&!option.value)continue;
+   const label=miraNode(box,'label'),radio=document.createElement('input');
+   radio.type='radio';radio.name=field.id+'Choice';radio.value=option.value;
+   radio.required=field.id==='masterCard';
+   radio.defaultChecked=option.selected;
+   radio.onchange=()=>{
+    if(!radio.checked)return;
+    field.value=option.value;
+    field.dispatchEvent(new Event('change',{bubbles:true}));
+   };
+   label.append(radio,document.createTextNode(option.textContent));
+  }
+ }
+ field.required=false;
+ new MutationObserver(draw).observe(field,{childList:true});
+ draw();
+ field.form.addEventListener('reset',()=>queueMicrotask(draw));
+}
+for(const key of ['staffCard','masterCard','kind'])miraChoices(get(key));
+
 if(!inviteToken)resume();
 </script>
 </html>
