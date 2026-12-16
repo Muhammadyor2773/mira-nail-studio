@@ -81,12 +81,33 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 .assign .clearMaster{background:#f8eef1;color:#713449}
 .assign .clearMaster[aria-pressed=true]{box-shadow:inset 0 0 0 2px #713449}
 .assign .saveMaster{margin-left:auto}
+#people{border:1px solid #e8d8de;margin-bottom:24px}
+#people summary{font-weight:600;color:#713449;padding:7px}
+#people .hint,#staffStatus,#roster p{font-size:14px;color:#664a55}
+#people select{display:block;width:100%;margin-top:7px;border-radius:12px;border:1px solid #dacbd0;padding:12px;font:inherit;background:white}
+#people button{font-size:14px;margin:5px 4px 0 0;padding:11px 14px}
+#cancelStaff,#reloadStaff,#hideLink,#roster button{color:#713449;background:#f5e9ed}
+#people fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
+#skills label{margin:10px 0;display:flex;gap:10px;align-items:center}
+#skills input{width:20px;height:20px;margin:0;accent-color:#713449}
+#share{background:#fff3ed;padding:14px;border-radius:16px}
+#staffForm,#roster article{padding:14px}
+#staffPhoto{font-size:14px}
+#people,#join{overflow-wrap:anywhere}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
 <h1 id="title">Вход для команды</h1>
 <p id="deviceNote" role="status"></p>
 <div id="retryLogin" hidden><button id="retryAccess" type="button">Повторить вход</button> <button id="forgetAccess" type="button">Выйти</button></div>
+<form hidden id="join" autocomplete="off">
+<p>Установите пароль для входа в кабинет мастера. Используйте минимум 12 символов.</p>
+<label>Новый пароль<input type="password" id="firstPass" autocomplete="new-password" required minlength="12" maxlength="72"></label>
+<label>Повторите пароль<input type="password" id="repeatPass" autocomplete="new-password" required></label>
+<button id="activate">Установить пароль</button>
+<p role="status" id="joinResult"></p>
+<a href="master.html">Вернуться ко входу</a>
+</form>
 <form id="login" method="post" autocomplete="on">
 <p>Мастерам доступны свои записи, администратору — расписание всей студии.</p>
 <label>Электронная почта<input id="email" name="username" type="email" autocomplete="username" required></label>
@@ -96,14 +117,28 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 <div class="row"><button id="submit" type="submit">Войти</button><a href="index.html">На сайт студии</a></div>
 </form>
 <section id="schedule" hidden>
-<details id="team" hidden>
-<summary>Сотрудники</summary>
-<p id="accessResult" role="status"></p>
+<details hidden id="people">
+<summary>Управление сотрудниками</summary>
+<p class="hint">Создайте профиль и передайте личную ссылку мастеру. Пароль мастер задаст самостоятельно.</p>
+<div class="row"><button id="newStaff">+ Добавить мастера</button><button id="reloadStaff">Обновить</button></div>
+<form id="staffForm" hidden>
+<h2 id="staffHeading">Новый мастер</h2>
+<label id="cardLabel">Карточка на сайте<select id="staffCard"></select></label>
+<label>Имя на сайте<input id="staffName" required maxlength="60" autocomplete="off"></label>
+<label>Почта для входа<input id="staffMail" type="email" maxlength="254" required autocomplete="off"></label>
+<fieldset id="skills"><legend>Услуги мастера</legend></fieldset>
+<label>Фото профиля · по желанию<input id="staffPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<p class="hint">Имя, услуги и фото появятся на сайте. Почта останется в кабинете.</p>
+<div class="row"><button id="saveStaff">Создать и получить ссылку</button><button id="cancelStaff" type="button">Отмена</button></div>
+</form>
+<p id="staffStatus" role="status"></p>
+<section id="share" hidden>
+<label>Личная ссылка для установки пароля<input id="personalLink" readonly autocomplete="off"></label>
+<p class="hint">Письмо не отправляется. Передайте ссылку только этому мастеру в личном сообщении. Если она истекла, создайте новую.</p>
+<button id="copyLink">Скопировать ссылку</button> <button id="hideLink">Скрыть</button>
+</section>
 <div id="roster"></div>
-
-<p role="status" id="teamMsg"></p>
-<button id="reloadTeam" type="button">Обновить список</button>
-<form id="newMaster" hidden>
+<details id="manual"><summary>Создать с паролем вручную</summary><form id="newMaster" hidden>
 <h2>Добавить мастера</h2>
 <label>Карточка на сайте<select required id="masterCard"></select></label>
 <label hidden id="nameBox">Имя на сайте<input id="masterName" maxlength="60" autocomplete="off"></label>
@@ -113,7 +148,7 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 <p><button id="createMaster">Создать аккаунт</button></p>
 </form>
 <p id="masterResult" role="status"></p>
-</details>
+</details></details>
 <div id="scope"></div>
 <button id="pending" type="button" hidden aria-pressed="false">Заявки без мастера · с сегодняшнего дня</button>
 <p id="noticeAssign" role="status"></p>
@@ -171,7 +206,7 @@ async function request(path,token,body){
 }
 function signOut(message){
     get('retryLogin').hidden=true;
-    resetTeam();
+    clearTeam();
     generation++;
     clearTimeout(expiry);
     const old=session;
@@ -180,6 +215,7 @@ function signOut(message){
     session=null;
     setPending(false);
     get('pending').hidden=true;
+    masterForm.reset();masterForm.hidden=true;get('createMaster').disabled=false;get('manual').open=false;outcome.textContent='';cardChoice.replaceChildren();
     editing=false;
     get('scope').textContent='';
     date.value=today();
@@ -403,7 +439,7 @@ function scheduleExpiry(data){
 async function openAccount(data,person){
         session=data;
         data.role=person.role;
-        team.hidden=data.role!=='admin';
+        panel.hidden=data.role!=='admin';
         get('pending').hidden=data.role!=='admin';
         data.slug=person.artist_slug;
         data.artist=data.role==='master'?data.slug:null;
@@ -593,7 +629,154 @@ get('upload').onsubmit=async event=>{
         if(session===current) get('notice').textContent='Выберите другое изображение до 15 МБ.';
     }finally{button.disabled=false;}
 };
-const team=get('team'), roster=get('roster'), teamMsg=get('teamMsg');
+const panel=get('people'),editor=get('staffForm'),msg=get('staffStatus'),cards=get('staffCard');
+let directory=null,editId=null,busyStaff=false;
+const services=['Маникюр','Покрытие гель-лаком','Наращивание ногтей','Педикюр'];
+for(const value of services){
+ const label=document.createElement('label'),el=document.createElement('input');
+ el.type='checkbox';el.value=value;label.append(el,value);get('skills').append(label);
+}
+function hideInvite(){get('personalLink').value='';get('share').hidden=true}
+function clearTeam(){
+ directory=null;editId=null;panel.hidden=true;panel.open=false;
+ editor.reset();editor.hidden=true;cards.replaceChildren();get('roster').replaceChildren();
+ hideInvite();msg.textContent='';
+}
+function staffRPC(who,op,payload={}){
+ return request('/rest/v1/rpc/mira_manage_staff',who.access_token,{op,payload});
+}
+function staffAction(fn){
+ return async()=>{
+  const who=session;
+  if(who?.role!=='admin'||busyStaff||get('createMaster').disabled)return;
+  busyStaff=true;msg.textContent='Подождите…';
+  try{
+   const result=await fn(who);
+   if(session===who)msg.textContent=result||'';
+  }catch(e){
+   if(session===who)msg.textContent=({taken:'Почта или карточка уже занята. Обновите список.',invalid:'Проверьте имя, почту и услуги.',limit:'Слишком много попыток. Повторите позже.',invite:'Не удалось выпустить ссылку. Проверьте, свободна ли почта.',save:'Профиль не сохранён. Обновите список перед повтором.',photo:'Выберите JPG, PNG или WebP до 15 МБ.'})[e.message]||'Не удалось подтвердить результат. Обновите список.';
+  }finally{busyStaff=false}
+ };
+}
+function openEditor(person){
+ if(!directory||busyStaff)return;
+ hideInvite();editor.reset();msg.textContent='';
+ editId=person?.id||null;
+ get('staffHeading').textContent=person?'Профиль мастера':'Новый мастер';
+ get('cardLabel').hidden=!!person;
+ cards.replaceChildren(new Option('Создать новую карточку',''));
+ for(const c of directory.cards)cards.add(new Option(c.name,c.slug));
+ get('staffName').value=person?.name||'';
+ get('staffMail').value=person?.email||'';
+ get('staffMail').readOnly=!!person;
+ get('saveStaff').textContent=person?'Сохранить изменения':'Создать и получить ссылку';
+ for(const el of get('skills').querySelectorAll('input'))el.checked=!person||person.services?.includes(el.value);
+ editor.hidden=false;get('staffName').focus();
+}
+cards.onchange=()=>{get('staffName').value=directory.cards.find(c=>c.slug===cards.value)?.name||''};
+async function invite(who,body){
+ const res=await request('/functions/v1/mira-invite-master',who.access_token,body);
+ if(!res?.token)throw Error(res?.error||'failed');
+ if(session!==who)return;
+ get('personalLink').value=location.origin+location.pathname+'#invite='+encodeURIComponent(res.token);
+ get('share').hidden=false;
+}
+function action(parent,title,fn){
+ const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=fn;parent.append(b);
+}
+async function loadTeam(who){
+ const data=await staffRPC(who,'list');
+ if(session!==who)return;
+ directory=data;
+ cardChoice.replaceChildren(new Option('Выберите карточку',''));
+ for(const c of data.cards)cardChoice.add(new Option(c.name,c.slug));
+ cardChoice.add(new Option('Создать новую карточку','new'));
+ cardChoice.onchange();
+ masterForm.hidden=false;
+ const list=get('roster');list.replaceChildren();
+ if(data.cards.length)addText(list,'p','Свободные карточки · '+data.cards.map(c=>c.name).join(', '));
+ if(!data.staff.length)addText(list,'p','У мастеров пока нет аккаунтов.');
+ for(const p of data.staff){
+  const item=document.createElement('article');
+  addText(item,'small',!p.active?'Доступ закрыт':p.confirmed?'Активен':'Приглашение создано');
+  addText(item,'h2',p.name);addText(item,'p',p.email);
+  addText(item,'p',(p.services||[]).join(' · '));
+  action(item,'Изменить',()=>openEditor(p));
+  if(!p.confirmed&&p.active)action(item,'Новая ссылка',staffAction(async current=>{
+   if(!confirm('Выпустить новую ссылку для '+p.name+'?'))return;
+   hideInvite();await invite(current,{resend:p.id,email:p.email});
+   return 'Ссылка для '+p.name+' готова.';
+  }));
+  action(item,p.active?'Закрыть доступ':'Включить доступ',staffAction(async current=>{
+   if(!confirm((p.active?'Закрыть доступ и скрыть карточку':'Вернуть доступ и показать карточку')+' мастера «'+p.name+'»? Существующие записи сохранятся.'))return;
+   hideInvite();
+   const result=await staffRPC(current,'toggle',{id:p.id,active:!p.active});
+   if(result!=='saved')throw Error(result);
+   if(session!==current)return;
+   editor.hidden=true;await loadTeam(current);await refresh();
+   return p.active?'Доступ закрыт. Проверьте будущие записи мастера.':'Доступ открыт.';
+  }));
+  list.append(item);
+ }
+}
+get('reloadStaff').onclick=staffAction(loadTeam);
+panel.ontoggle=()=>{if(panel.open)get('reloadStaff').onclick();else{hideInvite();get('masterPass').value=''}};
+get('newStaff').onclick=async()=>{if(!directory)await get('reloadStaff').onclick();openEditor(null)};
+get('cancelStaff').onclick=()=>{if(!busyStaff){editor.hidden=true;editor.reset();msg.textContent=''}};
+get('hideLink').onclick=hideInvite;
+get('copyLink').onclick=async()=>{
+ try{await navigator.clipboard.writeText(get('personalLink').value);msg.textContent='Ссылка скопирована.'}
+ catch{get('personalLink').select();msg.textContent='Скопируйте выделенную ссылку вручную.'}
+};
+editor.onsubmit=e=>{
+ e.preventDefault();
+ return staffAction(async who=>{
+  const selected=Array.from(get('skills').querySelectorAll('input:checked'),el=>el.value);
+  if(!selected.length)return 'Выберите хотя бы одну услугу.';
+  const body={name:get('staffName').value.trim(),email:get('staffMail').value.trim(),services:selected,slug:cards.value};
+  if(!body.name||/[<>]/.test(body.name))return 'Проверьте имя.';
+  const id=editId;
+  const file=get('staffPhoto').files[0];
+  if(file){try{body.photo=await compressPhoto(file)}catch{throw Error('photo')}}
+  if(session!==who)return;
+  if(!id){
+   if(!confirm('Создать мастера «'+body.name+'» для '+body.email+' и опубликовать карточку?'))return;
+   await invite(who,body);
+  }else{
+   const result=await staffRPC(who,'edit',{...body,id});
+   if(result!=='saved')throw Error(result);
+  }
+  if(session!==who)return;
+  editor.hidden=true;editor.reset();await loadTeam(who);await refresh();
+  return id?'Изменения сохранены.':'Мастер создан. Передайте ссылку лично мастеру.';
+ })();
+};
+let inviteToken=new URLSearchParams(location.hash.slice(1)).get('invite'),joinSession=null;
+if(inviteToken){
+ history.replaceState(null,'',location.pathname);
+ get('login').hidden=true;get('join').hidden=false;get('title').textContent='Первый вход';
+}
+get('join').onsubmit=async e=>{
+ e.preventDefault();
+ const status=get('joinResult'),activate=get('activate'),pass=get('firstPass').value;
+ if(activate.disabled)return;
+ if(pass!==get('repeatPass').value){status.textContent='Пароли не совпадают.';return}
+ if(new TextEncoder().encode(pass).length>72){status.textContent='Сократите пароль до 72 байт.';return}
+ activate.disabled=true;status.textContent='Проверяем приглашение…';
+ try{
+  if(!joinSession)joinSession=await request('/auth/v1/verify',null,{type:'invite',token_hash:inviteToken});
+  if(!joinSession?.access_token)throw Error();
+  const res=await fetch(base+'/auth/v1/user',{method:'PUT',headers:{apikey,Authorization:'Bearer '+joinSession.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:pass}),signal:AbortSignal.timeout(15000)});
+  if(!res.ok)throw Error();
+  get('join').reset();get('join').hidden=true;get('login').hidden=false;
+  get('email').value=joinSession.user.email;get('title').textContent='Вход для команды';
+  get('status').textContent='Пароль установлен. Войдите с новым паролем.';
+  request('/auth/v1/logout?scope=local',joinSession.access_token,{}).catch(()=>{});
+  inviteToken=null;joinSession=null;
+ }catch{status.textContent=joinSession?'Не удалось сохранить пароль. Попробуйте другой пароль, не закрывая страницу.':'Проверьте подключение. Если ссылка истекла, запросите новую у администратора.'}
+ finally{activate.disabled=false}
+};
+
 const masterForm=get('newMaster'), cardChoice=get('masterCard'), outcome=get('masterResult');
 cardChoice.onchange=()=>{
     const fresh=cardChoice.value==='new';
@@ -603,7 +786,7 @@ cardChoice.onchange=()=>{
 masterForm.onsubmit=async e=>{
     e.preventDefault();
     const current=session, submit=get('createMaster');
-    if(current?.role!=='admin'||submit.disabled||masterForm.hidden)return;
+    if(current?.role!=='admin'||busyStaff||submit.disabled||masterForm.hidden)return;
     const card=cardChoice.value==='new'?null:cardChoice.value;
     const name=card?cardChoice.selectedOptions[0].textContent:get('masterName').value.trim();
     const email=get('masterEmail').value.trim(), password=get('masterPass').value;
@@ -611,110 +794,25 @@ masterForm.onsubmit=async e=>{
     if(new TextEncoder().encode(password).length>72){outcome.textContent='Сократите пароль до 72 байт или используйте латиницу.';return}
     if(!confirm('Создать аккаунт для '+name+' ('+email+')?'+(card?'':' Карточка сразу появится на сайте.')))return;
     submit.disabled=true;
-    get('reloadTeam').disabled=true;
+    get('reloadStaff').disabled=true;
     outcome.textContent='Создаём аккаунт…';
     try{
         const result=await request('/functions/v1/mira-create-master',current.access_token,{card,name,email,password});
         if(session!==current)return;
         if(result.code!=='created')throw Error();
-        masterForm.reset();
+        masterForm.reset();cardChoice.onchange();hideInvite();
         outcome.textContent='Аккаунт создан. '+name+' может войти по почте и паролю.';
-        get('reloadTeam').disabled=false;
-        listTeam();
+        get('reloadStaff').disabled=false;submit.disabled=false;
+        get('reloadStaff').onclick();
         refresh();
     }catch(err){
         if(session!==current)return;
-        get('reloadTeam').disabled=false;
+        get('reloadStaff').disabled=false;
         outcome.textContent=({'401':'Войдите заново.','403':'Нужен доступ администратора.','400':'Проверьте данные мастера.','422':'Проверьте пароль и почту. Возможно, аккаунт уже существует.','409':'Не удалось создать аккаунт. Обновите список и проверьте карточку.'})[err.message]||'Не удалось подтвердить создание. Обновите список перед повторной попыткой.';
     }finally{if(session===current)submit.disabled=false}
 };
-function renderMember(person,current){
-    const row=document.createElement('div'), info=document.createElement('div');
-    const action=document.createElement('button');
-    row.className='staffRow';
-    row.dataset.blocked=String(!person.active);
-    addText(info,'strong',person.display_name);
-    addText(info,'small',person.active?'Доступ открыт':'Доступ заблокирован');
-    action.type='button';
-    action.textContent=person.active?'Заблокировать':'Восстановить доступ';
-    action.setAttribute('aria-label',action.textContent+' · '+person.display_name);
-    action.onclick=async()=>{
-        const reload=get('reloadTeam'), create=get('createMaster'), result=get('accessResult');
-        if(session!==current||current.role!=='admin'||reload.disabled||create.disabled)return;
-        const enabled=!person.active;
-        const note=enabled?'Мастер снова увидит свои записи и сможет менять фото.':'История сохранится. Карточка останется на сайте, новые заявки попадут в раздел «Заявки без мастера».';
-        if(!confirm(action.textContent+' — '+person.display_name+'?\n'+note))return;
-        reload.disabled=create.disabled=true;
-        for(const b of roster.querySelectorAll('button'))b.disabled=true;
-        result.textContent='Меняем доступ…';
-        try{
-            const changed=await request('/rest/v1/rpc/mira_set_master_active',current.access_token,{target_id:person.user_id,enabled});
-            if(session!==current)return;
-            result.textContent=changed===true?person.display_name+(enabled?' · Доступ восстановлен.':' · Доступ заблокирован.'):'Статус уже изменился. Проверьте список.';
-        }catch(error){
-            if(session!==current)return;
-            result.textContent='Не удалось подтвердить изменение. Проверьте статус в обновлённом списке.';
-        }finally{
-            if(session===current){
-                reload.disabled=create.disabled=false;
-                listTeam();
-                if(!saving&&!editing)refresh();
-            }
-        }
-    };
-    row.append(info,action);
-    roster.append(row);
-}
-function resetTeam(){
-    get('accessResult').textContent='';
-    masterForm.reset();
-    masterForm.hidden=true;
-    cardChoice.replaceChildren();
-    outcome.textContent='';
-    get('createMaster').disabled=false;
-    team.hidden=true;
-    team.open=false;
-    roster.replaceChildren();
-    teamMsg.textContent='';
-    get('reloadTeam').disabled=false;
-}
-async function listTeam(){
-    const current=session;
-    if(current?.role!=='admin'||get('reloadTeam').disabled)return;
-    get('reloadTeam').disabled=true;
-    masterForm.hidden=true;
-    teamMsg.textContent='Загружаем список…';
-    roster.replaceChildren();
-    try{
-        const [staff,cards]=await Promise.all([
-            request('/rest/v1/mira_staff?select=user_id,display_name,artist_slug,active&role=eq.master&order=display_name',current.access_token),
-            request('/rest/v1/mira_artists?select=name,slug&order=name',current.access_token)
-        ]);
-        if(current!==session)return;
-        addText(roster,'h2','Мастера · '+staff.length);
-        if(!staff.length)addText(roster,'p','У мастеров пока нет аккаунтов.');
-        for(const s of staff)renderMember(s,current);
-        const free=cards.filter(c=>!staff.some(s=>s.artist_slug===c.slug));
-        const previous=cardChoice.value;
-        cardChoice.replaceChildren(new Option('Выберите карточку',''));
-        for(const c of free) cardChoice.add(new Option(c.name,c.slug));
-        cardChoice.add(new Option('Создать новую карточку','new'));
-        if(previous==='new'||free.some(c=>c.slug===previous))cardChoice.value=previous;
-        cardChoice.onchange();
-        masterForm.hidden=false;
-        if(free.length){
-            addText(roster,'h2','Карточки без аккаунта · '+free.length);
-            for(const card of free)addText(roster,'p',card.name);
-            addText(roster,'small','Заявки с этих карточек ищите в разделе «Заявки без мастера».');
-        }
-        teamMsg.textContent='';
-    }catch{
-        if(session===current)teamMsg.textContent='Не удалось загрузить список. Нажмите «Обновить список».';
-    }finally{if(session===current)get('reloadTeam').disabled=false}
-}
-team.ontoggle=()=>{if(team.open)listTeam()};
-get('reloadTeam').onclick=()=>{get('accessResult').textContent='';listTeam()};
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-resume();
+if(!inviteToken)resume();
 </script>
 </html>
+
