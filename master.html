@@ -2,7 +2,7 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Моё расписание · MIRA NAILS</title>
+<title>Расписание команды · MIRA NAILS</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f8f4f1;color:#342722;font:16px/1.5 system-ui,sans-serif}
@@ -24,17 +24,38 @@ h2{font-size:18px;margin:8px 0}#date{width:auto;max-width:100%}
 #photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
 #photos button{width:100%;padding:8px}
 #portfolio select{font:inherit;width:100%;padding:10px}
+body{background:linear-gradient(155deg,#f7e6eb,transparent 380px),#faf7f5;color:#33242a;min-height:95vh}
+main{margin:4vh auto}
+button{background:#713449;border-radius:24px}
+input{border:1px solid #dacbd0;border-radius:13px;min-width:0}
+form,article{border-radius:22px;box-shadow:0 8px 32px #52263808}
+article small{color:#713449;font-weight:600}
+#login #submit{min-width:45%}
+#login p{font-size:14px;color:#694c55;margin-top:0}
+#schedule .dates{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin:12px 0}
+#date{width:100%;margin:0;text-align:center}
+.dates button{padding:0;font-size:24px;height:44px}
+#schedule .row{gap:6px}
+#schedule .row button{background:white;color:#713449;border:1px solid #e7d6da;font-size:14px;padding:11px 12px;flex:1}
+#scope{font-size:14px;color:#713449}
+details{margin:20px 0;padding:15px;border-radius:18px;background:#fff}
+summary{cursor:pointer}
+h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
+[hidden]{display:none!important}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
-<h1 id="title">Вход для мастера</h1>
+<h1 id="title">Вход для команды</h1>
 <form id="login">
+<p>Мастерам доступны свои записи, администратору — расписание всей студии.</p>
 <label>Электронная почта<input id="email" type="email" autocomplete="username" required></label>
 <label>Пароль<input id="password" type="password" autocomplete="current-password" required></label>
 <div class="row"><button id="submit">Войти</button><a href="index.html">На сайт студии</a></div>
 </form>
 <section id="schedule" hidden>
-<div class="row"><input type="date" aria-label="День записи" id="date" required><button id="refresh">Обновить</button></div>
+<div id="scope"></div>
+<div class="dates"><button id="prev" aria-label="Предыдущий день">‹</button><input type="date" aria-label="День записи" id="date" required><button id="next" aria-label="Следующий день">›</button></div>
+<div class="row"><button id="today">Сегодня</button><button id="tomorrow">Завтра</button><button id="refresh">Обновить</button></div>
 </section>
 <p id="status" role="status"></p><div id="events"></div>
 <details id="portfolio" hidden>
@@ -53,7 +74,18 @@ const base='https://djjzdhmgfwspkszlhcgu.supabase.co';
 const apikey='sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB';
 const get=id=>document.getElementById(id);
 const date=get('date');
-date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent'}).format(new Date());
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent'}).format(new Date());
+date.value=today();
+function moveDay(start,offset){
+    const day=new Date((start||today())+'T12:00:00Z');
+    day.setUTCDate(day.getUTCDate()+offset);
+    date.value=day.toISOString().slice(0,10);
+    refresh();
+}
+get('prev').onclick=()=>moveDay(date.value,-1);
+get('next').onclick=()=>moveDay(date.value,1);
+get('today').onclick=()=>moveDay(today(),0);
+get('tomorrow').onclick=()=>moveDay(today(),1);
 let session=null;
 let generation=0;
 let expiry;
@@ -70,6 +102,8 @@ function signOut(message){
     clearTimeout(expiry);
     const old=session;
     session=null;
+    get('scope').textContent='';
+    date.value=today();
     get('portfolio').hidden=true;
     get('portfolio').open=false;
     get('photos').replaceChildren();
@@ -79,7 +113,7 @@ function signOut(message){
     get('login').hidden=false;
     get('login').reset();
     get('logout').hidden=get('schedule').hidden=true;
-    get('title').textContent='Вход для мастера';
+    get('title').textContent='Вход для команды';
     get('status').textContent=message;
     if(old) request('/auth/v1/logout?scope=local',old.access_token,{}).catch(()=>{});
 }
@@ -88,28 +122,41 @@ function addText(parent,tag,text){
     element.textContent=text;
     parent.append(element);
 }
+async function staffInfo(current){
+    const rows=await request('/rest/v1/mira_staff?select=display_name,artist_slug,role&active=eq.true&user_id=eq.'+encodeURIComponent(current.user.id),current.access_token);
+    return rows.length===1 && ['master','admin'].includes(rows[0].role) ? rows[0] : null;
+}
 async function refresh(){
     const current=session;
-    if(!current) return;
+    if(!current || !['master','admin'].includes(current.role)) return;
     const attempt=++generation;
     const list=get('events');
     list.replaceChildren();
     if(!date.value){get('status').textContent='Выберите дату.';return;}
     get('status').textContent='Обновляем расписание…';
     try {
+        const staff=await staffInfo(current);
+        if(attempt!==generation || session!==current) return;
+        if(!staff || staff.role!==current.role || staff.artist_slug!==current.slug){
+            signOut('Доступ изменился. Войдите снова.');return;
+        }
+        const admin=current.role==='admin';
+        const filter=admin?'':'&data->>master_id=eq.'+encodeURIComponent(current.user.id);
         const rows=await request('/rest/v1/mira_calendar?select=data&data->>date=eq.'+
-            encodeURIComponent(date.value)+'&data->>master_id=eq.'+current.user.id+'&order=data->>start.asc',current.access_token);
-        if(attempt!==generation) return;
+            encodeURIComponent(date.value)+filter+'&order=data->>start.asc,id.asc',current.access_token);
+        if(attempt!==generation || session!==current) return;
         for(const {data} of rows){
-            if(data.master_id!==current.user.id || data.date!==date.value) continue;
+            if(!data || data.date!==date.value || (!admin && data.master_id!==current.user.id)) continue;
             const card=document.createElement('article');
             const state=data.state==='done'?'Выполнено':data.state==='cancelled'?'Отменено':'Запланировано';
             addText(card,'small',data.start+'–'+data.end+' · '+state);
-            addText(card,'h2',data.title);
+            addText(card,'h2',data.title||'Запись');
+            if(admin) addText(card,'small',data.master_id ? (data.client_master||'Мастер назначен') :
+                (data.client_master?'Пожелание · '+data.client_master+' · ':'')+'Не назначено');
             if(data.note) addText(card,'p',data.note);
             list.append(card);
         }
-        get('status').textContent=list.childElementCount?'':'На этот день записей нет.';
+        get('status').textContent=list.childElementCount?'Записей за день — '+list.childElementCount:'На этот день записей нет.';
     } catch(error){
         if(attempt!==generation) return;
         if(['401','403'].includes(error.message)) signOut('Войдите снова.');
@@ -125,17 +172,20 @@ get('login').onsubmit=async event=>{
         const data=await request('/auth/v1/token?grant_type=password',null,{
             email:get('email').value.trim(),password:get('password').value});
         get('password').value='';
+        const person=await staffInfo(data);
         session=data;
-        const staff=await request('/rest/v1/mira_staff?select=display_name,artist_slug&role=eq.master&active=eq.true&user_id=eq.'+data.user.id,data.access_token);
-        if(!staff.length){signOut('Для этой учётной записи доступ мастера закрыт.');return;}
-        data.artist=staff[0].artist_slug;
+        if(!person){signOut('Активный профиль сотрудника не найден.');return;}
+        data.role=person.role;
+        data.slug=person.artist_slug;
+        data.artist=data.role==='master'?data.slug:null;
+        get('scope').textContent=(data.role==='admin'?'Все мастера и записи без назначения':'Только мои записи')+' · Время Ташкента';
         if(data.artist){
             get('portfolio').hidden=false;
             loadPortfolio(data);
         }
         get('login').hidden=true;
         get('logout').hidden=get('schedule').hidden=false;
-        get('title').textContent='Моё расписание · '+staff[0].display_name;
+        get('title').textContent=(data.role==='admin'?'Вся студия · ':'Моё расписание · ')+person.display_name;
         expiry=setTimeout(()=>signOut('Войдите снова.'),data.expires_in*1000);
         await refresh();
     }catch(error){
