@@ -278,6 +278,31 @@ body:has(#viewer[open]){overflow:hidden}
 #booking #anyArtist[aria-pressed=true]::before{content:"✓  "}
 #booking #artistWorks{border:0;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
 #booking #artistWorks[hidden],#booking #artistList:empty{display:none}
+
+:root{accent-color:#77354e;--berry:#75324b;--petal:#f8eaef;--line:#e9d6dd}
+*{-webkit-tap-highlight-color:rgba(130,55,81,.11)}
+::selection{background:#eed1dd;color:#442332}
+:focus-visible{outline:2px solid var(--berry);outline-offset:3px}
+input:focus{border-color:#a6667d;box-shadow:0 0 0 4px #91345310}
+input:autofill{-webkit-text-fill-color:#38232c;box-shadow:inset 0 0 0 100px #fff7fa}
+input.miraDate{cursor:pointer;color:var(--berry)}
+input.miraDate::-webkit-calendar-picker-indicator{filter:invert(24%) sepia(24%) saturate(1450%) hue-rotate(285deg);cursor:pointer}
+.miraSheet{width:min(390px,94vw);box-sizing:border-box;max-height:90dvh;padding:clamp(12px,4vw,22px);border:1px solid var(--line);border-radius:24px;background:#fffbfa;color:#422832;box-shadow:0 20px 70px #36102138;font:15px/1.45 system-ui;overscroll-behavior:contain;margin:auto}
+.miraSheet::backdrop{background:#32162666;backdrop-filter:blur(4px)}
+.miraSheet h2{font:normal 23px/1.25 Georgia,serif;margin:6px auto 15px;text-align:center;overflow-wrap:anywhere}
+.miraSheet .miraBar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.miraSheet .miraBar strong{text-transform:capitalize;font-weight:600}
+.miraSheet button{display:grid;place-items:center;min-width:0;min-height:40px;padding:4px 0;border:0;border-radius:13px;background:transparent;color:var(--berry);font:500 15px system-ui;cursor:pointer}
+.miraSheet .miraBar button{width:42px;background:var(--petal);font-size:22px}
+.miraGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:12px 0;text-align:center}
+.miraGrid small{font:12px system-ui;color:#835667;padding:7px 0}
+.miraSheet button:disabled{opacity:.32;cursor:default}
+.miraSheet button:enabled:hover{background:#f6e2e9}
+.miraSheet button[aria-pressed=true],.miraSheet .primary,.miraSheet button[aria-pressed=true]:hover,.miraSheet .primary:hover{background:var(--berry);color:white}
+.miraSheet .foot{display:flex;gap:8px;margin-top:12px}
+.miraSheet .foot button{flex:1;border:1px solid var(--line);border-radius:24px;min-height:44px}
+.miraSheet .clockGrid{grid-template-columns:repeat(6,minmax(0,1fr));max-height:41dvh;overflow:auto;scrollbar-color:#c99bae transparent}
+input.miraDate::-webkit-calendar-picker-indicator{display:none}
 </style>
 </head>
 <body>
@@ -1095,6 +1120,88 @@ let savedLanguage;
 try { savedLanguage = localStorage.getItem('miraLanguage'); } catch { /* Private browsing */ }
 language(['ru', 'uz', 'en', 'tr'].includes(savedLanguage) ? savedLanguage : 'ru');
 if (location.hash === '#booking') showBooking();
+
+const miraBox=document.createElement('dialog');
+miraBox.className='miraSheet';
+miraBox.setAttribute('aria-labelledby','miraHeadline');
+document.body.append(miraBox);
+function miraNode(parent,tag,label='',cls=''){
+ const n=document.createElement(tag);n.textContent=label;n.className=cls;parent.append(n);return n;
+}
+function miraBtn(parent,label,fn,cls=''){
+ const b=miraNode(parent,'button',label,cls);b.type='button';b.onclick=fn;return b;
+}
+function miraStart(title){
+ miraBox.replaceChildren();miraNode(miraBox,'h2',title).id='miraHeadline';
+}
+function miraPicker(input){
+ if(!miraBox.showModal)return;
+ input.classList.add('miraDate');
+ function show(e){
+  if(e.type==='keydown'&&!(e.altKey&&e.key==='ArrowDown'||e.key==='F4'||e.key===' '))return;
+  e.preventDefault();
+  if(miraBox.open)return;
+  const lang=document.documentElement.lang||'ru';
+  const words=({ru:['Дата','Отмена','Часы','Минуты','Назад','Предыдущий месяц','Следующий месяц'],en:['Date','Cancel','Hour','Minutes','Back','Previous month','Next month'],uz:['Sana','Bekor qilish','Soat','Daqiqa','Orqaga','Oldingi oy','Keyingi oy'],tr:['Tarih','İptal','Saat','Dakika','Geri','Önceki ay','Sonraki ay']})[lang]||['Date','Cancel','Hour','Minutes','Back','Previous month','Next month'];
+  const pad=n=>String(n).padStart(2,'0');
+  const allowed=v=>(!input.min||v>=input.min)&&(!input.max||v<=input.max);
+  function finish(v){
+   if(!allowed(v))return;
+   miraBox.close();input.value=v;
+   for(const t of ['input','change'])input.dispatchEvent(new Event(t,{bubbles:true}));
+  }
+  function footer(back){
+   const foot=miraNode(miraBox,'div','','foot');
+   if(back)miraBtn(foot,words[4],back);
+   miraBtn(foot,words[1],()=>miraBox.close());
+  }
+  function clock(h){
+   miraStart(h===undefined?words[2]:words[3]+' · '+h+':––');
+   const grid=miraNode(miraBox,'div','','miraGrid clockGrid');
+   for(let i=0;i<(h===undefined?24:60);i++){
+    const s=pad(i),v=h+':'+s;
+    const b=miraBtn(grid,s,()=>h===undefined?clock(s):finish(v));
+    b.disabled=h===undefined?!!((input.min&&s+':59'<input.min)||(input.max&&s+':00'>input.max)):!allowed(v);
+    b.setAttribute('aria-pressed',String(h===undefined?input.value.startsWith(s+':'):input.value===v));
+   }
+   footer(h===undefined?null:()=>clock());
+   if(miraBox.open)grid.querySelector('button:enabled')?.focus();
+  }
+  function month(y,m,focus){
+   const first=new Date(y,m,1,12),last=new Date(y,m+1,0,12);
+   y=first.getFullYear();m=first.getMonth();
+   const key=String(y).padStart(4,'0')+'-'+pad(m+1);
+   miraStart(words[0]);
+   const bar=miraNode(miraBox,'div','','miraBar');
+   const prev=miraBtn(bar,'‹',()=>month(y,m-1,-1));prev.setAttribute('aria-label',words[5]);
+   prev.disabled=y<=1&&m===0||!!input.min&&key<=input.min.slice(0,7);
+   miraNode(bar,'strong',first.toLocaleDateString(lang,{month:'long',year:'numeric'}));
+   const next=miraBtn(bar,'›',()=>month(y,m+1,1));next.setAttribute('aria-label',words[6]);
+   next.disabled=y>=9999&&m===11||!!input.max&&key>=input.max.slice(0,7);
+   const grid=miraNode(miraBox,'div','','miraGrid');
+   for(let k=0;k<7;k++)miraNode(grid,'small',new Date(2024,0,1+k).toLocaleDateString(lang,{weekday:'short'}));
+   for(let d=1;d<=last.getDate();d++){
+    const v=key+'-'+pad(d);
+    const b=miraBtn(grid,d,()=>finish(v));
+    if(d===1)b.style.gridColumnStart=1+(first.getDay()+6)%7;
+    b.disabled=!allowed(v);b.setAttribute('aria-pressed',String(input.value===v));
+   }
+   footer();
+   if(focus)(focus<0?prev:next).focus();
+  }
+  if(input.type==='time')clock();
+  else{
+   const d=new Date((input.value||input.min||new Date().toISOString().slice(0,10))+'T12:00:00');
+   month(d.getFullYear(),d.getMonth());
+  }
+  miraBox.showModal();
+  (miraBox.querySelector('[aria-pressed=true]:enabled')||miraBox.querySelector('.miraGrid button:enabled'))?.focus({preventScroll:true});
+ }
+ input.addEventListener('click',show);
+ input.addEventListener('keydown',show);
+}
+document.querySelectorAll('input[type=date],input[type=time]').forEach(miraPicker);
+
 </script>
 </body>
 </html>
