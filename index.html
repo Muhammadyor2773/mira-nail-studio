@@ -121,6 +121,14 @@ body:has(#booking[open]){overflow:hidden}
 .portfolio{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
 .portfolio img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
 .portfolio:empty{display:none}
+.portfolio .zoom{overflow:hidden;border-radius:15px;background:#f3e8eb;transition:transform .2s ease,box-shadow .2s ease}
+.portfolio .zoom:hover{transform:translateY(-2px);box-shadow:0 7px 18px #683f501a}
+.portfolio .zoom img{display:block;border-radius:15px}
+.portfolioMore{display:block;width:100%;margin:-12px 0 24px;padding:12px;border:1px solid #e4cfd7;border-radius:999px;background:#faf3f5;color:#704657;font:600 14px system-ui;cursor:pointer}
+.portfolioMore:hover{background:#f0dfe6}
+.portfolioMore:disabled{opacity:.65;cursor:wait}
+.portfolioMore[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.portfolio .zoom{transition:none}}
 @media(max-width:850px){
     .artist{flex-wrap:wrap;gap:18px}
     .portrait{width:78px;height:78px;font-size:38px}
@@ -1100,6 +1108,31 @@ function shuffleArtists(rows){
     }
     try { localStorage.setItem(key, first.slug); } catch { /* Keep the random order. */ }
 }
+const PUBLIC_WORK_PAGE=6;
+const moreWorkWords={
+    ru:['Показать ещё работы','Загружаем…','Не удалось загрузить. Повторить'],
+    uz:['Yana ishlarni ko‘rsatish','Yuklanmoqda…','Yuklanmadi. Qayta urinish'],
+    en:['Show more work','Loading…','Could not load. Try again'],
+    tr:['Daha fazla çalışma göster','Yükleniyor…','Yüklenemedi. Tekrar deneyin']
+};
+async function showMoreWorks(person,button){
+    if(person.loadingWorks)return;
+    person.loadingWorks=true;button.disabled=true;
+    button.textContent=moreWorkWords[document.documentElement.lang][1];
+    try{
+        const cursor=person.photos.at(-1)?.slot;
+        if(!Number.isFinite(cursor))throw Error();
+        const response=await fetch(apiBase+'mira_portfolio?select=slot,photo&artist_slug=eq.'+encodeURIComponent(person.slug)+'&slot=gt.0&slot=lt.'+cursor+'&order=slot.desc&limit='+(PUBLIC_WORK_PAGE+1),{
+            headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB'},signal:AbortSignal.timeout(15000)
+        });
+        if(!response.ok)throw Error();
+        const rows=await response.json();
+        person.photos.push(...rows.slice(0,PUBLIC_WORK_PAGE));
+        person.hasMoreWorks=rows.length>PUBLIC_WORK_PAGE;
+        person.loadingWorks=false;renderArtists();
+    }catch{button.textContent=moreWorkWords[document.documentElement.lang][2];}
+    finally{person.loadingWorks=false;for(const b of document.querySelectorAll('.portfolioMore'))if(b.dataset.slug===person.slug)b.disabled=false;}
+}
 function renderArtists(){
     const lang = document.documentElement.lang;
     const profiles = document.getElementById('profiles');
@@ -1124,6 +1157,13 @@ function renderArtists(){
             image.src = photo.photo;
             if(photo.slot === 0) avatar.replaceChildren(image);
             else portfolio.append(zoomButton(image,person.slug));
+        }
+        if(person.hasMoreWorks){
+            const button=document.createElement('button');
+            button.type='button';button.className='portfolioMore';button.dataset.slug=person.slug;
+            button.textContent=moreWorkWords[lang][person.loadingWorks?1:0];button.disabled=!!person.loadingWorks;
+            button.onclick=()=>showMoreWorks(person,button);
+            article.append(button);
         }
         const heading = {ru:'Работы мастера',uz:'Ustaning ishlari',en:'Portfolio',tr:'Çalışmalar'};
         const pending = {ru:'Скоро здесь появятся работы',uz:'Tez orada ishlar joylanadi',en:'Portfolio coming soon',tr:'Çalışmalar yakında burada'};
@@ -1155,13 +1195,18 @@ function renderArtists(){
     if(dialog.open)refreshTiles();
 }
 async function loadArtists(){
-    const response = await fetch(apiBase+'mira_artists?select=slug,name,services,photos:mira_portfolio(slot,photo)&order=slug&photos.order=slot',{
+    const response = await fetch(apiBase+'mira_artists?select=slug,name,services,avatar:mira_portfolio(slot,photo),works:mira_portfolio(slot,photo)&order=slug&avatar.slot=eq.0&works.slot=gt.0&works.order=slot.desc&works.limit=7',{
         headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB'},
         signal:artistRequest.signal
     });
     if(!response.ok) throw Error();
     const rows = await response.json();
     if(!Array.isArray(rows))throw Error();
+    for(const person of rows){
+        person.hasMoreWorks=person.works.length>PUBLIC_WORK_PAGE;
+        person.photos=person.avatar.concat(person.works.slice(0,PUBLIC_WORK_PAGE));
+        delete person.avatar;delete person.works;
+    }
     if(rows.length)shuffleArtists(rows);
     artists.splice(0,artists.length,...rows);
     if(priceList)syncServiceMenu();
