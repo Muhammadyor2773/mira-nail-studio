@@ -535,6 +535,7 @@ function clientDetails(card,data,masters,current){
     const info=miraNode(top,'div');
     miraNode(info,'div','Клиент','eyebrow');
     miraNode(info,'h2',[name,data.patronymic,data.surname].filter(Boolean).join(' ')||'Имя не указано');
+    if(data.state==='done'&&Number.isInteger(data.visit_number)&&data.visit_number>0)miraNode(info,'small','Визит № '+data.visit_number+' · '+miraLevel(data.visit_number));
     if(data.gift_earned)miraNode(info,'strong','Сюрприз для клиента');
     miraNode(info,'div',valid?phone.replace(/^(\+998)(\d{2})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5'):rawPhone||'Телефон не указан','number');
     const list=miraNode(box,'dl');
@@ -699,6 +700,7 @@ async function refresh(){
                 if(admin && data.master_id)addText(card,'small',data.assigned_name||data.client_master||'Мастер назначен');
                 if(data.note)addText(card,'p',data.note);
             }
+            if(admin)linkedClientControl(card,row,current);
             list.append(card);
         }
         get('status').textContent=queue?(list.childElementCount?'Заявок в разделе — '+summary.counts[kind]:'В этом разделе пока нет заявок.'):list.childElementCount?'Записей за день — '+list.childElementCount:'На этот день записей нет.';
@@ -1258,6 +1260,74 @@ for(const key of ['staffCard','masterCard','kind'])miraChoices(get(key));
 
 
 const bookScreen=get('clientScreen'),bookList=get('bookList'),bookNotice=get('bookNotice');
+const miraLevels=['До первого визита','Новичок','Искра','Сияние','Жемчуг','Серебро','Золото','Сапфир','Рубин','Бриллиант','Легенда MIRA'];
+function miraLevel(n){return miraLevels[Math.min(10,Math.max(0,Math.floor(Number(n)||0)))];}
+function linkedClientControl(card,row,who){
+ if(who.role!=='admin')return;
+ const wrap=miraNode(card,'div','','assign');
+ const open=miraBtn(wrap,'Связать с карточкой клиента',async()=>{
+  if(session!==who||saving||!card.isConnected)return;
+  open.disabled=true;editing=true;
+  const body=miraNode(wrap,'div');body.style.width='100%';
+  const status=miraNode(body,'p','Загружаем карточки…');status.setAttribute('role','status');
+  const close=miraBtn(body,'Закрыть',()=>{body.remove();open.disabled=false;editing=!!document.querySelector('.assign .saveMaster[data-changed="true"]');},'clearMaster');
+  try{
+   const fresh=await request('/rest/v1/mira_calendar?select=id,client_id,updated_at,data&id=eq.'+encodeURIComponent(row.id),who.access_token);
+   if(session!==who||!body.isConnected)return;
+   if(fresh.length!==1)throw Error('missing');
+   const current=fresh[0],all=[];
+   for(let offset=0;;offset+=150){
+    const batch=await request('/rest/v1/mira_clients?select=id,full_name,phone&order=id.asc&limit=150&offset='+offset,who.access_token);
+    if(session!==who||!body.isConnected)return;
+    all.push(...batch);if(batch.length<150)break;
+   }
+   const web=current.data.source==='website';
+   const tel=normalizeTel(current.data.phone||current.data.note?.match(/^Телефон:\s*([^\r\n]+)/)?.[1]);
+   const eligible=web?all.filter(c=>tel&&normalizeTel(c.phone)===tel):all;
+   const old=all.find(c=>c.id===current.client_id);
+   status.textContent=old?'Связано: '+old.full_name:current.client_id?'Карточка недоступна.':'Карточка ещё не связана.';
+   const hint=miraNode(body,'p',web?'Для онлайн-записи доступны карточки с совпадающим телефоном.':'Связь с ручной записью сохраняется, но пока не увеличивает счётчик лояльности.');
+   const label=miraNode(body,'label','Найти карточку');
+   const search=miraNode(label,'input');search.type='search';search.placeholder='Имя или телефон';search.autocomplete='off';
+   const select=miraNode(body,'select');select.style.width='100%';select.setAttribute('aria-label','Карточка клиента');
+   const save=miraBtn(body,'Сохранить связь',async()=>{
+    const target=select.value||null;
+    if(session!==who||saving||!body.isConnected||target===current.client_id)return;
+    if(target&&!eligible.some(c=>c.id===target))return;
+    const name=eligible.find(c=>c.id===target)?.full_name;
+    if(!await miraConfirm(target?'Связать запись с карточкой «'+name+'»?':'Снять связь с карточкой клиента?'))return;
+    if(session!==who||saving||!body.isConnected)return;
+    saving=true;save.disabled=close.disabled=search.disabled=select.disabled=true;
+    status.textContent='Сохраняем…';
+    try{
+     const filter='?id=eq.'+encodeURIComponent(current.id)+'&updated_at=eq.'+encodeURIComponent(current.updated_at)+'&client_id='+ (current.client_id?'eq.'+encodeURIComponent(current.client_id):'is.null')+'&select=id,client_id';
+     const response=await fetch(base+'/rest/v1/mira_calendar'+filter,{method:'PATCH',headers:{apikey,Authorization:'Bearer '+who.access_token,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({client_id:target,updated_at:new Date().toISOString()}),signal:AbortSignal.timeout(15000)});
+     if(!response.ok)throw Error('save');
+     const rows=await response.json();
+     if(session!==who)return;
+     if(rows.length!==1||rows[0].client_id!==target){status.textContent='Запись изменилась. Закройте форму и обновите расписание.';return}
+     get('noticeAssign').textContent=target?'Карточка клиента связана.':'Связь снята.';
+     await refresh();
+    }catch{if(session===who&&body.isConnected)status.textContent='Не удалось подтвердить сохранение. Обновите расписание.'}
+    finally{saving=false;close.disabled=search.disabled=select.disabled=false;save.disabled=select.value===(current.client_id||'');}
+   },'saveMaster');
+   function draw(){
+    const q=search.value.trim().toLowerCase(),selected=select.value||current.client_id||'';
+    select.replaceChildren(new Option('Без связи',''));
+    for(const c of eligible.filter(c=>!q||c.full_name.toLowerCase().includes(q)||String(c.phone||'').includes(q)||c.id===selected)){
+     select.add(new Option(c.full_name+' · '+(c.phone||'Без телефона'),c.id));
+    }
+    if(current.client_id&&!eligible.some(c=>c.id===current.client_id))select.add(new Option('Текущая связь (не совпадает телефон)',current.client_id));
+    select.value=Array.from(select.options).some(o=>o.value===selected)?selected:'';
+    save.disabled=select.value===(current.client_id||'');
+   }
+   search.oninput=draw;select.onchange=()=>{save.disabled=select.value===(current.client_id||'');};
+   draw();
+   if(!eligible.length)hint.textContent+=' Подходящих карточек пока нет.';
+  }catch{if(session===who&&body.isConnected)status.textContent='Не удалось загрузить карточки. Закройте форму и повторите.'}
+ });
+}
+
 let clients=[],bookEpoch=0,onlyReminders=false,activeClient=null,bookSaving=false;
 const sums=n=>Number(n).toLocaleString('ru-RU')+' сум';
 const localDay=d=>d?.split('-').reverse().join('.')||'—';
@@ -1377,6 +1447,7 @@ function showDirectory(){
   const b=miraBtn(bookList,'',()=>showProfile(p),'entry');
   miraNode(b,'strong',p.name);miraNode(b,'span',p.number||'Без номера');
   miraNode(b,'small','Визитов · '+p.count+'  /  '+(p.count&&p.unpriced===p.count?'Сумма не указана':sums(p.total))+(p.last?'  /  '+localDay(p.last):''));
+  if(session?.role==='admin'&&p.count)miraNode(b,'span',miraLevel(p.count),'chip');
   bookFlags(b,p);
  }
 }
@@ -1396,6 +1467,7 @@ function showProfile(p){
  const stats=miraNode(box,'dl');
  function fact(label,value){miraNode(stats,'dt',label);miraNode(stats,'dd',value)}
  fact('Посещений',p.count);
+ if(session?.role==='admin'){fact('Уровень MIRA',miraLevel(p.count));fact('До следующего сюрприза',5-p.count%5+' визит(а)');}
  fact('Оплачено',p.count&&p.unpriced===p.count?'Не указано':sums(p.total));
  if(p.unpriced)fact('Без суммы',p.unpriced);
  fact('Последний визит',localDay(p.last));
@@ -1427,7 +1499,8 @@ function storyCard(p,v){
  miraNode(card,'p','Мастер · '+v.master);
  if(d.client_master&&d.client_master!==v.master)miraNode(card,'p','Выбор клиента · '+d.client_master);
  miraNode(card,'span',done?'Выполнено':cancelled?'Отменено':d.master_id?'Назначено':'Новая заявка','chip');
- if(d.gift_earned)miraNode(card,'span','Сюрприз за пятый визит','chip');
+ if(done&&Number.isInteger(d.visit_number)&&d.visit_number>0)miraNode(card,'span','Визит № '+d.visit_number+' · '+miraLevel(d.visit_number),'chip');
+ if(d.gift_earned)miraNode(card,'span','Сюрприз за каждый пятый визит','chip');
  if(done)miraNode(card,'p',v.amount==null?'Сумма не указана':'Оплачено · '+sums(v.amount));
  if(v.note)miraNode(card,'p',v.note);
  if(v.days&&!cancelled)miraNode(card,'p',v.reminded?'Напоминание отмечено':'Напомнить через '+v.days+' дн. после посещения');
