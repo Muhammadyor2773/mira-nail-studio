@@ -314,6 +314,15 @@ input.miraDate::-webkit-calendar-picker-indicator{display:none}
 #booking #bundleTotal:empty{display:none}
 #booking #retryRates{font-size:14px;color:#713449;background:#f5e3e8;border-radius:16px;padding:12px}
 #booking #serviceHint:not(:empty){font-size:14px;color:#842141;margin:8px 0}
+
+.service[hidden]{display:none!important}
+.service span:first-child{min-width:0;overflow-wrap:anywhere}
+.service .rateLine,#booking #servicesList small,#booking #bundleTotal{white-space:pre-line;line-height:1.55}
+#profiles .artistMenu{display:grid;gap:7px;max-width:100%;line-height:1.35;text-align:inherit}
+.artistMenu span{display:block;font-size:14px;overflow-wrap:anywhere}
+.artistMenu small{display:block;font:13px/1.4 system-ui;color:#783b51}
+#booking #servicesList small{font-size:12px}
+#booking #servicesList button{overflow-wrap:anywhere;min-width:0}
 </style>
 </head>
 <body>
@@ -566,7 +575,7 @@ function language(lang) {
         el.textContent = el.dataset[lang] || el.dataset.ru;
     });
 
-    renderArtists();updatePriceLabels();
+    updatePriceLabels();renderArtists();
     document.querySelectorAll('.lang').forEach(btn => {
         btn.setAttribute('aria-pressed',String(btn.textContent.toLowerCase()===lang));
         btn.classList.toggle(
@@ -728,14 +737,20 @@ function priceSummary(codes,artist){
   if(artist&&id!==artist)continue;
   const rows=codes.map(code=>priceList.rows.find(r=>r.service===code&&r.artist===id));
   if(rows.some(x=>!x))continue;
-  combos.push({time:rows.reduce((v,r)=>v+r.duration,0),price:rows.every(r=>r.cost!=null)?rows.reduce((v,r)=>v+r.cost,0):null});
+  combos.push({name:rows[0].name,time:rows.reduce((v,r)=>v+r.duration,0),price:rows.every(r=>r.cost!=null)?rows.reduce((v,r)=>v+r.cost,0):null});
  }
  if(!combos.length)return null;
  const times=combos.map(c=>c.time),costs=combos.map(c=>c.price);
  const fmt=(a)=>{const lo=Math.min(...a),hi=Math.max(...a);return lo.toLocaleString('ru-RU')+(lo===hi?'':'–'+hi.toLocaleString('ru-RU'))};
  const minutes=Math.max(...times);
  let label=fmt(times)+' '+rw(1);
- if(priceList.visible)label+=' · '+(costs.includes(null)?rw(3):fmt(costs)+' '+rw(2));
+ if(priceList.visible&&costs.includes(null)&&costs.some(v=>v!==null)){
+   const prefix=({ru:'от ',uz:'',en:'from ',tr:''})[document.documentElement.lang]||'';
+   const priced=combos.filter(c=>c.price!==null);
+   const who=c=>document.documentElement.lang==='ru'?c.name:c.name.replace(/^Самира(?= |$)/,'Samira');
+   const lines=combos.map(c=>who(c)+' · '+c.time+' '+rw(1)+' · '+(c.price===null?rw(3):fmt([c.price])+' '+rw(2)));
+   label=combos.length<=3?lines.join('\n'):label+' · '+prefix+fmt(priced.map(c=>c.price))+' '+rw(2)+' · '+rw(10);
+ }else if(priceList.visible)label+=' · '+(costs.includes(null)?rw(3):fmt(costs)+' '+rw(2));
  return {minutes,label,variable:new Set(times).size>1||priceList.visible&&!costs.includes(null)&&new Set(costs).size>1};
 }
 function fullServiceLabel(){
@@ -745,12 +760,43 @@ function quoteText(){
  const q=priceSummary(selectedServices,form.elements.artist.value);
  return q?rw(0)+' · '+q.label+(q.variable?' ('+rw(10)+')':''):'';
 }
-function updatePriceLabels(){
+function syncServiceMenu(){
+ const menu=document.getElementById('services');
+ const original=menu.querySelector('a[data-service]');
+ const f=form.elements.service;
+ for(const el of menu.querySelectorAll('a.addedService'))el.remove();
+ for(const opt of [...f.options])if(opt.dataset.added)opt.remove();
+ const codes=new Set([...f.options].map(o=>o.value));
+ const available=new Set(priceList.rows.map(r=>r.service));
+ for(const item of menu.querySelectorAll('a[data-service]'))item.hidden=!available.has(item.dataset.service);
+ const anchor=menu.querySelector('a.btn');
+ for(const name of available){
+  if(codes.has(name))continue;
+  const opt=new Option(name,name);opt.dataset.added='true';f.add(opt);
+  const item=document.createElement('a');item.className='service addedService';item.href='#booking';
+  item.dataset.service=name;item.setAttribute('aria-haspopup','dialog');
+  miraNode(item,'span',name);
+  miraNode(item,'span',original.lastElementChild.textContent);
+  item.onclick=e=>{
+   e.preventDefault();selectedServices=[name];f.value=name;
+   if(!priceSummary([name],form.elements.artist.value))form.elements.artist.value='';
+   showBooking();
+  };
+  menu.insertBefore(item,anchor);
+ }
+ selectedServices=selectedServices.filter(x=>available.has(x));
+ for(const a of artists)a.services=priceList.rows.filter(r=>r.artist===a.slug).map(r=>r.service);
+}
+function servicePriceLines(){
  for(const item of document.querySelectorAll('a[data-service]')){
-  const q=priceSummary([item.dataset.service],'');
   item.querySelector('.rateLine')?.remove();
+  const q=priceSummary([item.dataset.service],'');
   if(q)miraNode(item.firstElementChild,'small',q.label,'rateLine');
  }
+}
+function updatePriceLabels(){
+ if(priceList)syncServiceMenu();
+ servicePriceLines();
 }
 async function fetchPrices(){
  if(priceLoading)return;
@@ -762,24 +808,28 @@ async function fetchPrices(){
   priceList=list;priceReadAt=Date.now();
  }catch{priceList=null;retry.hidden=false;retry.textContent=rw(8)}
  finally{
-  priceLoading=false;updatePriceLabels();if(dialog.open)refreshTiles();
+  priceLoading=false;updatePriceLabels();if(artists.length)renderArtists();else if(dialog.open)refreshTiles();
  }
 }
 document.getElementById('retryRates').onclick=fetchPrices;
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&!dialog.open&&!priceLoading)fetchPrices();
+});
 function paintServices(){
  const field=form.elements.service,box=document.getElementById('servicesList'),id=form.elements.artist.value;
  document.querySelector('#serviceLabel span').textContent=rw(11);
  box.replaceChildren();
  for(const option of field.options){
   const value=option.value,on=selectedServices.includes(value);
+  if(priceList&&!priceSummary([value],''))continue;
   const q=priceSummary([value],id);
   const b=miraBtn(box,'',()=>{
    selectedServices=on?selectedServices.filter(x=>x!==value):[...selectedServices,value];
    field.value=selectedServices[0]||field.options[0].value;
    hint.textContent='';refreshTiles();
-   box.querySelectorAll('button')[option.index]?.focus({preventScroll:true});
+   [...box.children].find(btn=>btn.value===value)?.focus({preventScroll:true});
   });
-  b.setAttribute('aria-pressed',String(on));
+  b.value=value;b.setAttribute('aria-pressed',String(on));
   b.disabled=!!priceList&&!q&&!on;
   miraNode(b,'strong',option.textContent);
   if(q)miraNode(b,'small',q.label);
@@ -1080,7 +1130,13 @@ function renderArtists(){
         article.querySelector('p').textContent = portfolio.childElementCount ? heading[lang] : pending[lang];
         if(person.services?.length){
             const serviceLine=document.createElement('p');
-            serviceLine.textContent=Array.from(form.elements.service.options).filter(o=>person.services.includes(o.value)).map(o=>o.dataset[lang]||o.value).join(' · ');
+            serviceLine.className='artistMenu';
+            for(const o of form.elements.service.options){
+                if(!person.services.includes(o.value))continue;
+                const summary=priceSummary([o.value],person.slug);
+                const row=miraNode(serviceLine,'span',o.dataset[lang]||o.value);
+                if(summary)miraNode(row,'small',summary.label);
+            }
             article.querySelector('h3').after(serviceLine);
         }
         const link = article.querySelector('a');
@@ -1108,6 +1164,7 @@ async function loadArtists(){
     if(!Array.isArray(rows))throw Error();
     if(rows.length)shuffleArtists(rows);
     artists.splice(0,artists.length,...rows);
+    if(priceList)syncServiceMenu();
     renderArtists();
 }
 const artistRequest = new AbortController();
