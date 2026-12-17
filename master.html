@@ -201,6 +201,24 @@ details[open]>summary::after{content:"−"}
 #clientScreen .clientBox{overflow-wrap:anywhere}
 #bookList{scroll-margin-top:10px}
 #clientScreen .row{flex-wrap:wrap}
+
+#ratePanel{border:1px solid #e6d5db}
+#ratePanel summary{list-style:none;display:flex;align-items:center;justify-content:space-between;font-weight:600;color:#713449;padding:7px}
+#rateForm{border:0;padding:0;box-shadow:none;margin:0}
+#ratePanel .help,#rateStatus{color:#785360;font-size:14px;margin:10px 0}
+#ratePanel .pricingSwitch{display:flex;align-items:center;gap:12px;background:#faf0f3;padding:13px;border-radius:15px;font-weight:600;font-size:15px;color:#662940;margin:12px 0}
+#publishRates{width:22px;height:22px;flex:none;margin:0;accent-color:#713449}
+#ratePanel fieldset{min-width:0;padding:0 12px 7px;margin:18px 0;border:1px solid #e8d5dc;border-radius:16px}
+#ratePanel legend{padding:0 6px;font:22px Georgia;color:#713449;max-width:96%;overflow-wrap:anywhere}
+.priceRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,1fr) minmax(75px,.65fr);gap:8px;align-items:center;padding:10px 0}
+.priceRow+.priceRow{border-top:1px solid #f0dfe6}
+.priceRow b{font-size:14px;overflow-wrap:anywhere}
+#rateForm .priceRow label{font-size:12px;color:#70515e;margin:0}
+.priceRow input{padding:10px 7px;font-size:16px;color:#432532;border-radius:11px;margin:3px 0 0;min-height:44px}
+#schedule #rateSave{background:#713449;color:white}
+#rateStatus:empty{display:none}
+#ratePanel button{min-height:44px}
+@media(max-width:520px){.priceRow{grid-template-columns:minmax(0,1.4fr) minmax(76px,1fr)}.priceRow b{grid-column:1/-1}#ratePanel{padding:11px}#ratePanel fieldset{padding:0 9px 5px}}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -247,6 +265,18 @@ details[open]>summary::after{content:"−"}
 </div>
 <p class="inboxHint">Заявки с сайта за все даты. В «Новых» видны все заявки без мастера, в том числе за прошлые дни.</p>
 </section>
+<details id="ratePanel" hidden>
+<summary>Услуги и цены</summary>
+<p class="help">Отметьте доступные услуги в профиле мастера. Здесь можно изменить стоимость и длительность каждой услуги.</p>
+<form id="rateForm" hidden>
+<label class="pricingSwitch"><input type="checkbox" id="publishRates">Показывать цены на сайте</label>
+<p class="help">Оставьте цену пустой, если её нужно уточнить. Ноль означает бесплатную услугу. Время указывается в минутах.</p>
+<div id="priceFields"></div>
+<div class="row"><button type="submit" id="rateSave">Сохранить прайс</button><button id="rateReset" type="button">Сбросить правки</button></div>
+</form>
+<p id="rateStatus" role="status"></p>
+<button id="rateRetry" type="button" hidden>Загрузить заново</button>
+</details>
 <details hidden id="people">
 <summary>Управление сотрудниками</summary>
 <p class="hint">Создайте профиль и передайте личную ссылку мастеру. Пароль мастер задаст самостоятельно.</p>
@@ -386,7 +416,7 @@ async function request(path,token,body){
     return response.status===204 ? null : response.json();
 }
 function signOut(message){
-    resetBook();get('showClients').hidden=true;
+    clearRates();resetBook();get('showClients').hidden=true;
     if(miraBox.open)miraBox.close("no");
     get('retryLogin').hidden=true;
     clearTeam();
@@ -488,7 +518,9 @@ function clientDetails(card,data,masters,current){
     miraNode(info,'div',valid?phone.replace(/^(\+998)(\d{2})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5'):rawPhone||'Телефон не указан','number');
     const list=miraNode(box,'dl');
     function line(key,value){miraNode(list,'dt',key);miraNode(list,'dd',value)}
-    line('Услуга',service);
+    line(data.bundle?.length>1?'Услуги':'Услуга',service);
+    if(data.estimate)line('По прайсу',estimateLabel(data.estimate));
+    if(data.original_estimate&&data.estimate&&estimateLabel(data.original_estimate)!==estimateLabel(data.estimate))line('При записи',estimateLabel(data.original_estimate));
     line('Дата',String(data.date||'—').split('-').reverse().join('.'));
     line('Время',[data.start,data.end].filter(Boolean).join('–')||'—');
     const assigned=masters.find(m=>m.user_id===data.master_id)?.display_name||data.assigned_name;
@@ -569,7 +601,7 @@ function assignment(card,row,masters,current){
             picker.firstElementChild?.focus();
             return;
         }
-        if(!await miraConfirm((target?'Назначить мастера «'+masters.find(m=>m.user_id===target).display_name+'»':'Снять назначение')+' на '+data.date+' в '+data.start+'?'))return;
+        if(!await miraConfirm((target?'Назначить мастера «'+masters.find(m=>m.user_id===target).display_name+'»':'Снять назначение')+' на '+data.date+' в '+data.start+'?'+(data.bundle?' Время и сумма будут пересчитаны по прайсу.':'')))return;
         if(session!==current||!button.isConnected)return;
         saving=true;
         button.disabled=clear.disabled=true;
@@ -580,7 +612,7 @@ function assignment(card,row,masters,current){
             const result=await request('/rest/v1/rpc/mira_assign_visit',current.access_token,
                 {visit_id:row.id,target_master:target,expected_data:data});
             if(session!==current)return;
-            notice.textContent=({saved:target?'Мастер назначен.':'Назначение снято.',inactive:'Мастер недоступен. Выберите другого.',changed:'Запись изменилась. Проверьте её ещё раз.',denied:'Недостаточно прав.'})[result]||'Проверьте назначение.';
+            notice.textContent=({saved:target?'Мастер назначен.':'Назначение снято.',unavailable:'Мастер не оказывает все выбранные услуги.',late:'У этого мастера визит закончится после закрытия дня. Выберите другого.',inactive:'Мастер недоступен. Выберите другого.',changed:'Запись изменилась. Проверьте её ещё раз.',denied:'Недостаточно прав.'})[result]||'Проверьте назначение.';
         }catch{
             if(session===current)notice.textContent='Не удалось подтвердить изменение. Проверьте расписание.';
         }finally{
@@ -690,7 +722,7 @@ async function openAccount(data,person){
         get('showClients').hidden=false;
         data.role=person.role;
         panel.hidden=data.role!=='admin';
-        get('visitNav').hidden=data.role!=='admin';setPending(false);
+        ratePanel.hidden=get('visitNav').hidden=data.role!=='admin';setPending(false);
         data.slug=person.artist_slug;
         data.artist=data.role==='master'?data.slug:null;
         get('scope').textContent=(data.role==='admin'?'Все мастера и записи без назначения':'Только мои записи')+' · Время Ташкента';
@@ -976,7 +1008,7 @@ async function loadTeam(who){
    const result=await staffRPC(current,'toggle',{id:p.id,active:!p.active});
    if(result!=='saved')throw Error(result);
    if(session!==current)return;
-   editor.hidden=true;await loadTeam(current);await refresh();
+   editor.hidden=true;await loadTeam(current);if(ratePanel.open&&!rateDirty)await loadRates();await refresh();
    return p.active?'Доступ закрыт. Проверьте будущие записи мастера.':'Доступ открыт.';
   }));
   list.append(item);
@@ -1011,7 +1043,7 @@ editor.onsubmit=e=>{
    if(result!=='saved')throw Error(result);
   }
   if(session!==who)return;
-  editor.hidden=true;editor.reset();await loadTeam(who);await refresh();
+  editor.hidden=true;editor.reset();await loadTeam(who);if(ratePanel.open&&!rateDirty)await loadRates();await refresh();
   return id?'Изменения сохранены.':'Мастер создан. Передайте ссылку лично мастеру.';
  })();
 };
@@ -1365,6 +1397,7 @@ function storyCard(p,v){
  const done=d.state==='done',cancelled=d.state==='cancelled';
  miraNode(card,'small',localDay(d.date)+' · '+d.start+'–'+d.end);
  miraNode(card,'h3',v.service||'Услуга не указана');
+ if(d.estimate)miraNode(card,'p','По прайсу · '+estimateLabel(d.estimate));
  miraNode(card,'p','Мастер · '+v.master);
  if(d.client_master&&d.client_master!==v.master)miraNode(card,'p','Выбор клиента · '+d.client_master);
  miraNode(card,'span',done?'Выполнено':cancelled?'Отменено':d.master_id?'Назначено':'Новая заявка','chip');
@@ -1430,6 +1463,83 @@ function storyCard(p,v){
   };
   note.focus();
  },'soft');
+}
+
+const ratePanel=get('ratePanel'),rateForm=get('rateForm'),rateStatus=get('rateStatus');
+let rateData=null,rateEdits=[],rateBusy=false,rateDirty=false,rateEpoch=0;
+function clearRates(){
+ rateEpoch++;ratePanel.hidden=true;ratePanel.open=false;rateForm.hidden=true;
+ rateData=null;rateEdits=[];rateBusy=rateDirty=false;
+ get('priceFields').replaceChildren();rateStatus.textContent='';get('rateRetry').hidden=true;
+}
+function drawRates(data){
+ rateData=data;rateEdits=[];rateDirty=false;
+ const fields=get('priceFields');fields.replaceChildren();
+ get('publishRates').checked=data.visible;
+ const groups=new Map();
+ for(const r of data.rows){
+  if(!groups.has(r.artist)){
+   const group=miraNode(fields,'fieldset');miraNode(group,'legend',r.name);groups.set(r.artist,group);
+  }
+  const row=miraNode(groups.get(r.artist),'div','','priceRow');
+  miraNode(row,'b',r.service);
+  function input(title,value,min,max){
+   const label=miraNode(row,'label',title);
+   const el=miraNode(label,'input');el.type='number';el.step=1;el.min=min;el.max=max;el.inputMode='numeric';
+   el.setAttribute('aria-label',r.name+' · '+r.service+' · '+title);
+   el.value=value??'';return el;
+  }
+  const cost=input('Цена, сум',r.cost,0,999999999);cost.placeholder='Не задана';
+  const duration=input('Минуты',r.duration,1,720);duration.required=true;
+  rateEdits.push({r,cost,duration});
+ }
+ rateForm.hidden=false;
+ get('rateSave').disabled=false;get('rateReset').disabled=false;get('rateRetry').hidden=true;
+ rateStatus.textContent=data.rows.length?'':'Сначала добавьте мастера и выберите услуги.';
+}
+async function loadRates(){
+ const who=session;
+ if(who?.role!=='admin'||rateBusy)return;
+ if(rateDirty&&!await miraConfirm('Сбросить несохранённые изменения цен?'))return;
+ if(who!==session)return;
+ const epoch=++rateEpoch;rateBusy=true;rateForm.hidden=true;get('rateRetry').hidden=true;
+ rateStatus.textContent='Загружаем прайс…';
+ try{
+  const data=await request('/rest/v1/rpc/mira_price_list',who.access_token,{for_admin:true});
+  if(who===session&&epoch===rateEpoch)drawRates(data);
+ }catch{
+  if(who===session&&epoch===rateEpoch){rateStatus.textContent='Не удалось загрузить прайс.';get('rateRetry').hidden=false}
+ }finally{if(epoch===rateEpoch)rateBusy=false}
+}
+ratePanel.ontoggle=()=>{if(ratePanel.open&&!rateDirty)loadRates()};
+get('rateRetry').onclick=get('rateReset').onclick=loadRates;
+rateForm.oninput=()=>{rateDirty=true;rateStatus.textContent='Изменения ещё не сохранены.'};
+rateForm.onsubmit=async e=>{
+ e.preventDefault();
+ const who=session,epoch=rateEpoch;
+ if(rateBusy||who?.role!=='admin'||!rateData||!rateForm.reportValidity())return;
+ const entries=rateEdits.map(({r,cost,duration})=>({artist:r.artist,service:r.service,cost:cost.value===''?null:Number(cost.value),duration:Number(duration.value)}));
+ const publish=get('publishRates').checked;
+ if(!await miraConfirm(publish?'Сохранить прайс и показать заполненные цены клиентам на сайте?':'Сохранить прайс? На сайте цены будут скрыты.'))return;
+ if(who!==session||epoch!==rateEpoch)return;
+ rateBusy=true;rateForm.inert=true;rateStatus.textContent='Сохраняем…';
+ try{
+  const res=await request('/rest/v1/rpc/mira_save_rates',who.access_token,{entries,publish,expected:rateData.version});
+  if(session!==who||epoch!==rateEpoch)return;
+  if(res==='changed'){rateStatus.textContent='Прайс или состав услуг изменился. Сверьте правки и загрузите прайс заново.';get('rateRetry').hidden=false;return}
+  if(res!=='saved'){rateStatus.textContent='Проверьте цены и время. Укажите от 1 до 720 минут.';return}
+  const data=await request('/rest/v1/rpc/mira_price_list',who.access_token,{for_admin:true});
+  if(session!==who||epoch!==rateEpoch)return;
+  drawRates(data);
+  rateStatus.textContent=data.visible?'Сохранено. Заполненные цены видны клиентам.':'Сохранено. Цены скрыты, время видно клиентам.';
+ }catch{
+  if(session===who){rateStatus.textContent='Не удалось подтвердить сохранение. Загрузите прайс заново.';get('rateRetry').hidden=false}
+ }finally{if(epoch===rateEpoch)rateBusy=false;rateForm.inert=false}
+};
+function estimateLabel(q){
+ const minutes=q.duration===q.shortest?q.duration:q.shortest+'–'+q.duration;
+ const price=q.low==null?'Цена уточняется':q.low===q.high?sums(q.low):Number(q.low).toLocaleString('ru-RU')+'–'+sums(q.high);
+ return minutes+' мин · '+price;
 }
 
 if(!inviteToken)resume();
