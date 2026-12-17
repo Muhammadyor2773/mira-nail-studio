@@ -139,6 +139,15 @@ details[open]>summary::after{transform:rotate(180deg)}
 @media(prefers-reduced-motion:no-preference){summary::after{transition:transform .18s ease}}
 @media(forced-colors:active){summary::after{background:none;flex:0 0 10px;height:10px;border:solid ButtonText;border-width:0 2px 2px 0;border-radius:0;margin:0 9px;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(225deg)}}
 .miraSheet p{overflow-wrap:anywhere;text-align:center}
+.miraSheet .finishForm{background:transparent;border:0;box-shadow:none;padding:0;margin:0}
+.miraSheet .finishForm label{font-weight:600;margin:14px 0}
+.miraSheet .finishForm input{font-size:16px}
+.miraSheet .finishForm .finishGift{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:#fbe8ed;font-weight:600}
+.miraSheet .finishForm .finishGift[hidden]{display:none}
+.miraSheet .finishForm .finishGift input{flex:none;width:20px;height:20px;margin:0}
+.miraSheet .finishForm .foot{margin-top:18px}
+.miraSheet .finishForm .foot button{padding:10px}
+.miraSheet .finishForm .finishNotice{font-size:13px;color:var(--berry);margin:8px 0}
 @media(forced-colors:active){.miraSet input,#skills input,#remember{appearance:auto}}
 
 
@@ -414,7 +423,83 @@ function visitActions(card,row,current){
     }
  }
  if(admin)miraBtn(bar,'Отменить заявку',()=>change('cancelled'),'cancelVisit');
- if(d.master_id)miraBtn(bar,'Выполнено',()=>change('done'));
+ if(d.master_id)miraBtn(bar,'Выполнено',()=>openFinishVisit(card,row,current));
+}
+async function openFinishVisit(card,row,current){
+ if(saving||current!==session||!card.isConnected||miraBox.open)return;
+ const d=row.data;
+ miraStart('Завершить визит');
+ const v=parseVisit(row);
+ miraNode(miraBox,'p',(v.name||'Клиент')+' · '+localDay(d.date)+' · '+d.start);
+ const form=miraNode(miraBox,'form','','finishForm');
+ const sl=miraNode(form,'label','Оказанная услуга');
+ const service=miraNode(sl,'input');service.type='text';service.required=true;service.maxLength=2000;service.value=d.service||v.service||'';service.autocomplete='off';service.setAttribute('placeholder','Введите услугу');
+ const al=miraNode(form,'label','Оплачено, сум');
+ const amount=miraNode(al,'input');amount.type='number';amount.inputMode='numeric';amount.min=0;amount.max=9999999999;amount.step=1;amount.required=true;amount.placeholder='Например, 150000';
+ if(d.estimate)miraNode(form,'small','По прайсу: '+estimateLabel(d.estimate));
+ const gl=miraNode(form,'label','','finishGift');gl.hidden=true;
+ const gift=miraNode(gl,'input');gift.type='checkbox';miraNode(gl,'span','Подарок выдан клиенту');
+ const msg=miraNode(form,'p','Загружаем данные…','finishNotice');msg.setAttribute('role','status');
+ const foot=miraNode(form,'div','','foot');
+ const cancel=miraBtn(foot,'Отмена',()=>{if(!saving)miraBox.close('no')});
+ const save=miraNode(foot,'button','Сохранить и завершить','primary');save.type='submit';save.disabled=true;
+ let revision=0;
+ const alive=()=>session===current&&miraBox.open&&form.isConnected;
+ const guard=e=>{if(saving)e.preventDefault()};
+ miraBox.addEventListener('cancel',guard);
+ miraBox.addEventListener('close',()=>miraBox.removeEventListener('cancel',guard),{once:true});
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(!alive()||saving||save.disabled)return;
+  if(!service.value.trim()){msg.textContent='Укажите услугу.';service.focus();return}
+  if(amount.value===''||!Number.isSafeInteger(Number(amount.value))||Number(amount.value)<0){msg.textContent='Укажите итоговую сумму. Для бесплатной услуги введите 0.';amount.focus();return}
+  saving=true;save.disabled=cancel.disabled=service.disabled=amount.disabled=gift.disabled=true;
+  msg.textContent='Сохраняем…';
+  try{
+   const result=await request('/rest/v1/rpc/mira_finish_visit',current.access_token,{v_id:row.id,v_expected:d,v_service:service.value.trim(),v_amount:Number(amount.value),v_revision:revision,v_gift_given:!gl.hidden&&gift.checked});
+   if(!alive())return;
+   if(result?.result==='saved'){
+    const notice=get('noticeAssign');
+    notice.textContent=result.gift_earned?(result.gift_given?'Визит завершён · подарок выдан.':'Визит завершён · сюрприз ещё нужно выдать.'):'Визит завершён. Услуга и сумма сохранены.';
+    miraBox.close('ok');
+    await refresh();
+    return;
+   }
+   msg.textContent=result?.result==='gift_changed'?'Условия сюрприза изменились. Закройте окно и откройте визит снова.':result?.result==='invalid'?'Проверьте услугу и сумму.':result?.result==='denied'?'Нет доступа к визиту.':'Запись изменилась. Закройте окно, обновите расписание и повторите.';
+  }catch{if(alive())msg.textContent='Не удалось подтвердить сохранение. Закройте окно и проверьте статус записи.'}
+  finally{saving=false;if(alive())save.disabled=cancel.disabled=service.disabled=amount.disabled=gift.disabled=false}
+ };
+ miraBox.showModal();
+ try{
+  const [details,loyalty]=await Promise.all([
+   request('/rest/v1/mira_visit_details?select=amount,revision&visit_id=eq.'+encodeURIComponent(row.id),current.access_token),
+   request('/rest/v1/rpc/mira_loyalty_read',current.access_token,{ids:[row.id]}).catch(()=>null)
+  ]);
+  if(!alive())return;
+  revision=details[0]?.revision||0;
+  if(details[0]?.amount!=null)amount.value=details[0].amount;
+  const count=loyalty?.visits?.[row.id];
+  gl.hidden=!(Number.isInteger(count)&&(count+1)%5===0);
+  msg.textContent=gl.hidden?(loyalty?'':'Сюрприз будет проверен при сохранении.'):'Положен сюрприз за следующий визит.';
+  save.disabled=false;amount.focus();
+ }catch{if(alive())msg.textContent='Не удалось загрузить данные. Закройте окно и попробуйте снова.'}
+}
+function giftAction(card,row,current,key){
+ const d=row.data;
+ if(d.state!=='done'||!d.gift_earned||d.gift_given||!(current.role==='admin'||d.master_id===current.user.id))return;
+ miraBtn(card,'Отметить подарок выданным',async()=>{
+  if(saving||bookSaving||current!==session||!card.isConnected)return;
+  if(!await miraConfirm('Подтвердить, что подарок выдан клиенту?')||current!==session||!card.isConnected)return;
+  saving=true;if(key)bookSaving=true;
+  const notice=key?bookNotice:get('noticeAssign');
+  try{
+   const result=await request('/rest/v1/rpc/mira_mark_gift_given',current.access_token,{v_id:row.id});
+   if(current!==session)return;
+   if(key)await loadBook(key);else await refresh();
+   if(current===session)notice.textContent=result==='saved'?'Подарок отмечен выданным.':'Обновите данные: отметка уже могла быть сохранена.';
+  }catch{if(current===session)notice.textContent='Не удалось сохранить отметку. Проверьте подключение.'}
+  finally{saving=false;if(key)bookSaving=false}
+ },'soft');
 }
 function moveDay(start,offset){
     setPending(false);
@@ -538,7 +623,7 @@ function clientDetails(card,data,masters,current,totalVisits){
     miraNode(info,'div','Клиент','eyebrow');
     miraNode(info,'h2',[name,data.patronymic,data.surname].filter(Boolean).join(' ')||'Имя не указано');
     if(data.state==='done'&&Number.isInteger(data.visit_number)&&data.visit_number>0)miraNode(info,'small','Визит № '+data.visit_number+' · '+miraLevel(data.visit_number));
-    if(data.gift_earned)miraNode(info,'strong','Сюрприз для клиента');
+    if(data.gift_earned)miraNode(info,'strong',data.gift_given?'Подарок выдан':'Сюрприз для клиента · ещё не выдан');
     if(Number.isInteger(totalVisits)&&totalVisits>=0&&!['done','cancelled'].includes(data.state)){
       miraNode(info,'small','Всего визитов: '+totalVisits+' · '+miraLevel(totalVisits));
       if((totalVisits+1)%5===0)miraNode(info,'strong','Следующий визит — сюрприз для клиента');
@@ -546,7 +631,8 @@ function clientDetails(card,data,masters,current,totalVisits){
     miraNode(info,'div',valid?phone.replace(/^(\+998)(\d{2})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5'):rawPhone||'Телефон не указан','number');
     const list=miraNode(box,'dl');
     function line(key,value){miraNode(list,'dt',key);miraNode(list,'dd',value)}
-    line(data.bundle?.length>1?'Услуги':'Услуга',service);
+    line(data.actual_service?'Оказанная услуга':data.bundle?.length>1?'Услуги':'Услуга',data.actual_service||service);
+    if(data.actual_service&&data.actual_service!==service)line('При записи',service);
     if(data.estimate)line('По прайсу',estimateLabel(data.estimate));
     if(data.original_estimate&&data.estimate&&estimateLabel(data.original_estimate)!==estimateLabel(data.estimate))line('При записи',estimateLabel(data.original_estimate));
     line('Дата',String(data.date||'—').split('-').reverse().join('.'));
@@ -705,6 +791,7 @@ async function refresh(){
                 clientDetails(card,data,masters,current,visitTotals[row.id]);
                 if(admin)assignment(card,row,masters,current);
                  visitActions(card,row,current);
+                 giftAction(card,row,current,null);
             }else{
                 addText(card,'small',data.start+'–'+data.end+' · '+state);
                 addText(card,'h2',data.title||'Запись');
@@ -1355,7 +1442,7 @@ function parseVisit(row){
  const d=row.data, title=d.title||'', sep=title.indexOf(' — ');
  const number=normalizeTel(d.phone||d.note?.match(/^Телефон:\s*([^\r\n]+)/)?.[1]);
  const name=d.customer||(sep<0?'':title.slice(sep+3).trim());
- const service=d.service||(sep<0?title:title.slice(0,sep)).split(' · ').at(-1);
+ const service=d.actual_service||d.service||(sep<0?title:title.slice(0,sep)).split(' · ').at(-1);
  const master=row.assigned||d.assigned_name||(d.master_id?'Мастер':'Не назначен');
  const key=number||'visit-'+row.id;
  return {...row,key,number,name,master,service,stamp:d.date+' '+d.start};
@@ -1378,7 +1465,7 @@ function buildBook(rows,legacy){
   p.total=done.reduce((n,v)=>n+Number(v.amount||0),0);
   p.unpriced=done.filter(v=>v.amount==null).length;
   p.last=done[0]?.data.date;
-  p.gift=done[0]?.data.gift_earned===true;
+  p.gift=done.some(v=>v.data.gift_earned===true&&!v.data.gift_given);
   const last=done[0];
   if(last?.days&&!last.reminded){
    const when=new Date(last.data.date+'T12:00:00Z');
@@ -1456,7 +1543,7 @@ async function loadBook(key){
 }
 function bookFlags(parent,p){
  if(p.due)miraNode(parent,'span',(p.due<=today()?'Пора напомнить · ':'Напомнить · ')+localDay(p.due),p.due<=today()?'chip due':'chip');
- if(p.gift)miraNode(parent,'span','Сюрприз для клиента','chip');
+ if(p.gift)miraNode(parent,'span','Есть невыданный сюрприз','chip');
  if(!p.number)miraNode(parent,'span','Проверьте телефон','chip due');
 }
 function showDirectory(){
@@ -1529,12 +1616,14 @@ function storyCard(p,v){
  const done=d.state==='done',cancelled=d.state==='cancelled';
  miraNode(card,'small',localDay(d.date)+' · '+d.start+'–'+d.end);
  miraNode(card,'h3',v.service||'Услуга не указана');
+ if(d.actual_service&&d.service&&d.actual_service!==d.service)miraNode(card,'p','При записи · '+d.service);
  if(d.estimate)miraNode(card,'p','По прайсу · '+estimateLabel(d.estimate));
  miraNode(card,'p','Мастер · '+v.master);
  if(d.client_master&&d.client_master!==v.master)miraNode(card,'p','Выбор клиента · '+d.client_master);
  miraNode(card,'span',done?'Выполнено':cancelled?'Отменено':d.master_id?'Назначено':'Новая заявка','chip');
  if(done&&Number.isInteger(d.visit_number)&&d.visit_number>0)miraNode(card,'span','Визит № '+d.visit_number+' · '+miraLevel(d.visit_number),'chip');
- if(d.gift_earned)miraNode(card,'span','Сюрприз за каждый пятый визит','chip');
+ if(d.gift_earned)miraNode(card,'span',d.gift_given?'Подарок выдан':'Сюрприз ещё не выдан','chip');
+ giftAction(card,v,who,p.key);
  if(done)miraNode(card,'p',v.amount==null?'Сумма не указана':'Оплачено · '+sums(v.amount));
  if(v.note)miraNode(card,'p',v.note);
  if(v.days&&!cancelled)miraNode(card,'p',v.reminded?'Напоминание отмечено':'Напомнить через '+v.days+' дн. после посещения');
