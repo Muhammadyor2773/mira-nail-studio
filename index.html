@@ -304,6 +304,16 @@ input.miraDate::-webkit-calendar-picker-indicator{filter:invert(24%) sepia(24%) 
 .miraSheet .clockGrid{grid-template-columns:repeat(6,minmax(0,1fr));max-height:41dvh;overflow:auto;scrollbar-color:#c99bae transparent}
 input.miraDate::-webkit-calendar-picker-indicator{display:none}
 #booking .moreName{margin:12px 0;color:#713449;font-size:14px}#booking .moreName summary{cursor:pointer;padding:8px 0}#booking .giftText{display:block;padding:14px;margin:14px 0;background:#fbe8ed;color:#713449;border-radius:16px;font:bold 16px/1.5 system-ui}
+
+.service small.rateLine{display:block;font:14px/1.4 system-ui;color:#805564;margin-top:5px;overflow-wrap:anywhere}
+#booking #servicesList button{position:relative;text-align:left;padding:12px 10px;line-height:1.32}
+#booking #servicesList strong{display:block;font:600 14px/1.3 system-ui;padding-right:14px}
+#booking #servicesList small{display:block;font:12px/1.45 system-ui;margin-top:4px;color:#714456}
+#booking #servicesList button[aria-pressed=true]::after{position:absolute;content:'✓';right:7px;top:10px;width:18px;height:18px;color:white;background:#77334c;font:600 12px/18px system-ui;text-align:center;border-radius:50%}
+#booking #bundleTotal{background:#faedf1;color:#6c2942;border-radius:14px;padding:12px;font:600 14px/1.5 system-ui;margin:10px 0}
+#booking #bundleTotal:empty{display:none}
+#booking #retryRates{font-size:14px;color:#713449;background:#f5e3e8;border-radius:16px;padding:12px}
+#booking #serviceHint:not(:empty){font-size:14px;color:#842141;margin:8px 0}
 </style>
 </head>
 <body>
@@ -384,7 +394,7 @@ input.miraDate::-webkit-calendar-picker-indicator{display:none}
 <div role="group" aria-labelledby="artistTitle" class="picker" id="artistList"></div>
 <button type="button" hidden id="artistWorks" aria-haspopup="dialog" data-ru="Посмотреть работы" data-uz="Ishlarni ko‘rish" data-en="View portfolio" data-tr="Çalışmaları gör">Посмотреть работы</button>
 <div class="caption"><span data-ru="Дата и время · Ташкент" data-uz="Sana va vaqt · Toshkent" data-en="Date & time · Tashkent" data-tr="Tarih ve saat · Taşkent">Дата и время · Ташкент</span></div>
-<div id="serviceHint" aria-live="polite"></div><div class="days"></div>
+<div id="bundleTotal" aria-live="polite"></div><button id="retryRates" type="button" hidden>Обновить услуги</button><div id="serviceHint" aria-live="polite"></div><div class="days"></div>
 <div class="when">
 <label><span data-ru="Дата" data-uz="Sana" data-en="Date" data-tr="Tarih">Дата</span><input type="date" name="requested_day" required></label>
 <label><span data-ru="Желаемое время" data-uz="Qulay vaqt" data-en="Preferred time" data-tr="Tercih edilen saat">Желаемое время</span><input type="time" name="requested_time" max="23:58" required></label>
@@ -556,7 +566,7 @@ function language(lang) {
         el.textContent = el.dataset[lang] || el.dataset.ru;
     });
 
-    renderArtists();
+    renderArtists();updatePriceLabels();
     document.querySelectorAll('.lang').forEach(btn => {
         btn.setAttribute('aria-pressed',String(btn.textContent.toLowerCase()===lang));
         btn.classList.toggle(
@@ -689,51 +699,98 @@ function artistTiles(field,box){
         works.onclick=()=>zoom?.click();
         revealPerson(box);
     };
-    any.onclick=()=>{document.getElementById('serviceHint').textContent='';field.value='';sync()};
+    any.onclick=()=>{document.getElementById('serviceHint').textContent='';field.value='';sync();paintServices()};
     for(const option of Array.from(field.options).slice(1)){
         const photo=artists.find(p=>p.slug===option.value)?.photos.find(p=>p.slot===0);
         const tile=personTile(option.textContent,photo?.photo);
         tile.value=option.value;
         const person=artists.find(p=>p.slug===option.value);
-        tile.disabled=!!person?.services && !person.services.includes(form.elements.service.value);
-        tile.onclick=()=>{document.getElementById('serviceHint').textContent='';field.value=option.value;sync()};
+        tile.disabled=!!person?.services && !selectedServices.every(x=>person.services.includes(x));
+        tile.onclick=()=>{document.getElementById('serviceHint').textContent='';field.value=option.value;sync();paintServices()};
         box.append(tile);
     }
     sync();
 }
-function tiles(field,id){
-    const box=document.getElementById(id);
-    box.replaceChildren();
-    if(field.name==='artist')return artistTiles(field,box);
-    for(const option of field.options){
-        const b=document.createElement('button');
-        b.type='button';
-        b.setAttribute('aria-pressed',String(option.selected));
-        if(field.name==='artist' && option.value){
-            const person=artists.find(p=>p.slug===option.value);
-            b.disabled=!!person?.services && !person.services.includes(form.elements.service.value);
-        }
-        const label=document.createElement('span');
-        label.textContent=option.textContent;
-        b.append(label);
-        b.onclick=()=>{
-            field.value=option.value;
-            if(field.name==='service'){
-                const artist=artists.find(p=>p.slug===form.elements.artist.value);
-                if(artist?.services && !artist.services.includes(option.value)){
-                    form.elements.artist.value='';
-                    document.getElementById('serviceHint').textContent={ru:'У выбранного мастера нет этой услуги. Выберите другого мастера.',uz:'Bu usta ushbu xizmatni ko‘rsatmaydi. Boshqasini tanlang.',en:'Please choose another artist for this service.',tr:'Bu hizmet için başka bir uzman seçin.'}[document.documentElement.lang];
-                }else document.getElementById('serviceHint').textContent='';
-                tiles(form.elements.artist,'artistList');
-            }else document.getElementById('serviceHint').textContent='';
-            for(const item of box.children)item.setAttribute('aria-pressed',String(item===b));
-        };
-        box.append(b);
-    }
+let selectedServices=[],priceList=null,priceLoading=false,priceReadAt=0;
+const rateWords={
+ ru:['Итого','мин','сум','Стоимость уточнит студия','Выберите одну или несколько услуг','Нет мастера, который оказывает все выбранные услуги. Измените набор.','Услуги обновились. Проверьте выбор и итог.','Загружаем услуги…','Обновить услуги','Выберите более раннее время. Визит должен закончиться в тот же день.','Зависит от мастера','Услуги'],
+ uz:['Jami','daq','so‘m','Narxni studiya tasdiqlaydi','Bir yoki bir nechta xizmatni tanlang','Barcha xizmatlarni bajaradigan usta yo‘q. Tanlovni o‘zgartiring.','Xizmatlar yangilandi. Tanlovingizni tekshiring.','Yuklanmoqda…','Yangilash','Ertaroq vaqtni tanlang. Tashrif shu kuni tugashi kerak.','Ustaga bog‘liq','Xizmatlar'],
+ en:['Total','min','UZS','The studio will confirm the price','Select one or more services','No artist offers this combination. Change your selection.','Services changed. Check your selection and total.','Loading services…','Reload services','Choose an earlier time to finish on the same day.','Varies by artist','Services'],
+ tr:['Toplam','dk','UZS','Fiyatı stüdyo teyit edecek','Bir veya daha fazla hizmet seçin','Bu hizmetlerin tümünü sunan uzman yok. Seçimi değiştirin.','Hizmetler güncellendi. Seçiminizi kontrol edin.','Yükleniyor…','Yenile','Aynı gün bitirmek için daha erken bir saat seçin.','Uzmana göre değişir','Hizmetler']
+};
+const rw=i=>(rateWords[document.documentElement.lang]||rateWords.ru)[i];
+const qBox=document.getElementById('bundleTotal'),hint=document.getElementById('serviceHint');
+function priceSummary(codes,artist){
+ if(!priceList||!codes.length)return null;
+ const combos=[];
+ const ids=new Set(priceList.rows.map(r=>r.artist));
+ for(const id of ids){
+  if(artist&&id!==artist)continue;
+  const rows=codes.map(code=>priceList.rows.find(r=>r.service===code&&r.artist===id));
+  if(rows.some(x=>!x))continue;
+  combos.push({time:rows.reduce((v,r)=>v+r.duration,0),price:rows.every(r=>r.cost!=null)?rows.reduce((v,r)=>v+r.cost,0):null});
+ }
+ if(!combos.length)return null;
+ const times=combos.map(c=>c.time),costs=combos.map(c=>c.price);
+ const fmt=(a)=>{const lo=Math.min(...a),hi=Math.max(...a);return lo.toLocaleString('ru-RU')+(lo===hi?'':'–'+hi.toLocaleString('ru-RU'))};
+ const minutes=Math.max(...times);
+ let label=fmt(times)+' '+rw(1);
+ if(priceList.visible)label+=' · '+(costs.includes(null)?rw(3):fmt(costs)+' '+rw(2));
+ return {minutes,label,variable:new Set(times).size>1||priceList.visible&&!costs.includes(null)&&new Set(costs).size>1};
+}
+function fullServiceLabel(){
+ return [...form.elements.service.options].filter(o=>selectedServices.includes(o.value)).map(o=>o.textContent).join(' + ');
+}
+function quoteText(){
+ const q=priceSummary(selectedServices,form.elements.artist.value);
+ return q?rw(0)+' · '+q.label+(q.variable?' ('+rw(10)+')':''):'';
+}
+function updatePriceLabels(){
+ for(const item of document.querySelectorAll('a[data-service]')){
+  const q=priceSummary([item.dataset.service],'');
+  item.querySelector('.rateLine')?.remove();
+  if(q)miraNode(item.firstElementChild,'small',q.label,'rateLine');
+ }
+}
+async function fetchPrices(){
+ if(priceLoading)return;
+ priceLoading=true;const retry=document.getElementById('retryRates');retry.hidden=true;
+ try{
+  const response=await fetch(apiBase+'rpc/mira_price_list',{method:'POST',headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB','Content-Type':'application/json'},body:JSON.stringify({for_admin:false}),cache:'no-store',signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw Error();
+  const list=await response.json();if(!Array.isArray(list?.rows))throw Error();
+  priceList=list;priceReadAt=Date.now();
+ }catch{priceList=null;retry.hidden=false;retry.textContent=rw(8)}
+ finally{
+  priceLoading=false;updatePriceLabels();if(dialog.open)refreshTiles();
+ }
+}
+document.getElementById('retryRates').onclick=fetchPrices;
+function paintServices(){
+ const field=form.elements.service,box=document.getElementById('servicesList'),id=form.elements.artist.value;
+ document.querySelector('#serviceLabel span').textContent=rw(11);
+ box.replaceChildren();
+ for(const option of field.options){
+  const value=option.value,on=selectedServices.includes(value);
+  const q=priceSummary([value],id);
+  const b=miraBtn(box,'',()=>{
+   selectedServices=on?selectedServices.filter(x=>x!==value):[...selectedServices,value];
+   field.value=selectedServices[0]||field.options[0].value;
+   hint.textContent='';refreshTiles();
+   box.querySelectorAll('button')[option.index]?.focus({preventScroll:true});
+  });
+  b.setAttribute('aria-pressed',String(on));
+  b.disabled=!!priceList&&!q&&!on;
+  miraNode(b,'strong',option.textContent);
+  if(q)miraNode(b,'small',q.label);
+ }
+ qBox.textContent=!priceList?(priceLoading?rw(7):''):!selectedServices.length?rw(4):quoteText()||rw(5);
+ document.getElementById('nextStep').disabled=!priceSummary(selectedServices,id);
+ updateTime();
 }
 function refreshTiles(){
-    tiles(form.elements.artist,'artistList');
-    tiles(form.elements.service,'servicesList');
+ const f=form.elements.artist,box=document.getElementById('artistList');
+ box.replaceChildren();artistTiles(f,box);paintServices();
 }
 for(const slot of ['10:00','13:00','16:00','19:00']){
     const b=document.createElement('button');
@@ -749,11 +806,12 @@ function stage(second){
     if(second){
         const f=form.elements;
         const label=new Date(day.value+'T12:00:00Z').toLocaleDateString(document.documentElement.lang,{dateStyle:'long',timeZone:'UTC'});
-        dialog.querySelector('.review').textContent=f.service.selectedOptions[0].textContent+' · '+f.artist.selectedOptions[0].textContent+'\n'+label+' · '+time.value+' (UTC+5)';
+        dialog.querySelector('.review').textContent=fullServiceLabel()+' · '+f.artist.selectedOptions[0].textContent+'\n'+label+' · '+time.value+' (UTC+5)\n'+quoteText();
     }
     if(dialog.open){ title.focus({preventScroll:true});dialog.scrollTop=0; }
 }
 function advance(){
+    if(!priceSummary(selectedServices,form.elements.artist.value))return;
     updateTime();
     if(day.reportValidity() && time.reportValidity()){
         feedback.textContent='';
@@ -780,12 +838,19 @@ function updateTime() {
         day.min = new Date(Date.now()+5*3600000+120000).toISOString().slice(0,10);
     }
     time.min = day.value === day.min && !lastMinute && clock.format(next)!=='23:59' ? clock.format(next) : '';
+    const q=priceSummary(selectedServices,form.elements.artist.value);
+    const limit=1439-(q?.minutes||1);
+    time.max=limit>=0?String(Math.floor(limit/60)).padStart(2,'0')+':'+String(limit%60).padStart(2,'0'):'00:00';
+    const tooLate=limit<0||!!(time.value&&time.value>time.max);
+    time.setCustomValidity(tooLate?rw(9):'');
+    if(limit<0)document.getElementById('nextStep').disabled=true;
     const expired=time.value && time.value<time.min;
     if(expired)time.value='';
     warning.textContent=expired?messages.date[['ru','uz','en','tr'].indexOf(document.documentElement.lang)]:'';
+    if(tooLate)warning.textContent=rw(9);
     for(const btn of days.children)btn.disabled=btn.value<day.min;
     for(const b of quick.children){
-        b.disabled=!!time.min && b.textContent<time.min;
+        b.disabled=limit<0||b.textContent>time.max||(!!time.min && b.textContent<time.min);
         b.setAttribute('aria-pressed',String(time.value===b.textContent));
     }
     for (const button of days.children) {
@@ -793,9 +858,10 @@ function updateTime() {
     }
 }
 function showBooking() {
+    if(!priceLoading&&Date.now()-priceReadAt>30000){priceList=null;fetchPrices()}
     document.getElementById('serviceHint').textContent='';
     const preferred=artists.find(p=>p.slug===form.elements.artist.value);
-    if(preferred?.services?.length && !preferred.services.includes(form.elements.service.value))form.elements.service.value=preferred.services[0];
+    if(preferred?.services)selectedServices=selectedServices.filter(x=>preferred.services.includes(x));
     updateTime();
     const lang = document.documentElement.lang;
     closeButton.setAttribute('aria-label', {ru:'Закрыть',uz:'Yopish',en:'Close',tr:'Kapat'}[lang]);
@@ -845,7 +911,7 @@ for (const link of document.querySelectorAll('a[href="#booking"]')) {
     link.onclick = event => {
         event.preventDefault();
         if(link.dataset.service){
-            form.elements.service.value=link.dataset.service;
+            selectedServices=[link.dataset.service];form.elements.service.value=link.dataset.service;
             const preferred=artists.find(p=>p.slug===form.elements.artist.value);
             if(preferred?.services && !preferred.services.includes(link.dataset.service))form.elements.artist.value='';
         }
@@ -862,6 +928,7 @@ form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submitButton.disabled) return;
     if(!plan.hidden){advance();return;}
+    if(!priceSummary(selectedServices,form.elements.artist.value)){stage(false);refreshTiles();return;}
     updateTime();
     if(!day.validity.valid || !time.validity.valid){
         stage(false);showMessage('date');
@@ -869,6 +936,7 @@ form.addEventListener('submit', async event => {
     }
     if(!form.reportValidity())return;
     const values = Object.fromEntries(new FormData(form));
+    delete values.service; values.chosen=[...selectedServices];values.expected=priceList.version;
     values.customer = values.customer.trim();
     const digits = values.phone.replace(/[\s()\-]/g, '');
     values.phone = /^\d{9}$/.test(digits) ? '+998' + digits : digits.replace(/^998/, '+998');
@@ -893,7 +961,7 @@ form.addEventListener('submit', async event => {
         tr:'Taşkent saati. Lütfen stüdyonun onayını bekleyin.'
     }[lang];
     const details = [
-        form.elements.service.selectedOptions[0].textContent+' · '+form.elements.artist.selectedOptions[0].textContent,
+        fullServiceLabel()+' · '+form.elements.artist.selectedOptions[0].textContent,quoteText(),
         dateLabel+' · '+values.requested_time, note
     ].join('\n');
     const payload = JSON.stringify(values);
@@ -906,7 +974,7 @@ form.addEventListener('submit', async event => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-        const rpc='mira_client_booking';
+        const rpc='mira_bundle_booking';
         let device=null;
         try{
           const key='mira.studio.loyalty';
@@ -922,6 +990,7 @@ form.addEventListener('submit', async event => {
         });
         if (!response.ok) throw Error();
         const reply=await response.json(); const result=reply.result;
+        if(result==='changed'){stage(false);feedback.textContent='';delete feedback.dataset.message;await fetchPrices();hint.textContent=rw(6);return}
         if (!['received','date','invalid','limit'].includes(result)) throw Error();
         if (result === 'received') {
             receipt = {
@@ -933,7 +1002,7 @@ form.addEventListener('submit', async event => {
         showMessage(result);
         if(result==='date'){stage(false);}
         if (result === 'received') {
-            form.reset();form.querySelector(".moreName").open=false;
+            selectedServices=[];form.reset();form.querySelector(".moreName").open=false;
             document.getElementById('fields').hidden = true;
             if (!dialog.open) showBooking();
             done.hidden=false;
@@ -1128,11 +1197,12 @@ viewer.onclick=e=>{
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)viewer.close();
 };
 photoBook.onclick=()=>{
-    if(photoArtist)form.elements.artist.value=photoArtist;
+    if(photoArtist){form.elements.artist.value=photoArtist;const a=artists.find(x=>x.slug===photoArtist);if(a?.services)selectedServices=selectedServices.filter(v=>a.services.includes(v))}
     viewer.close();
     if(dialog.open){refreshTiles();return}
     showBooking();
 };
+fetchPrices();
 let savedLanguage;
 try { savedLanguage = localStorage.getItem('miraLanguage'); } catch { /* Private browsing */ }
 language(['ru', 'uz', 'en', 'tr'].includes(savedLanguage) ? savedLanguage : 'ru');
