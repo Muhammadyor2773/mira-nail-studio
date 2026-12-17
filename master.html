@@ -40,7 +40,7 @@ article small{color:#713449;font-weight:600}
 #schedule .row button{background:white;color:#713449;border:1px solid #e7d6da;font-size:14px;padding:11px 12px;flex:1}
 #scope{font-size:14px;color:#713449}
 details{margin:20px 0;padding:15px;border-radius:18px;background:#fff}
-summary{cursor:pointer}
+summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
 h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 [hidden]{display:none!important}
 #pending{margin:14px 0 0;width:100%;background:#f1e0e6;color:#652b42}
@@ -134,8 +134,10 @@ input::file-selector-button{border:0;border-radius:22px;background:#f2e0e7;color
 input:is([type=radio],[type=checkbox]):checked::after{content:"";width:5px;height:10px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
 #people summary,#portfolio summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--berry);font-weight:600}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";display:grid;place-items:center;flex:none;background:var(--petal);border-radius:50%;width:30px;height:30px;font:20px Georgia}
-details[open]>summary::after{content:"−"}
+summary::after{content:"";display:block;flex:0 0 30px;height:30px;border-radius:50%;background:var(--petal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 7l6 6 6-6' fill='none' stroke='%2375324b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px 18px no-repeat}
+details[open]>summary::after{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){summary::after{transition:transform .18s ease}}
+@media(forced-colors:active){summary::after{background:none;flex:0 0 10px;height:10px;border:solid ButtonText;border-width:0 2px 2px 0;border-radius:0;margin:0 9px;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(225deg)}}
 .miraSheet p{overflow-wrap:anywhere;text-align:center}
 @media(forced-colors:active){.miraSet input,#skills input,#remember{appearance:auto}}
 
@@ -290,7 +292,7 @@ details[open]>summary::after{content:"−"}
 <details hidden id="people">
 <summary>Управление сотрудниками</summary>
 <p class="hint">Создайте профиль и передайте личную ссылку мастеру. Пароль мастер задаст самостоятельно.</p>
-<div class="row"><button id="newStaff">+ Добавить мастера</button><button id="reloadStaff">Обновить</button></div>
+<div class="row"><button id="newStaff">Добавить мастера</button><button id="reloadStaff">Обновить</button></div>
 <form id="staffForm" hidden>
 <h2 id="staffHeading">Новый мастер</h2>
 <fieldset class="miraSet" id="cardLabel"><legend>Карточка на сайте</legend><select hidden id="staffCard"></select><div id="staffCardChoices"></div></fieldset>
@@ -1527,7 +1529,7 @@ function drawRates(data){
   if(!groups.has(r.artist)){
    const group=miraNode(fields,'fieldset');miraNode(group,'legend',r.name);
    const lines=miraNode(group,'div');groups.set(r.artist,lines);
-   miraBtn(group,'+ Добавить услугу',()=>rateLine(lines,{artist:r.artist,name:r.name,duration:60},true),'addService');
+   miraBtn(group,'Добавить услугу',()=>rateLine(lines,{artist:r.artist,name:r.name,duration:60},true),'addService');
   }
   rateLine(groups.get(r.artist),r);
  }
