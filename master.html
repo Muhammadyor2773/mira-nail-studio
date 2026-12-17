@@ -249,6 +249,36 @@ details[open]>summary::after{transform:rotate(180deg)}
 #ratePanel .serviceTitle small{color:#785360;font-size:12px;line-height:1.4}
 .miraSheet p,#rateStatus{overflow-wrap:anywhere}
 @media(max-width:520px){#ratePanel .priceRow:not(.myRow) .serviceTitle{grid-column:1/-1}#ratePanel .serviceTitle b{flex:1 1 100px}}
+/* Portfolio controls */
+#portfolio{padding:18px;border:1px solid #efdee4;background:#fff;border-radius:24px;box-shadow:0 12px 40px #4c263008}
+#portfolio>summary{font-size:18px;font-weight:650;color:#512c3b}
+#portfolio .portfolioBody{margin-top:18px}
+#portfolio .galleryPanel{margin:0 0 12px;padding:15px;background:#fffafb;border:1px solid #eadce2;box-shadow:none;border-radius:19px}
+#avatarUpload{display:grid;grid-template-columns:96px minmax(0,1fr);gap:15px;align-items:center}
+#portfolio .avatarPreview{display:grid;place-items:center;width:96px;aspect-ratio:1;border-radius:50%;background:#f1e2e8;color:#9b7181;font-size:13px;overflow:hidden}
+#avatarPreview img{width:100%;height:100%;object-fit:cover}
+#portfolio h2{font-size:16px;font-weight:650;margin:0 0 8px}
+#portfolio .avatarFields>button{font-size:13px;padding:9px 12px;margin:6px 4px 0 0}
+#portfolio input[type=file]{background:transparent;font-size:13px;border:0;padding:6px 0;max-width:100%;margin:0}
+#portfolio input::file-selector-button{background:#f1e4e9;border:0;border-radius:10px;color:#683d4d;padding:9px;font:inherit;cursor:pointer}
+#portfolio .photoPicker{font-size:13px;margin:0;color:#725864}
+#portfolio .photoDrop{display:grid;justify-items:center;text-align:center;background:#fcf7f9;border:1px dashed #d6afbf;padding:12px;border-radius:16px;gap:4px;margin:0 0 10px;cursor:pointer}
+#portfolio .photoDrop span{font-size:27px;line-height:1;background:#f2e2e9;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;color:#783950}
+#portfolio .photoDrop small{font-size:12px;color:#816471}
+#portfolio .photoDrop input{width:auto;max-width:100%}
+#portfolio .workUpload>button{width:100%}
+#portfolio .galleryHeader{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 8px}
+#portfolio .galleryHeader small{font-size:11px}
+#portfolio #photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#portfolio .galleryCard{border:1px solid #eadde2;border-radius:16px;padding:6px;background:#fff;min-width:0;overflow:hidden}
+#portfolio #photos img{display:block;aspect-ratio:1;object-fit:cover;border-radius:11px;width:100%}
+#portfolio .galleryActions{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px}
+#portfolio .galleryActions button,#portfolio .galleryPlain{background:#f5edf0;color:#734457;font-size:13px;padding:7px 4px;border-radius:9px}
+#portfolio .galleryActions .galleryDelete{grid-column:1/-1;color:#913e53;background:#fff5f6}
+#portfolio .galleryMore{display:block;width:100%;margin-top:12px;background:#f4e8ed;color:#713449}
+#portfolio #notice,#portfolio #portfolioEmpty{font-size:13px;color:#725864;overflow-wrap:anywhere}
+@media(min-width:540px){#portfolio #photos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:370px){#avatarUpload{grid-template-columns:72px minmax(0,1fr);gap:9px}#portfolio .avatarPreview{width:72px}}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -349,14 +379,23 @@ details[open]>summary::after{transform:rotate(180deg)}
 <p id="status" role="status"></p><div id="events"></div>
 <div id="pager" hidden><button id="earlierPage">Назад</button><span id="pageLabel"></span><button id="laterPage">Далее</button></div>
 <details id="portfolio" hidden>
-<summary>Моё фото и работы</summary>
-<form id="upload">
-<fieldset class="miraSet"><legend>Что добавить</legend><select hidden id="kind"><option value="avatar">Фото профиля</option><option value="work">Фото работы</option></select><div id="kindChoices"></div></fieldset>
-<label>Фотография<input type="file" id="file" accept="image/jpeg,image/png,image/webp" required></label>
-<button>Опубликовать на сайте</button>
+<summary>Мой профиль и портфолио</summary>
+<div class="portfolioBody">
+<form id="avatarUpload" class="galleryPanel">
+<div id="avatarPreview" class="avatarPreview" aria-label="Фото профиля">Фото</div>
+<div class="avatarFields"><h2>Фото профиля</h2><label class="photoPicker">Выбрать аватар<input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" required></label>
+<button type="submit">Сохранить аватар</button><button type="button" id="removeAvatar" class="galleryPlain" hidden>Удалить</button></div>
+</form>
+<form id="upload" class="galleryPanel workUpload">
+<h2>Добавить работы</h2>
+<label class="photoDrop"><span>+</span><b>Выбрать фотографии</b><small>Можно выбрать несколько сразу · до 15 МБ каждое</small><input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple required></label>
+<button type="submit">Опубликовать работы</button>
 </form>
 <p role="status" id="notice"></p>
-<div id="photos"></div>
+<div class="galleryHeader"><h2>Мои работы</h2><small>Сначала новые · порядок можно менять</small></div>
+<div id="photos"></div><p id="portfolioEmpty" hidden>Пока нет работ. Добавьте первые фотографии.</p>
+<button type="button" id="portfolioMore" class="galleryMore" hidden>Показать ещё</button>
+</div>
 </details>
 </main>
 <script>
@@ -544,6 +583,7 @@ function signOut(message){
     get('portfolio').open=false;
     get('photos').replaceChildren();
     get('upload').reset();
+    get('avatarUpload').reset();get('avatarPreview').textContent='Фото';get('removeAvatar').hidden=true;get('portfolioMore').hidden=true;get('portfolioEmpty').hidden=true;
     get('notice').textContent='';
     get('events').replaceChildren();
     get('login').hidden=false;
@@ -962,33 +1002,57 @@ document.addEventListener('visibilitychange',()=>{
     else refresh();
 });
 setInterval(()=>{if(bookScreen.hidden && !document.hidden && !miraBox.open && !saving && !editing && !session?.renewing) refresh();},60000);
-async function loadPortfolio(current){
-    try{
-        const rows=await request('/rest/v1/mira_portfolio?select=slot,photo&artist_slug=eq.'+current.artist+'&order=slot',current.access_token);
-        if(session!==current) return;
-        current.slots=rows.map(row=>row.slot);
-        const list=get('photos');
-        list.replaceChildren();
-        for(const row of rows){
-            const card=document.createElement('div');
-            const image=new Image();
-            image.src=row.photo;
-            image.alt=row.slot?'Работа':'Фото профиля';
-            const remove=document.createElement('button');
-            remove.textContent=row.slot?'Убрать работу':'Убрать аватар';
-            remove.onclick=async()=>{
-                if(await miraConfirm('Удалить это фото с сайта?')) savePhoto(current,row.slot,null);
-            };
-            card.append(image,remove);
-            list.append(card);
-        }
-    }catch{
-        if(session===current) get('notice').textContent='Не удалось загрузить фотографии. Откройте раздел заново.';
-    }
+const PORTFOLIO_PAGE=12;
+function galleryButton(label,action,cls=''){
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.className=cls;b.onclick=action;return b;
 }
-get('portfolio').ontoggle=()=>{
-    if(get('portfolio').open && session?.artist) loadPortfolio(session);
-};
+function renderPortfolio(current){
+    if(session!==current)return;
+    const avatar=get('avatarPreview');avatar.textContent='Фото';
+    if(current.avatar){const img=new Image();img.src=current.avatar.photo;img.alt='Фото профиля';avatar.replaceChildren(img);}
+    get('removeAvatar').hidden=!current.avatar;
+    const list=get('photos');list.replaceChildren();
+    const rows=current.works||[];
+    for(const [i,row] of rows.entries()){
+        const card=document.createElement('div');card.className='galleryCard';
+        const image=new Image();image.loading='lazy';image.src=row.photo;image.alt='Работа '+(i+1);
+        const bar=document.createElement('div');bar.className='galleryActions';
+        const up=galleryButton('↑ Выше',()=>movePhoto(current,row.slot,1));
+        const down=galleryButton('↓ Ниже',()=>movePhoto(current,row.slot,-1));
+        up.dataset.boundary=String(i===0);down.dataset.boundary=String(i===rows.length-1&&!current.hasMoreWorks);
+        bar.append(up,down,galleryButton('Удалить',async()=>{
+            if(!current.saving&&await miraConfirm('Удалить эту работу с сайта?')) await mutatePortfolio(current,()=>deletePhoto(current,row.slot),'Фото удалено.');
+        },'galleryDelete'));
+        card.append(image,bar);list.append(card);
+    }
+    get('portfolioEmpty').hidden=rows.length>0;
+    get('portfolioMore').hidden=!current.hasMoreWorks;
+    syncGalleryControls(current);
+}
+function syncGalleryControls(current){
+    if(session!==current)return;
+    for(const el of get('portfolio').querySelectorAll('button,input')) el.disabled=!!(current.saving||current.loadingPhotos)||el.dataset.boundary==='true';
+}
+async function loadPortfolio(current,more=false){
+    if(session!==current||current.loadingPhotos)return;
+    current.loadingPhotos=true;syncGalleryControls(current);
+    const filter='/rest/v1/mira_portfolio?select=slot,photo&artist_slug=eq.'+encodeURIComponent(current.artist);
+    const cursor=more?current.works?.at(-1)?.slot:null;
+    try{
+        const [avatar,rows]=await Promise.all([
+            more?Promise.resolve(null):request(filter+'&slot=eq.0',current.access_token),
+            request(filter+'&slot=gt.0&order=slot.desc&limit='+(PORTFOLIO_PAGE+1)+(cursor?'&slot=lt.'+cursor:''),current.access_token)
+        ]);
+        if(session!==current)return;
+        if(avatar)current.avatar=avatar[0]||null;
+        current.works=(more?current.works||[]:[]).concat(rows.slice(0,PORTFOLIO_PAGE));
+        current.hasMoreWorks=rows.length>PORTFOLIO_PAGE;
+        renderPortfolio(current);
+    }catch{if(session===current)get('notice').textContent='Не удалось загрузить фотографии. Откройте раздел заново.';}
+    finally{current.loadingPhotos=false;syncGalleryControls(current);}
+}
+get('portfolio').ontoggle=()=>{if(get('portfolio').open&&session?.artist&&!session.saving)loadPortfolio(session);};
+get('portfolioMore').onclick=()=>{if(session?.artist&&session.hasMoreWorks)loadPortfolio(session,true);};
 async function compressPhoto(file){
     if(file.size>15000000) throw Error();
     const bitmap=await createImageBitmap(file);
@@ -1005,44 +1069,68 @@ async function compressPhoto(file){
     }
     throw Error();
 }
-async function savePhoto(current,slot,photo){
-    if(session!==current || current.saving) return;
-    current.saving=true;
-    get('notice').textContent='Сохраняем…';
-    try{
-        const filter=photo ? '' : '?artist_slug=eq.'+current.artist+'&slot=eq.'+slot;
-        const response=await fetch(base+'/rest/v1/mira_portfolio'+filter,{
-            method:photo?'POST':'DELETE',
-            headers:{apikey,Authorization:'Bearer '+current.access_token,'Content-Type':'application/json',
-                Prefer:slot===0 && photo?'resolution=merge-duplicates,return=representation':'return=representation'},
-            body:photo?JSON.stringify({artist_slug:current.artist,slot,photo}):undefined,
-            signal:AbortSignal.timeout(20000)
-        });
-        if(!response.ok || !(await response.json()).length) throw Error();
-        if(session!==current) return;
-        get('notice').textContent=photo?'Фото опубликовано.':'Фото удалено.';
-        get('file').value='';
-    }catch{
-        if(session===current) get('notice').textContent='Не удалось подтвердить изменение. Проверьте фото и повторите.';
-    }finally{
-        if(session===current) await loadPortfolio(current);
-        current.saving=false;
-    }
+async function deletePhoto(current,slot){
+    const response=await fetch(base+'/rest/v1/mira_portfolio?artist_slug=eq.'+encodeURIComponent(current.artist)+'&slot=eq.'+slot,{
+        method:'DELETE',headers:{apikey,Authorization:'Bearer '+current.access_token,Prefer:'return=representation'},signal:AbortSignal.timeout(20000)
+    });
+    if(!response.ok||!(await response.json()).length)throw Error();
 }
-get('upload').onsubmit=async event=>{
-    event.preventDefault();
-    const current=session;
-    if(!current?.slots || current.saving) return;
-    const slot=get('kind').value==='avatar'?0:[1,2,3,4,5,6,7,8,9].find(n=>!current.slots.includes(n));
-    if(slot===undefined){get('notice').textContent='Уже опубликовано 9 работ. Уберите одну, чтобы добавить новую.';return;}
-    const button=get('upload').querySelector('button');
-    button.disabled=true;
+async function mutatePortfolio(current,operation,message){
+    if(session!==current||current.saving||current.loadingPhotos)return;
+    current.saving=true;syncGalleryControls(current);get('notice').textContent='Сохраняем…';
+    try{await operation();if(session===current)get('notice').textContent=message;}
+    catch{if(session===current)get('notice').textContent='Не удалось подтвердить изменение. Повторите попытку.';}
+    finally{if(session===current)await loadPortfolio(current);current.saving=false;syncGalleryControls(current);}
+}
+async function movePhoto(current,slot,direction){
+    if(session!==current||current.saving||current.loadingPhotos)return;
+    current.saving=true;syncGalleryControls(current);
+    get('notice').textContent='Меняем порядок…';
     try{
-        const photo=await compressPhoto(get('file').files[0]);
-        await savePhoto(current,slot,photo);
-    }catch{
-        if(session===current) get('notice').textContent='Выберите другое изображение до 15 МБ.';
-    }finally{button.disabled=false;}
+        const result=await request('/rest/v1/rpc/mira_move_portfolio',current.access_token,{p_slot:slot,p_direction:direction});
+        if(session!==current)return;
+        if(!result)throw Error();
+        const rows=current.works||[],i=rows.findIndex(r=>r.slot===slot),j=i-direction;
+        if(i>=0&&j>=0&&j<rows.length){[rows[i].photo,rows[j].photo]=[rows[j].photo,rows[i].photo];renderPortfolio(current);}
+        else{await loadPortfolio(current);}
+        get('notice').textContent='Порядок сохранён.';
+    }catch{if(session===current){get('notice').textContent='Не удалось изменить порядок.';await loadPortfolio(current);}}
+    finally{current.saving=false;syncGalleryControls(current);}
+}
+get('removeAvatar').onclick=async()=>{
+    const current=session;if(current?.artist&&!current.saving&&await miraConfirm('Удалить фото профиля с сайта?'))await mutatePortfolio(current,()=>deletePhoto(current,0),'Аватар удалён.');
+};
+get('avatarUpload').onsubmit=async event=>{
+    event.preventDefault();const current=session,file=get('avatarFile').files[0];
+    if(!current?.artist||!file)return;
+    await mutatePortfolio(current,async()=>{
+        const photo=await compressPhoto(file);
+        if(session!==current)throw Error();
+        const response=await fetch(base+'/rest/v1/mira_portfolio',{
+            method:'POST',headers:{apikey,Authorization:'Bearer '+current.access_token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},
+            body:JSON.stringify({artist_slug:current.artist,slot:0,photo}),signal:AbortSignal.timeout(20000)
+        });
+        if(!response.ok||!(await response.json()).length)throw Error();
+        if(session===current)get('avatarUpload').reset();
+    },'Аватар сохранён.');
+};
+get('upload').onsubmit=async event=>{
+    event.preventDefault();const current=session,files=Array.from(get('file').files);
+    if(!current?.artist||!files.length||current.saving||current.loadingPhotos)return;
+    current.saving=true;syncGalleryControls(current);
+    let saved=0,failed=0;
+    try{
+        for(const file of files){
+            if(session!==current)break;
+            get('notice').textContent='Загрузка '+(saved+failed+1)+' из '+files.length+'…';
+            try{
+                const photo=await compressPhoto(file);
+                if(session!==current)break;
+                await request('/rest/v1/rpc/mira_append_portfolio',current.access_token,{p_photo:photo});saved++;
+            }catch{failed++;}
+        }
+        if(session===current){get('upload').reset();await loadPortfolio(current);get('notice').textContent='Добавлено: '+saved+(failed?'. Не загружено: '+failed+'. Проверьте формат, размер и подключение.':'. Работы сохранены.');}
+    }finally{current.saving=false;syncGalleryControls(current);}
 };
 const panel=get('people'),editor=get('staffForm'),msg=get('staffStatus'),cards=get('staffCard');
 let directory=null,editId=null,busyStaff=false;
@@ -1357,7 +1445,7 @@ function miraChoices(field){
  draw();
  field.form.addEventListener('reset',()=>queueMicrotask(draw));
 }
-for(const key of ['staffCard','masterCard','kind'])miraChoices(get(key));
+for(const key of ['staffCard','masterCard'])miraChoices(get(key));
 
 
 const bookScreen=get('clientScreen'),bookList=get('bookList'),bookNotice=get('bookNotice');
