@@ -620,7 +620,7 @@ function showMessage(key) {
         feedback.append(summary, wish);
         if(receipt.gift){
           const gift=document.createElement('span');gift.className='giftText';
-          gift.textContent=['Для вас есть сюрприз! Спасибо, что возвращаетесь в MIRA. Спросите о нём у мастера.','Siz uchun syurpriz bor! MIRA’ga yana kelganingiz uchun rahmat. Ustangizdan so‘rang.','We have a surprise for you! Thank you for coming back to MIRA. Ask your nail artist.','Size bir sürprizimiz var! MIRA’ya tekrar geldiğiniz için teşekkürler. Uzmanınıza sorun.'][languageIndex];
+          gift.textContent=['Вас ждёт сюрприз!','Siz uchun syurpriz bor! MIRA’ga yana kelganingiz uchun rahmat. Ustangizdan so‘rang.','We have a surprise for you! Thank you for coming back to MIRA. Ask your nail artist.','Size bir sürprizimiz var! MIRA’ya tekrar geldiğiniz için teşekkürler. Uzmanınıza sorun.'][languageIndex];
           feedback.prepend(gift);
         }
     }
