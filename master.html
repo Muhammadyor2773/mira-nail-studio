@@ -231,6 +231,15 @@ details[open]>summary::after{transform:rotate(180deg)}
 #ratePanel .freshRow{grid-template-columns:minmax(0,1.5fr) minmax(80px,1fr);border-top:1px solid #ead6de}
 #ratePanel .myRow.freshRow{grid-template-columns:1fr}
 #ratePanel .freshRow input{font:16px system-ui}
+
+#ratePanel .serviceTitle{min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 6px}
+#ratePanel .serviceTitle b{min-width:0}
+#ratePanel .removeService{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 8px;background:transparent;color:#8b3049;font-size:13px;font-weight:500}
+#ratePanel .removeService:is(:hover,:focus-visible){background:#f9e9ef}
+#ratePanel .removeService::before{content:"";width:15px;height:17px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'%3E%3Cpath d='M2 5h16M7 5V2h6v3M4 5l1 15h10l1-15M8 9v7m4-7v7' fill='none' stroke='%238b3049' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+#ratePanel .serviceTitle small{color:#785360;font-size:12px;line-height:1.4}
+.miraSheet p,#rateStatus{overflow-wrap:anywhere}
+@media(max-width:520px){#ratePanel .priceRow:not(.myRow) .serviceTitle{grid-column:1/-1}#ratePanel .serviceTitle b{flex:1 1 100px}}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -1012,7 +1021,7 @@ async function loadTeam(who){
   const item=document.createElement('article');
   addText(item,'small',!p.active?'Доступ закрыт':p.confirmed?'Активен':'Приглашение создано');
   addText(item,'h2',p.name);addText(item,'p',p.email);
-  addText(item,'p',(p.services||[]).join(' · '));
+  miraNode(item,'p',(p.services||[]).join(' · '),'rosterServices').dataset.artist=p.slug;
   action(item,'Изменить',()=>openEditor(p));
   if(!p.confirmed&&p.active)action(item,'Новая ссылка',staffAction(async current=>{
    if(!await miraConfirm('Выпустить новую ссылку для '+p.name+'?'))return;
@@ -1207,7 +1216,7 @@ function miraPicker(input){
 }
 document.querySelectorAll('input[type=date],input[type=time]').forEach(miraPicker);
 
-function miraConfirm(message){
+function miraConfirm(message,confirmLabel='Подтвердить'){
  if(!miraBox.showModal)return Promise.resolve(window.confirm(message));
  if(miraBox.open)return Promise.resolve(false);
  const owner=session;
@@ -1215,7 +1224,7 @@ function miraConfirm(message){
  miraNode(miraBox,'p',message);
  const foot=miraNode(miraBox,'div','','foot');
  miraBtn(foot,'Отмена',()=>miraBox.close('no'));
- miraBtn(foot,'Подтвердить',()=>miraBox.close('ok'),'primary');
+ miraBtn(foot,confirmLabel,()=>miraBox.close('ok'),'primary');
  miraBox.returnValue='no';
  return new Promise(resolve=>{
   miraBox.addEventListener('close',()=>resolve(miraBox.returnValue==='ok'&&session===owner),{once:true});
@@ -1485,7 +1494,7 @@ function storyCard(p,v){
 const ratePanel=get('ratePanel'),rateForm=get('rateForm'),rateStatus=get('rateStatus');
 let rateData=null,rateEdits=[],rateBusy=false,rateDirty=false,rateEpoch=0;
 function clearRates(){
- rateEpoch++;ratePanel.hidden=true;ratePanel.open=false;rateForm.hidden=true;
+ rateEpoch++;rateForm.inert=false;ratePanel.hidden=true;ratePanel.open=false;rateForm.hidden=true;
  rateData=null;rateEdits=[];rateBusy=rateDirty=false;
  get('priceFields').replaceChildren();rateStatus.textContent='';get('rateRetry').hidden=true;
 }
@@ -1507,7 +1516,14 @@ function drawRates(data){
    const label=miraNode(row,'label','Название услуги','serviceName');
    name=miraNode(label,'input');name.maxLength=70;name.required=true;name.placeholder='Например, дизайн ногтей';
    name.setAttribute('list','menuNames');name.autocomplete='off';
-  }else miraNode(row,'b',r.service);
+  }else{
+   const title=miraNode(row,'div','','serviceTitle');
+   miraNode(title,'b',r.service);
+   if(visible.some(v=>v.artist===r.artist&&v.service!==r.service)){
+    const del=miraBtn(title,'Удалить',()=>removeService(r),'removeService');
+    del.setAttribute('aria-label','Удалить «'+r.service+'» · '+r.name);
+   }else miraNode(title,'small','Чтобы убрать последнюю услугу, сначала добавьте другую.');
+  }
   function input(title,value,min,max){
    const label=miraNode(row,'label',title);
    const el=miraNode(label,'input');el.type='number';el.step=1;el.min=min;el.max=max;el.inputMode='numeric';
@@ -1537,10 +1553,60 @@ function drawRates(data){
  get('rateSave').disabled=!visible.length;get('rateReset').disabled=false;get('rateRetry').hidden=true;
  rateStatus.textContent=visible.length?'':'Нет активной карточки мастера.';
 }
+function syncRosterRates(data){
+ if(!directory)return;
+ const lists=get('roster').querySelectorAll('.rosterServices');
+ for(const p of directory.staff){
+  if(!p.active)continue;
+  p.services=data.rows.filter(r=>r.artist===p.slug).map(r=>r.service);
+  for(const line of lists)if(line.dataset.artist===p.slug)line.textContent=p.services.join(' · ');
+ }
+}
+async function removeService(r){
+ const who=session,epoch=rateEpoch;
+ if(rateBusy||!who||!rateData||!['admin','master'].includes(who.role))return;
+ const admin=who.role==='admin';
+ if(!admin&&who.artist!==r.artist)return;
+ const notice=message=>{
+  rateStatus.textContent=message;
+  rateStatus.scrollIntoView({block:'nearest'});
+ };
+ if(rateDirty){notice('Сначала сохраните или сбросьте правки в разделе «Услуги и цены».');return}
+ if(admin&&!editor.hidden&&directory?.staff.some(p=>p.id===editId&&p.slug===r.artist)){
+  notice('Сначала завершите редактирование профиля этого мастера.');return;
+ }
+ const question='Удалить услугу «'+r.service+'» у мастера «'+r.name+'»? Она исчезнет из онлайн-записи у этого мастера. Заявки и история посещений сохранятся.';
+ if(!await miraConfirm(question,'Удалить'))return;
+ if(who!==session||epoch!==rateEpoch||rateDirty||rateBusy)return;
+ rateBusy=true;rateForm.inert=true;rateStatus.textContent='Убираем услугу…';
+ let removed=false;
+ try{
+  const res=await request('/rest/v1/rpc/mira_edit_menu',who.access_token,{
+   entries:[{artist:r.artist,service:r.service,remove:true}],
+   publish:admin?rateData.visible:null,expected:rateData.version
+  });
+  if(session!==who||epoch!==rateEpoch)return;
+  if(res!=='removed'){
+   get('rateRetry').hidden=false;
+   notice(res==='last'?'У мастера должна остаться хотя бы одна услуга.':res==='changed'?'Список услуг изменился. Загрузите его заново.':'Не удалось удалить услугу. Загрузите список заново.');
+   return;
+  }
+  removed=true;
+  const data=await request('/rest/v1/rpc/mira_price_list',who.access_token,{for_admin:admin});
+  if(session!==who||epoch!==rateEpoch)return;
+  drawRates(data);
+  if(admin)syncRosterRates(data);
+  notice('Услуга «'+r.service+'» удалена у мастера «'+r.name+'».');
+ }catch{
+  if(session!==who||epoch!==rateEpoch)return;
+  rateForm.hidden=true;get('rateRetry').hidden=false;
+  notice(removed?'Услуга удалена. Загрузите список заново.':'Не удалось проверить удаление. Загрузите список заново.');
+ }finally{if(epoch===rateEpoch){rateBusy=false;rateForm.inert=false}}
+}
 async function loadRates(){
  const who=session;
  if(!who||!['admin','master'].includes(who.role)||rateBusy)return;
- if(rateDirty&&!await miraConfirm('Сбросить несохранённые изменения цен?'))return;
+ if(rateDirty&&!await miraConfirm('Сбросить несохранённые изменения услуг и цен?'))return;
  if(who!==session)return;
  const epoch=++rateEpoch;rateBusy=true;rateForm.hidden=true;get('rateRetry').hidden=true;
  rateStatus.textContent='Загружаем прайс…';
@@ -1582,7 +1648,7 @@ rateForm.onsubmit=async e=>{
   const data=await request('/rest/v1/rpc/mira_price_list',who.access_token,{for_admin:who.role==='admin'});
   if(session!==who||epoch!==rateEpoch)return;
   drawRates(data);
-  if(admin&&directory)for(const p of directory.staff)if(p.active)p.services=data.rows.filter(r=>r.artist===p.slug).map(r=>r.service);
+  if(admin)syncRosterRates(data);
   rateStatus.textContent=!admin?'Услуги и время сохранены на сайте.':data.visible?'Сохранено. Заполненные цены видны клиентам.':'Сохранено. Цены скрыты, время видно клиентам.';
  }catch{
   if(session===who){rateStatus.textContent='Не удалось подтвердить сохранение. Загрузите прайс заново.';get('rateRetry').hidden=false}
