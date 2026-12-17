@@ -390,7 +390,9 @@ get('earlierPage').onclick=()=>goPage(-1);
 get('laterPage').onclick=()=>goPage(1);
 function visitActions(card,row,current){
  const d=row.data;
- if(current.role!=='admin'||d.source!=='website'||(d.state||'planned')!=='planned')return;
+ const admin=current.role==='admin';
+ const ownMaster=current.role==='master'&&d.master_id===current.user.id;
+ if((!admin&&!ownMaster)||d.source!=='website'||(d.state||'planned')!=='planned')return;
  const bar=miraNode(card,'div','','visitActions');
  async function change(next){
     if(saving||current!==session||!card.isConnected)return;
@@ -403,7 +405,7 @@ function visitActions(card,row,current){
     try{
       const result=await request('/rest/v1/rpc/mira_visit_state',current.access_token,{visit_id:row.id,expected_data:d,next_state:next});
       if(session!==current)return;
-      notice.textContent=result==='saved'?(cancel?'Заявка перенесена в «Отменённые».':'Визит перенесён в «Выполненные».'):result==='denied'?'Недостаточно прав.':'Заявка изменилась. Проверьте её ещё раз.';
+      notice.textContent=result==='saved'?(cancel?'Заявка перенесена в «Отменённые».':(admin?'Визит перенесён в «Выполненные».':'Визит отмечен как выполненный.')):result==='denied'?'Недостаточно прав.':'Заявка изменилась. Проверьте её ещё раз.';
     }catch{
       if(session===current)notice.textContent='Не удалось подтвердить изменение. Проверьте статус заявки.';
     }finally{
@@ -411,7 +413,7 @@ function visitActions(card,row,current){
       if(session===current){await refresh();notice.scrollIntoView({block:'nearest'})}
     }
  }
- miraBtn(bar,'Отменить заявку',()=>change('cancelled'),'cancelVisit');
+ if(admin)miraBtn(bar,'Отменить заявку',()=>change('cancelled'),'cancelVisit');
  if(d.master_id)miraBtn(bar,'Выполнено',()=>change('done'));
 }
 function moveDay(start,offset){
@@ -693,7 +695,8 @@ async function refresh(){
             if(data.source==='website'){
                 addText(card,'small',data.state==='done'||data.state==='cancelled'?state:data.master_id?'Мастер назначен':'Новая заявка');
                 clientDetails(card,data,masters,current);
-                if(admin){assignment(card,row,masters,current);visitActions(card,row,current)}
+                if(admin)assignment(card,row,masters,current);
+                 visitActions(card,row,current);
             }else{
                 addText(card,'small',data.start+'–'+data.end+' · '+state);
                 addText(card,'h2',data.title||'Запись');
