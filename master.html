@@ -1700,13 +1700,13 @@ function drawRates(data){
  const fields=get('priceFields');fields.replaceChildren();
  get('publishRates').checked=data.visible;
  get('publishRates').parentElement.hidden=!admin;
- get('rateExplain').textContent=admin?'Добавляйте услуги под именем нужного мастера. Цены и время могут отличаться.':'Добавляйте свои услуги и меняйте длительность. Цены задаёт администратор.';
- get('rateHelp').textContent=admin?'Оставьте цену пустой, если её нужно уточнить. Ноль означает бесплатную услугу.':'После сохранения услуга появится на сайте. Укажите время в минутах.';
- get('rateSave').textContent=admin?'Сохранить прайс':'Сохранить услуги';
+ get('rateExplain').textContent=admin?'Добавляйте услуги под именем нужного мастера. Цены и время могут отличаться.':'Добавляйте свои услуги, устанавливайте цену и длительность.';
+ get('rateHelp').textContent=admin?'Оставьте цену пустой, если её нужно уточнить. Ноль означает бесплатную услугу.':(data.rows.some(r=>r.listed===false)?'Этот профиль скрыт от клиентов.':'Цены видны клиентам, если администратор включил их показ.')+' Оставьте цену пустой, если её нужно уточнить.';
+ get('rateSave').textContent='Сохранить прайс';
  const groups=new Map();
  const visible=data.rows.filter(r=>admin||r.artist===session.artist);
  function rateLine(group,r,fresh=false){
-  const row=miraNode(group,'div','','priceRow'+(fresh?' freshRow':'')+(admin?'':' myRow'));
+  const row=miraNode(group,'div','','priceRow'+(fresh?' freshRow':''));
   let name;
   if(fresh){
    const label=miraNode(row,'label','Название услуги','serviceName');
@@ -1726,7 +1726,7 @@ function drawRates(data){
    el.setAttribute('aria-label',r.name+' · '+(r.service||'Новая услуга')+' · '+title);
    el.value=value??'';return el;
   }
-  const cost=admin?input('Цена, сум',r.cost,0,999999999):null;
+  const cost=input('Цена, сум',r.cost,0,999999999);
   if(cost)cost.placeholder='Не задана';
   const duration=input('Минуты',r.duration,1,720);duration.required=true;
   const part={r,cost,duration,name,fresh};rateEdits.push(part);
@@ -1739,7 +1739,7 @@ function drawRates(data){
  for(const word of new Set([...services,...data.rows.map(r=>r.service)]))miraNode(names,'option').value=word;
  for(const r of visible){
   if(!groups.has(r.artist)){
-   const group=miraNode(fields,'fieldset');miraNode(group,'legend',r.name);
+   const group=miraNode(fields,'fieldset');miraNode(group,'legend',r.name+(r.listed===false?' · скрыт от клиентов':''));
    const lines=miraNode(group,'div');groups.set(r.artist,lines);
    miraBtn(group,'Добавить услугу',()=>rateLine(lines,{artist:r.artist,name:r.name,duration:60},true),'addService');
   }
@@ -1788,7 +1788,7 @@ async function removeService(r){
    return;
   }
   removed=true;
-  const data=await request('/rest/v1/rpc/mira_price_list',who.access_token,{for_admin:admin});
+  const data=await request('/rest/v1/rpc/mira_team_price_list',who.access_token,{});
   if(session!==who||epoch!==rateEpoch)return;
   drawRates(data);
   if(admin)syncRosterRates(data);
@@ -1807,7 +1807,7 @@ async function loadRates(){
  const epoch=++rateEpoch;rateBusy=true;rateForm.hidden=true;get('rateRetry').hidden=true;
  rateStatus.textContent='Загружаем прайс…';
  try{
-  const data=await request('/rest/v1/rpc/mira_price_list',who.access_token,{for_admin:who.role==='admin'});
+  const data=await request('/rest/v1/rpc/mira_team_price_list',who.access_token,{});
   if(who===session&&epoch===rateEpoch)drawRates(data);
  }catch{
   if(who===session&&epoch===rateEpoch){rateStatus.textContent='Не удалось загрузить прайс.';get('rateRetry').hidden=false}
@@ -1821,7 +1821,7 @@ rateForm.onsubmit=async e=>{
  const who=session,epoch=rateEpoch;
  if(rateBusy||!['admin','master'].includes(who?.role)||!rateData||!rateForm.reportValidity())return;
  const admin=who.role==='admin';
- const entries=rateEdits.map(({r,cost,duration,name,fresh})=>({artist:r.artist,service:fresh?name.value.trim().replace(/\s+/g,' '):r.service,duration:Number(duration.value),fresh,...(admin?{cost:cost.value===''?null:Number(cost.value)}:{})}));
+ const entries=rateEdits.map(({r,cost,duration,name,fresh})=>({artist:r.artist,service:fresh?name.value.trim().replace(/\s+/g,' '):r.service,duration:Number(duration.value),fresh,cost:cost.value===''?null:Number(cost.value)}));
  const seen=new Set();
  for(const row of entries){
   const key=JSON.stringify([row.artist,row.service.toLowerCase()]);
@@ -1830,7 +1830,7 @@ rateForm.onsubmit=async e=>{
   seen.add(key);
  }
  const publish=admin?get('publishRates').checked:null;
- const question=admin?(publish?'Сохранить услуги и показать заполненные цены на сайте?':'Сохранить услуги? Цены на сайте будут скрыты.'):'Сохранить ваши услуги и время? Изменения сразу появятся на сайте.';
+ const question=admin?(publish?'Сохранить услуги и показать заполненные цены на сайте?':'Сохранить услуги? Цены на сайте будут скрыты.'):(rateData.rows.some(r=>r.listed===false)?'Сохранить ваш скрытый прайс? Клиенты его не увидят.':rateData.visible?'Сохранить ваш прайс? Изменения появятся на сайте.':'Сохранить ваш прайс? Цены остаются скрытыми на сайте.');
  if(!await miraConfirm(question))return;
  if(who!==session||epoch!==rateEpoch)return;
  rateBusy=true;rateForm.inert=true;rateStatus.textContent='Сохраняем…';
@@ -1841,11 +1841,11 @@ rateForm.onsubmit=async e=>{
   if(res==='case'){rateStatus.textContent='Выберите существующее название из подсказки или проверьте регистр букв.';return}
   if(res==='changed'){rateStatus.textContent='Прайс или состав услуг изменился. Сверьте правки и загрузите прайс заново.';get('rateRetry').hidden=false;return}
   if(res!=='saved'){rateStatus.textContent='Проверьте цены и время. Укажите от 1 до 720 минут.';return}
-  const data=await request('/rest/v1/rpc/mira_price_list',who.access_token,{for_admin:who.role==='admin'});
+  const data=await request('/rest/v1/rpc/mira_team_price_list',who.access_token,{});
   if(session!==who||epoch!==rateEpoch)return;
   drawRates(data);
   if(admin)syncRosterRates(data);
-  rateStatus.textContent=!admin?'Услуги и время сохранены на сайте.':data.visible?'Сохранено. Заполненные цены видны клиентам.':'Сохранено. Цены скрыты, время видно клиентам.';
+  rateStatus.textContent=!admin?(data.rows.some(r=>r.listed===false)?'Прайс сохранён. Профиль скрыт от клиентов.':data.visible?'Ваш прайс сохранён и виден клиентам.':'Ваш прайс сохранён. Цены пока скрыты на сайте.'):data.visible?'Сохранено. Заполненные цены видны клиентам.':'Сохранено. Цены скрыты, время видно клиентам.';
  }catch{
   if(session===who){rateStatus.textContent='Не удалось подтвердить сохранение. Загрузите прайс заново.';get('rateRetry').hidden=false}
  }finally{if(epoch===rateEpoch)rateBusy=false;rateForm.inert=false}
