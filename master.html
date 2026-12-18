@@ -382,9 +382,10 @@ details[open]>summary::after{transform:rotate(180deg)}
 :root[data-mira-density="compact"] #financePanel .finCard,:root[data-mira-density="compact"] #commissionPanel .commissionCard{padding:10px}
 :root[data-mira-density="compact"] #financePanel .finMaster,:root[data-mira-density="compact"] #expensePanel .expenseRow,:root[data-mira-density="compact"] #commissionPanel .commissionRateRow{padding-block:8px}
 @media(max-width:340px){#personalPrefs .prefFields{grid-template-columns:1fr}}
+#otherAccount{font-size:13px;color:var(--mira-accent,#713449);text-decoration:underline;text-underline-offset:3px}header .accountActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header .accountActions button{padding:9px 14px;font-size:14px}#separateHelp{font-size:13px;color:var(--mira-muted,#785966)}
 </style>
 <main>
-<header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
+<header><div class="brand">MIRA <small>NAILS</small></div><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></header>
 <h1 id="title">Вход для команды</h1>
 <p id="deviceNote" role="status"></p>
 <details id="personalPrefs" hidden>
@@ -411,7 +412,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 <label>Электронная почта<input id="email" name="username" type="email" autocomplete="username" required></label>
 <label>Пароль<input id="password" name="password" type="password" autocomplete="current-password" required></label>
 <label class="remember"><input type="checkbox" id="remember" aria-describedby="rememberHelp">Запомнить меня на этом устройстве</label>
-<small id="rememberHelp">Вход сохранится без ограничения по времени. Используйте только на личном устройстве.</small>
+<small id="separateHelp" hidden>Отдельный вход: сохранённый аккаунт в других вкладках не изменится.</small><small id="rememberHelp">Вход сохранится без ограничения по времени. Используйте только на личном устройстве.</small>
 <div class="row"><button id="submit" type="submit">Войти</button><a href="index.html">На сайт студии</a></div>
 </form>
 <button type="button" id="showClients" hidden aria-expanded="false">Клиенты <span aria-hidden="true">›</span></button>
@@ -566,6 +567,8 @@ details[open]>summary::after{transform:rotate(180deg)}
 const base='https://djjzdhmgfwspkszlhcgu.supabase.co';
 const apikey='sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB';
 const get=id=>document.getElementById(id);
+const separateLogin=new URLSearchParams(location.search).get('separate')==='1';
+if(separateLogin){get('remember').closest('label').hidden=true;get('remember').disabled=true;get('rememberHelp').hidden=true;get('separateHelp').hidden=false;get('otherAccount').hidden=true;}
 const date=get('date');
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent'}).format(new Date());
 date.value=today();
@@ -1067,7 +1070,7 @@ async function openAccount(data,person){
         await refresh();
 }
 async function resume(old=null){
-    if(old!==session||old?.renewing)return;
+    if(separateLogin||old!==session||old?.renewing)return;
     const id=old?.deviceId||savedLogin()?.id;
     if(!id)return;
     if(old)old.renewing=true;
@@ -1129,7 +1132,7 @@ get('login').onsubmit=async event=>{
     get('submit').disabled=true;
     get('deviceNote').textContent='';
     get('status').textContent='Проверяем доступ…';
-    const remember=get('remember').checked;
+    const remember=!separateLogin&&get('remember').checked;
     const email=get('email').value.trim(),password=get('password').value;
     try{
         const data=await request('/auth/v1/token?grant_type=password',null,{email,password});
@@ -2395,7 +2398,7 @@ get('prefSave').onclick=async()=>{
  finally{if(who===session&&epoch===prefEpoch){prefBusy=false;syncPreferenceButtons();}}
 };
 
-if(!inviteToken)resume();
+if(!inviteToken&&!separateLogin)resume();
 </script>
 </html>
 
