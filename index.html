@@ -730,7 +730,7 @@ function markShift(){
  else if(!Object.keys(workHours).some(onDuty))note=shiftMsg('В этот день нет мастеров. Выберите другую дату.','Bu kuni ustalar ishlamaydi. Boshqa sanani tanlang.','No artists on this date. Pick another day.','Bugün çalışan yok. Başka bir gün seçin.');
  else if(shiftNotice)note=shiftMsg('Мастер в этот день не работает. Выберите другого мастера или дату.','Usta bu kuni ishlamaydi. Boshqa usta yoki sanani tanlang.','Artist off duty. Choose another artist or date.','Uzman izinli. Başka uzman veya tarih seçin.');
  else if(time.value&&!shiftAvailable(time.value))note=shiftMsg('Услуга не помещается в смену. Выберите другое время.','Xizmat smenaga sig‘maydi. Boshqa vaqtni tanlang.','Choose a time within the shift.','Mesai içinde bir saat seçin.');
- if(id&&onDuty(id))note+=(note?' · ':'')+shiftMsg('Смена','Smena','Shift','Mesai')+' '+workHours[id].replace('-','–');
+ if(id&&onDuty(id)&&workHours[id]!=='00:00-23:59')note+=(note?' · ':'')+shiftMsg('Смена','Smena','Shift','Mesai')+' '+workHours[id].replace('-','–');
  shiftHint.textContent=note;
  const block=!workHours||shiftNotice||!shiftAvailable(time.value);
  document.getElementById('nextStep').disabled=block||!priceSummary(selectedServices,id);
