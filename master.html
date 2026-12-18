@@ -383,6 +383,11 @@ details[open]>summary::after{transform:rotate(180deg)}
 :root[data-mira-density="compact"] #financePanel .finMaster,:root[data-mira-density="compact"] #expensePanel .expenseRow,:root[data-mira-density="compact"] #commissionPanel .commissionRateRow{padding-block:8px}
 @media(max-width:340px){#personalPrefs .prefFields{grid-template-columns:1fr}}
 #otherAccount{font-size:13px;color:var(--mira-accent,#713449);text-decoration:underline;text-underline-offset:3px}header .accountActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header .accountActions button{padding:9px 14px;font-size:14px}#separateHelp{font-size:13px;color:var(--mira-muted,#785966)}
+#profitBox{margin:15px 0 10px;padding:17px;border:1px solid var(--mira-line,#eadce2);border-radius:18px;background:var(--mira-surface,#fffbfc)}
+#profitBox h2{font-size:15px;margin:0 0 6px}#profitValue{font-size:clamp(23px,5vw,32px);color:var(--mira-accent,#713449);overflow-wrap:anywhere;line-height:1.25;display:block}
+#profitBox[data-loss=true] #profitValue{color:#a12d3c}
+#profitParts div{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;font-size:14px;padding:6px 0;border-bottom:1px solid var(--mira-line,#eadce2)}
+#profitParts b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#profitHelp{font-size:13px;color:var(--mira-muted,#785966);margin:10px 0 0}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></header>
@@ -446,6 +451,10 @@ details[open]>summary::after{transform:rotate(180deg)}
 <div class="finPresets" role="group" aria-label="Период отчёта"><button type="button" data-period="day" aria-pressed="true">Сегодня</button><button type="button" data-period="week" aria-pressed="false">Неделя</button><button type="button" data-period="month" aria-pressed="false">Месяц</button></div>
 <div class="finDates"><label>С<input type="date" id="financeFrom" aria-label="Начало периода"></label><label>По<input type="date" id="financeTo" aria-label="Конец периода"></label></div>
 <button id="financeReload" type="button">Обновить отчёт</button>
+<section id="profitBox" hidden aria-label="Чистая прибыль студии">
+<h2 id="profitHeading">Чистая прибыль студии</h2>
+<strong id="profitValue" aria-live="polite"></strong>
+<div id="profitParts"></div><p id="profitHelp"></p></section>
 <p id="financeNotice" role="status"></p>
 <div id="financeResults" hidden>
 <div class="finGrid">
@@ -478,7 +487,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 <div class="expenseTitle"><h2>Расходы студии</h2><button type="button" id="addExpense">+ Добавить расход</button></div>
 <form id="expenseForm" hidden autocomplete="off">
 <div class="expenseInputs"><label>Дата расхода<input id="expenseDate" type="date" required></label><label>Сумма, сум<input id="expenseAmount" type="number" min="1" max="9999999999" step="1" inputmode="numeric" placeholder="150000" required></label></div>
-<label>Категория<select id="expenseCategory" required><option value="materials">Материалы</option><option value="rent">Аренда</option><option value="utilities">Коммунальные услуги</option><option value="marketing">Реклама</option><option value="equipment">Оборудование</option><option value="other">Прочее</option></select></label>
+<label>Категория<select id="expenseCategory" required><option value="materials">Материалы</option><option value="rent">Аренда</option><option value="utilities">Коммунальные услуги</option><option value="marketing">Реклама</option><option value="equipment">Оборудование</option><option value="tax">Налоги</option><option value="other">Прочее</option></select></label>
 <label>Комментарий (необязательно)<textarea id="expenseNote" maxlength="500" rows="2" placeholder="На что потратили"></textarea></label>
 <div class="expenseFormActions"><button type="submit" id="expenseSave">Сохранить</button><button type="button" id="expenseCancel">Закрыть</button></div>
 </form>
@@ -2116,7 +2125,33 @@ function estimateLabel(q){
 const financePanel=get('financePanel'),financeButtons=[...financePanel.querySelectorAll('[data-period]')];
 let financeEpoch=0;
 const finMoney=value=>BigInt(value).toLocaleString('ru-RU')+' сум';
+let profitSeq=0;
+function resetProfit(){
+ profitSeq++;get('profitBox').hidden=true;get('profitParts').replaceChildren();
+ get('profitValue').textContent=get('profitHelp').textContent='';
+}
+async function loadProfit(who){
+ resetProfit();
+ if(!who||who!==session||who.role!=='admin'||!financePanel.open||financePanel.hidden)return;
+ const from=get('financeFrom').value,to=get('financeTo').value,seq=profitSeq;
+ if(!from||!to||to<from||(Date.parse(to)-Date.parse(from))>365*86400000)return;
+ const box=get('profitBox'),value=get('profitValue'),help=get('profitHelp');
+ box.hidden=false;box.dataset.loss='false';get('profitHeading').textContent='Чистая прибыль студии';value.textContent='Считаем…';
+ try{
+  const p=await request('/rest/v1/rpc/mira_studio_profit',who.access_token,{v_from:from,v_to:to});
+  if(who!==session||seq!==profitSeq||!financePanel.open)return;
+  const loss=p.net!=null&&BigInt(p.net)<0n;
+  box.dataset.loss=String(loss);
+  get('profitHeading').textContent=loss?'Убыток студии':'Чистая прибыль студии';
+  value.textContent=p.net==null?'Недостаточно данных':finMoney(loss?-BigInt(p.net):p.net);
+  for(const [label,amount] of [['Выручка',p.missing_amount?null:p.revenue],['Начислено мастерам',p.missing_rate||p.missing_amount?null:p.commission],['Прочие расходы',p.cost],['Налоги',p.tax]]){
+   const row=miraNode(get('profitParts'),'div');miraNode(row,'span',label);miraNode(row,'b',amount==null?'Не полностью':finMoney(amount));
+  }
+  help.textContent=p.net==null?'Визитов без суммы оплаты — '+p.missing_amount+', без ставки на момент завершения — '+p.missing_rate+'. Новый процент не применяется к прошлым визитам.':'По внесённым данным. Укажите налоги в расходах. Начисления мастерам уже вычтены.';
+ }catch{if(seq===profitSeq&&session===who){value.textContent='Нет данных';help.textContent='Не удалось загрузить прибыль. Обновите отчёт.';}}
+}
 function clearFinance(){
+ resetProfit();
  financeEpoch++;financePanel.open=false;financePanel.hidden=true;clearExpenses();clearCommission();
  get('financeResults').hidden=true;get('financeNotice').textContent='';get('financeList').replaceChildren();
  get('financeTotal').textContent=get('financeCount').textContent=get('financeAverage').textContent='—';
@@ -2160,12 +2195,12 @@ function drawFinance(data,who){
 }
 async function loadFinance(who){
  if(!who||session!==who||!financePanel.open||financePanel.hidden)return;
- const epoch=++financeEpoch,from=get('financeFrom').value,to=get('financeTo').value;
+ resetProfit();const epoch=++financeEpoch,from=get('financeFrom').value,to=get('financeTo').value;
  get('financeResults').hidden=true;get('financeNotice').textContent='Загружаем отчёт…';get('financeReload').disabled=true;
  const valid=from&&to&&from<=to&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000<=365;
  if(!valid){get('financeNotice').textContent='Выберите корректный период (не более 366 дней).';get('financeReload').disabled=false;get('expensePanel').hidden=true;expenseEpoch++;get('commissionPanel').hidden=true;commissionEpoch++;commissionRateEpoch++;return;}
  loadCommission(who,from,to);
- if(who.role==='admin'){loadExpenses(who,from,to);loadCommissionRates(who);}else{get('expensePanel').hidden=true;get('commissionConfig').hidden=true;}
+ if(who.role==='admin'){loadProfit(who);loadExpenses(who,from,to);loadCommissionRates(who);}else{get('expensePanel').hidden=true;get('commissionConfig').hidden=true;}
  try{
   const result=await request('/rest/v1/rpc/mira_finance_report',who.access_token,{v_from:from,v_to:to});
   if(session!==who||epoch!==financeEpoch||!financePanel.open)return;
@@ -2174,11 +2209,11 @@ async function loadFinance(who){
   if(session===who&&epoch===financeEpoch)get('financeNotice').textContent='Не удалось загрузить отчёт. Нажмите «Обновить отчёт».';
  }finally{if(epoch===financeEpoch)get('financeReload').disabled=false;}
 }
-financePanel.ontoggle=()=>{if(financePanel.open&&session)loadFinance(session);else{financeEpoch++;expenseEpoch++;commissionEpoch++;commissionRateEpoch++;get('financeReload').disabled=false;}};
+financePanel.ontoggle=()=>{if(financePanel.open&&session)loadFinance(session);else{resetProfit();financeEpoch++;expenseEpoch++;commissionEpoch++;commissionRateEpoch++;get('financeReload').disabled=false;}};
 get('financeReload').onclick=()=>loadFinance(session);
 
 const expensePanel=get('expensePanel'),expenseForm=get('expenseForm'),expenseList=get('expenseList');
-const expenseCategories={materials:'Материалы',rent:'Аренда',utilities:'Коммунальные услуги',marketing:'Реклама',equipment:'Оборудование',other:'Прочее'};
+const expenseCategories={materials:'Материалы',rent:'Аренда',utilities:'Коммунальные услуги',marketing:'Реклама',equipment:'Оборудование',tax:'Налоги',other:'Прочее'};
 let expenseEpoch=0,expensePageNo=0,expenseRange='',expenseBusy=false,expenseTicket=null;
 function clearExpenses(){
  expenseEpoch++;expensePageNo=0;expenseRange='';expenseTicket=null;expenseBusy=false;
@@ -2235,29 +2270,29 @@ expenseForm.onsubmit=async e=>{
  if(!Number.isSafeInteger(amount)||amount<1||amount>9999999999||!dateValue||!Object.hasOwn(expenseCategories,category)||note.length>500)return;
  const payload={p_date:dateValue,p_category:category,p_amount:amount,p_note:note},key=JSON.stringify(payload);
  if(expenseTicket?.key!==key)expenseTicket={key,id:crypto.randomUUID()};
- expenseBusyState(true);get('expenseActionNotice').textContent='Сохраняем расход…';
+ resetProfit();expenseBusyState(true);get('expenseActionNotice').textContent='Сохраняем расход…';
  try{
   const result=await request('/rest/v1/rpc/mira_add_expense',who.access_token,{p_id:expenseTicket.id,...payload});
   if(!expenseAllowed(who))return;
   if(result!=='saved')throw Error();
   expenseTicket=null;expenseForm.reset();expenseForm.hidden=true;expensePageNo=0;
   const included=dateValue>=get('financeFrom').value&&dateValue<=get('financeTo').value;
-  await loadExpenses(who);if(expenseAllowed(who))get('expenseActionNotice').textContent=included?'Расход сохранён.':'Расход сохранён за '+localDay(dateValue)+' — вне выбранного периода.';
+  await Promise.all([loadExpenses(who),loadProfit(who)]);if(expenseAllowed(who))get('expenseActionNotice').textContent=included?'Расход сохранён.':'Расход сохранён за '+localDay(dateValue)+' — вне выбранного периода.';
  }catch{if(expenseAllowed(who))get('expenseActionNotice').textContent='Не удалось подтвердить сохранение. Повторите с теми же данными, чтобы не создать дубль.';}
- finally{if(expenseAllowed(who))expenseBusyState(false);}
+ finally{if(expenseAllowed(who)){expenseBusyState(false);if(get('profitBox').hidden)loadProfit(who);}}
 };
 async function voidExpense(who,item){
  if(!expenseAllowed(who)||expenseBusy)return;
  if(!await miraConfirm('Отменить расход '+finMoney(item.amount)+'? Он останется в истории, но не будет учитываться в итогах.','Отменить расход'))return;
  if(!expenseAllowed(who)||expenseBusy)return;
- expenseBusyState(true);get('expenseActionNotice').textContent='Отменяем расход…';
+ resetProfit();expenseBusyState(true);get('expenseActionNotice').textContent='Отменяем расход…';
  try{
   const result=await request('/rest/v1/rpc/mira_void_expense',who.access_token,{p_id:item.id});
   if(!expenseAllowed(who))return;
   if(result!=='voided')throw Error();
-  await loadExpenses(who);if(expenseAllowed(who))get('expenseActionNotice').textContent='Расход отменён.';
+  await Promise.all([loadExpenses(who),loadProfit(who)]);if(expenseAllowed(who))get('expenseActionNotice').textContent='Расход отменён.';
  }catch{if(expenseAllowed(who))get('expenseActionNotice').textContent='Не удалось подтвердить отмену. Обновите отчёт.';}
- finally{if(expenseAllowed(who))expenseBusyState(false);}
+ finally{if(expenseAllowed(who)){expenseBusyState(false);if(get('profitBox').hidden)loadProfit(who);}}
 }
 
 const commissionPanel=get('commissionPanel'),commissionRows=get('commissionRateRows');
