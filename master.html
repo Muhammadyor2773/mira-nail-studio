@@ -337,6 +337,31 @@ details[open]>summary::after{transform:rotate(180deg)}
 #expensePanel #expensePager button{font-size:13px;padding:8px 12px}
 #expensePanel #expensePager span,#expensePanel #expenseNotice,#expensePanel #expenseActionNotice{font-size:13px;color:#785966;overflow-wrap:anywhere}
 @media(max-width:360px){#expensePanel .expenseInputs{grid-template-columns:1fr}}
+/* Individual master commission */
+#commissionPanel{padding-top:16px;margin-top:16px;border-top:1px solid #e9dce1}
+#commissionPanel h2{font-size:17px;margin:0 0 10px}
+#commissionPanel .commissionCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#commissionPanel .commissionCard{min-width:0;display:flex;flex-direction:column;gap:5px;background:#f5e9ee;border-radius:16px;padding:13px;overflow-wrap:anywhere}
+#commissionPanel .commissionCard small{color:#765060;font-size:12px}
+#commissionPanel .commissionCard strong{font-size:clamp(21px,5vw,28px);color:#713449;line-height:1.2;font-variant-numeric:tabular-nums}
+#commissionPanel #commissionAdminTotal{grid-column:1/-1}
+#commissionPanel .commissionHelp,#commissionPanel #commissionNotice,#commissionPanel #commissionRateNotice{font-size:13px;color:#785966;margin:8px 0;overflow-wrap:anywhere}
+#commissionPanel #commissionByMaster{margin:12px 0 16px}
+#commissionPanel .commissionRow{padding:10px 0;border-bottom:1px solid #f0e4e9}
+#commissionPanel .commissionRowTop{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+#commissionPanel .commissionRowTop strong{color:#713449;overflow-wrap:anywhere}
+#commissionPanel .commissionRow small{display:block;color:#7c6070;font-size:12px;margin:4px 0}
+#commissionPanel #commissionConfig{border:1px solid #ebdce2;background:#fffbfc;padding:12px;border-radius:17px;margin:12px 0}
+#commissionPanel #commissionConfig h3{font-size:15px;margin:0}
+#commissionPanel .commissionRateRow{margin:0;padding:12px 0;border:0;border-bottom:1px solid #eadce2;border-radius:0;box-shadow:none;background:transparent}
+#commissionPanel .commissionRateRow:last-child{border-bottom:0;padding-bottom:0}
+#commissionPanel .commissionRateRow label{font-size:14px;font-weight:600;margin:0;overflow-wrap:anywhere}
+#commissionPanel .commissionRateControls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin-top:5px}
+#commissionPanel .commissionRateInput{position:relative;min-width:0}
+#commissionPanel .commissionRateInput input{padding:9px 25px 9px 11px;margin:0;width:100%;font-size:16px}
+#commissionPanel .commissionRateInput span{position:absolute;right:10px;top:10px;font-size:13px;color:#865e70;pointer-events:none}
+#commissionPanel .commissionRateControls button{padding:10px 12px;font-size:13px;min-height:44px;border-radius:12px}
+#commissionPanel .commissionRateRow .rateCurrent{display:block;color:#805f6b;font-size:12px;margin:3px 0}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -400,6 +425,24 @@ details[open]>summary::after{transform:rotate(180deg)}
 <p class="finHelp" id="financeMissing"></p>
 <div id="financeMasters" hidden><h2>По мастерам</h2><div id="financeList"></div></div>
 </div>
+<section id="commissionPanel" hidden aria-label="Начисления мастеров">
+<h2 id="commissionTitle">Начисления мастеров</h2>
+<p id="commissionNotice" role="status"></p>
+<div id="commissionResults" hidden>
+<div class="commissionCards">
+<div class="commissionCard" id="commissionMyRate" hidden><small>Мой процент сейчас</small><strong id="commissionPercent">—</strong></div>
+<div class="commissionCard" id="commissionTotalCard"><small id="commissionEarnedLabel">Начислено за период</small><strong id="commissionEarned">—</strong></div>
+</div>
+<p class="commissionHelp" id="commissionMissing"></p>
+<div id="commissionByMaster" hidden></div>
+</div>
+<div id="commissionConfig" hidden>
+<h3>Проценты мастеров</h3>
+<p class="commissionHelp">Введите процент от оплаты для каждого мастера. Новый процент действует только на визиты, завершённые после сохранения.</p>
+<p id="commissionRateNotice" role="status"></p>
+<div id="commissionRateRows"></div>
+</div>
+</section>
 <section id="expensePanel" hidden aria-label="Расходы студии">
 <div class="expenseTitle"><h2>Расходы студии</h2><button type="button" id="addExpense">+ Добавить расход</button></div>
 <form id="expenseForm" hidden autocomplete="off">
@@ -2040,7 +2083,7 @@ const financePanel=get('financePanel'),financeButtons=[...financePanel.querySele
 let financeEpoch=0;
 const finMoney=value=>BigInt(value).toLocaleString('ru-RU')+' сум';
 function clearFinance(){
- financeEpoch++;financePanel.open=false;financePanel.hidden=true;clearExpenses();
+ financeEpoch++;financePanel.open=false;financePanel.hidden=true;clearExpenses();clearCommission();
  get('financeResults').hidden=true;get('financeNotice').textContent='';get('financeList').replaceChildren();
  get('financeTotal').textContent=get('financeCount').textContent=get('financeAverage').textContent='—';
  get('financeMissing').textContent='';get('financeMasters').hidden=true;get('financeScope').textContent='';
@@ -2086,8 +2129,9 @@ async function loadFinance(who){
  const epoch=++financeEpoch,from=get('financeFrom').value,to=get('financeTo').value;
  get('financeResults').hidden=true;get('financeNotice').textContent='Загружаем отчёт…';get('financeReload').disabled=true;
  const valid=from&&to&&from<=to&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000<=365;
- if(!valid){get('financeNotice').textContent='Выберите корректный период (не более 366 дней).';get('financeReload').disabled=false;get('expensePanel').hidden=true;expenseEpoch++;return;}
- if(who.role==='admin')loadExpenses(who,from,to);else get('expensePanel').hidden=true;
+ if(!valid){get('financeNotice').textContent='Выберите корректный период (не более 366 дней).';get('financeReload').disabled=false;get('expensePanel').hidden=true;expenseEpoch++;get('commissionPanel').hidden=true;commissionEpoch++;commissionRateEpoch++;return;}
+ loadCommission(who,from,to);
+ if(who.role==='admin'){loadExpenses(who,from,to);loadCommissionRates(who);}else{get('expensePanel').hidden=true;get('commissionConfig').hidden=true;}
  try{
   const result=await request('/rest/v1/rpc/mira_finance_report',who.access_token,{v_from:from,v_to:to});
   if(session!==who||epoch!==financeEpoch||!financePanel.open)return;
@@ -2096,7 +2140,7 @@ async function loadFinance(who){
   if(session===who&&epoch===financeEpoch)get('financeNotice').textContent='Не удалось загрузить отчёт. Нажмите «Обновить отчёт».';
  }finally{if(epoch===financeEpoch)get('financeReload').disabled=false;}
 }
-financePanel.ontoggle=()=>{if(financePanel.open&&session)loadFinance(session);else{financeEpoch++;expenseEpoch++;get('financeReload').disabled=false;}};
+financePanel.ontoggle=()=>{if(financePanel.open&&session)loadFinance(session);else{financeEpoch++;expenseEpoch++;commissionEpoch++;commissionRateEpoch++;get('financeReload').disabled=false;}};
 get('financeReload').onclick=()=>loadFinance(session);
 
 const expensePanel=get('expensePanel'),expenseForm=get('expenseForm'),expenseList=get('expenseList');
@@ -2180,6 +2224,99 @@ async function voidExpense(who,item){
   await loadExpenses(who);if(expenseAllowed(who))get('expenseActionNotice').textContent='Расход отменён.';
  }catch{if(expenseAllowed(who))get('expenseActionNotice').textContent='Не удалось подтвердить отмену. Обновите отчёт.';}
  finally{if(expenseAllowed(who))expenseBusyState(false);}
+}
+
+const commissionPanel=get('commissionPanel'),commissionRows=get('commissionRateRows');
+let commissionEpoch=0,commissionRateEpoch=0,commissionRateBusy=false,commissionRateData=[];
+const commissionDrafts=new Map();
+const percentText=value=>value==null?'Не назначен':Number(value).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
+function clearCommission(){
+ commissionEpoch++;commissionRateEpoch++;commissionRateBusy=false;commissionRateData=[];commissionDrafts.clear();
+ commissionPanel.hidden=true;get('commissionResults').hidden=true;get('commissionConfig').hidden=true;get('commissionByMaster').hidden=true;
+ commissionRows.inert=false;commissionRows.replaceChildren();get('commissionByMaster').replaceChildren();get('commissionNotice').textContent=get('commissionRateNotice').textContent='';
+ get('commissionPercent').textContent=get('commissionEarned').textContent='—';get('commissionMissing').textContent='';
+}
+function commissionAllowed(who){return !!who&&who===session&&who.role==='admin';}
+function drawCommission(data,who){
+ const admin=who.role==='admin';
+ get('commissionTitle').textContent=admin?'Начисления мастеров':'Мои начисления';
+ get('commissionEarnedLabel').textContent=admin?'Всего начислено мастерам':'Начислено мне за период';
+ get('commissionMyRate').hidden=admin;
+ get('commissionTotalCard').style.gridColumn=admin?'1/-1':'auto';
+ get('commissionPercent').textContent=percentText(data.current_percent);
+ const unknown=Number(data.completed)-Number(data.calculated);
+ get('commissionEarned').textContent=data.completed>0&&data.calculated===0?'Не рассчитано':finMoney(data.earned);
+ get('commissionMissing').textContent=unknown?'Не рассчитано '+unknown+' из '+data.completed+' визитов: без зафиксированного процента — '+data.without_rate+', без суммы оплаты — '+data.without_amount+'. Старые визиты не пересчитываются.':'Сумма начислена по зафиксированным ставкам завершённых визитов. Это начисление, а не отметка о выплате.';
+ const list=get('commissionByMaster');list.replaceChildren();list.hidden=!admin||!data.by_master.length;
+ if(admin)for(const r of data.by_master){
+  const row=miraNode(list,'div','','commissionRow'),head=miraNode(row,'div','','commissionRowTop');
+  miraNode(head,'b',r.name);miraNode(head,'strong',r.completed>0&&r.calculated===0?'Не рассчитано':finMoney(r.earned));
+  miraNode(row,'small','Рассчитано '+r.calculated+' из '+r.completed+' визитов');
+ }
+ get('commissionResults').hidden=false;get('commissionNotice').textContent=data.completed?'':'За этот период выполненных визитов нет.';
+}
+async function loadCommission(who,from=get('financeFrom').value,to=get('financeTo').value){
+ if(!who||who!==session||!financePanel.open||financePanel.hidden)return;
+ const valid=from&&to&&from<=to&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000<=365;
+ if(!valid)return;
+ const epoch=++commissionEpoch;commissionPanel.hidden=false;get('commissionResults').hidden=true;get('commissionNotice').textContent='Загружаем начисления…';
+ get('commissionConfig').hidden=who.role!=='admin';
+ try{
+  const data=await request('/rest/v1/rpc/mira_commission_report',who.access_token,{v_from:from,v_to:to});
+  if(who!==session||epoch!==commissionEpoch||!financePanel.open)return;
+  drawCommission(data,who);
+ }catch{if(who===session&&epoch===commissionEpoch)get('commissionNotice').textContent='Не удалось загрузить начисления. Обновите отчёт.';}
+}
+function rateDraftValue(input){
+ const v=Number(input.value);
+ return input.value.trim()!==''&&input.validity.valid&&Number.isFinite(v)&&v>=0&&v<=100&&Math.abs(v*100-Math.round(v*100))<1e-7?v:null;
+}
+function drawCommissionRates(who){
+ if(!commissionAllowed(who))return;
+ commissionRows.replaceChildren();
+ if(!commissionRateData.length){miraNode(commissionRows,'p','Пока нет активных мастеров.','commissionHelp');return;}
+ for(const r of commissionRateData){
+  const form=miraNode(commissionRows,'form','','commissionRateRow');
+  const name=miraNode(form,'label',r.name);name.htmlFor='masterRate-'+r.master_id;
+  miraNode(form,'small','Сейчас: '+percentText(r.percent),'rateCurrent');
+  const controls=miraNode(form,'div','','commissionRateControls'),wrap=miraNode(controls,'div','','commissionRateInput');
+  const input=miraNode(wrap,'input');input.type='number';input.id=name.htmlFor;input.min=0;input.max=100;input.step='0.01';input.required=true;input.inputMode='decimal';input.placeholder='Например, 40';
+  input.value=commissionDrafts.get(r.master_id)??(r.percent==null?'':String(r.percent));
+  miraNode(wrap,'span','%');const save=miraNode(controls,'button','Сохранить');save.type='submit';
+  const sync=()=>{
+   const val=rateDraftValue(input),same=(r.percent==null?input.value==='':val===Number(r.percent));
+   if(same)commissionDrafts.delete(r.master_id);else commissionDrafts.set(r.master_id,input.value);
+   save.disabled=commissionRateBusy||val===null||same;
+  };
+  input.oninput=sync;sync();
+  form.onsubmit=async e=>{
+   e.preventDefault();const value=rateDraftValue(input);
+   if(value===null||commissionRateBusy||!commissionAllowed(who)||save.disabled)return;
+   if(!await miraConfirm('Назначить '+percentText(value)+' мастеру «'+r.name+'»? Ставка изменится только для следующих завершённых визитов.','Сохранить процент'))return;
+   if(!commissionAllowed(who)||commissionRateBusy)return;
+   commissionRateBusy=true;commissionRows.inert=true;get('commissionRateNotice').textContent='Сохраняем процент…';
+   try{
+    const result=await request('/rest/v1/rpc/mira_set_master_rate',who.access_token,{p_master:r.master_id,p_percent:value,p_expected:r.rate_id});
+    if(!commissionAllowed(who))return;
+    if(result==='saved'){
+     commissionDrafts.delete(r.master_id);get('commissionRateNotice').textContent='Процент сохранён.';
+     await loadCommissionRates(who,true);await loadCommission(who);
+    }else if(result==='changed'||result==='inactive'){
+     commissionDrafts.delete(r.master_id);await loadCommissionRates(who,true);get('commissionRateNotice').textContent='Данные изменились. Проверьте текущую ставку и повторите.';
+    }else get('commissionRateNotice').textContent='Проверьте процент: от 0 до 100, не более двух знаков после запятой.';
+   }catch{if(commissionAllowed(who))get('commissionRateNotice').textContent='Не удалось подтвердить сохранение. Повторите попытку.';}
+   finally{if(commissionAllowed(who)){commissionRateBusy=false;commissionRows.inert=false;drawCommissionRates(who);}}
+  };
+ }
+}
+async function loadCommissionRates(who,force=false){
+ if(!commissionAllowed(who)||!financePanel.open||!force&&(commissionRateBusy||commissionDrafts.size))return;
+ const epoch=++commissionRateEpoch;
+ try{
+  const rows=await request('/rest/v1/rpc/mira_master_rate_list',who.access_token,{});
+  if(!commissionAllowed(who)||epoch!==commissionRateEpoch||!financePanel.open||!force&&(commissionRateBusy||commissionDrafts.size))return;
+  commissionRateData=rows;get('commissionConfig').hidden=false;drawCommissionRates(who);
+ }catch{if(commissionAllowed(who)&&epoch===commissionRateEpoch){get('commissionRateNotice').textContent='Не удалось загрузить список мастеров. Обновите отчёт.';}}
 }
 
 if(!inviteToken)resume();
