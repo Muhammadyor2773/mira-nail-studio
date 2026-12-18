@@ -465,6 +465,31 @@ select:not([hidden]){font:inherit;max-width:100%;border:1px solid var(--mira-lin
 #mySettings small,#ownLogin,#ownResult{font:14px/1.45 system-ui;overflow-wrap:anywhere;color:var(--mira-muted,#705060)}
 #ownResult:empty{display:none}
 #profilePopup{max-height:76dvh;overflow:auto}
+
+#stockPanel{border:1px solid var(--line);overflow-wrap:anywhere}
+#stockPanel summary{font-weight:600;color:var(--berry)}
+#stockPanel small,#stStatus{font:13px/1.45 system-ui;color:var(--mira-muted,#735363)}
+#stockPanel .stBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+#stockPanel .stBar>*{margin:0;flex:1 1 100px;min-width:0}
+#stockPanel button{font:600 14px system-ui;margin:0;padding:10px 12px;min-height:44px;background:var(--petal);color:var(--berry)}
+#stockPanel #stAdd,#stockPanel #stSubmit{background:var(--berry);color:white}
+#stockPanel #stFilter{flex-basis:148px}
+#stockPanel .stGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#stockPanel .stWide{grid-column:1/-1}
+#stockPanel #stForm{padding:12px;box-shadow:none;background:var(--mira-background,#fffbfc);border:1px solid var(--line)}
+#stockPanel h3{font:normal 22px Georgia;color:var(--berry);margin:0 0 12px}
+#stockPanel label{margin:0;display:block;font:500 13px system-ui;min-width:0}
+#stockPanel select,#stockPanel input{display:block;width:100%;min-width:0;border-radius:12px;background:var(--mira-surface,#fff);color:var(--mira-ink,#33242a);border:1px solid var(--line);padding:10px 7px;font:16px system-ui;min-height:44px;margin-top:5px}
+#stockPanel .stCheck{display:flex;gap:9px;align-items:center;cursor:pointer}
+#stockPanel #stBill{flex:0 0 20px;min-height:20px;height:20px;margin:0;accent-color:var(--berry)}
+#stRows>div{padding:14px 0;border-top:1px solid var(--line)}
+#stRows small,#stRows strong{display:block;margin:4px 0}
+#stRows b{font-size:15px;color:var(--berry)}
+#stRows .stLow{padding:6px 10px;border-radius:10px;color:var(--berry);background:var(--petal);font-weight:650}
+#stStatus:empty,#stBadge:empty{display:none}
+#stockPanel [hidden]{display:none!important}
+#stockPanel :disabled{opacity:.6}
+#stockPanel :focus-visible{outline:2px solid var(--berry);outline-offset:1px}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><div id="guestActions"><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></div>
@@ -576,6 +601,29 @@ select:not([hidden]){font:inherit;max-width:100%;border:1px solid var(--mira-lin
 <div id="expensePager" hidden><button type="button" id="expensePrev">Назад</button><span id="expensePage"></span><button type="button" id="expenseNext">Далее</button></div>
 </section>
 </div>
+</details>
+<details id="stockPanel" hidden>
+<summary>Склад <small id="stBadge"></small></summary>
+<div class="stBar"><button type="button" id="stAdd">+ Добавить</button><button type="button" id="stReload">Обновить</button></div>
+<form id="stForm" hidden>
+<h3 id="stHead"></h3>
+<div class="stGrid">
+<label>Категория<select id="stKind"><option value="equipment">Инструменты</option><option value="materials">Материалы</option></select></label>
+<label>Единица<select id="stUnit"><option>шт</option><option>пара</option><option>набор</option><option>уп</option><option>мл</option><option>г</option><option>л</option><option>кг</option></select></label>
+<label class="stWide">Название<input id="stName" required maxlength="90" placeholder="Например, кусачки"></label>
+<label>Количество<input id="stQty" required type="number" min="0" max="999999999" value="1" inputmode="decimal"></label>
+<label>Мин. остаток<input id="stMin" required type="number" min="0" max="999999999" value="0" inputmode="decimal"></label>
+<label class="stWide">Цена за единицу, сум<input id="stPrice" required type="number" inputmode="numeric" min="0" max="9999999999" value="0"></label>
+<label class="stWide">Комментарий<input id="stNote" maxlength="200" placeholder="Необязательно"></label>
+<label class="stWide stCheck"><input type="checkbox" id="stBill">Новая покупка · учесть в расходах</label>
+<small class="stWide" id="stHint"></small></div>
+<div class="stBar"><button type="submit" id="stSubmit">Сохранить</button><button type="button" id="stCancel">Отмена</button></div>
+</form>
+<div class="stBar"><select id="stFilter" aria-label="Показать на складе"><option value="all">Все позиции</option><option value="equipment">Инструменты</option><option value="materials">Материалы</option><option value="low">Заканчивается</option><option value="archive">Удалённые</option><option value="history">История</option></select>
+<input id="stFind" type="search" aria-label="Поиск по складу" placeholder="Поиск"></div>
+<p role="status" id="stStatus"></p>
+<div id="stRows"></div>
+<div class="stBar" id="stPages" hidden><button type="button" id="stBack">Назад</button><button type="button" id="stNext">Далее</button></div>
 </details>
 <details id="payPanel" hidden>
 <summary id="payTitle">Выплаты мастерам</summary>
@@ -851,7 +899,7 @@ async function request(path,token,body){
     return response.status===204 ? null : response.json();
 }
 function signOut(message){
-    resetPay();clearRates();clearFinance();clearPreferences();resetBook();get('showClients').hidden=true;
+    stClear();resetPay();clearRates();clearFinance();clearPreferences();resetBook();get('showClients').hidden=true;
     if(miraBox.open)miraBox.close("no");
     get('retryLogin').hidden=true;
     clearTeam();
@@ -1283,6 +1331,7 @@ async function openAccount(data,person){
         data.role=person.role;
         loadPreferences(data);
         panel.hidden=data.role!=='admin';
+        stock.hidden=data.role!=='admin';if(!stock.hidden)stLoad();
         payPanel.hidden=false;get('payTitle').textContent=data.role==='admin'?'Выплаты мастерам':'Мои выплаты';ratePanel.hidden=false;get('financePanel').hidden=false;setFinancePeriod('day',false);get('financeScope').textContent=data.role==='admin'?'Вся студия · по дате выполненных визитов':'Только мои визиты · по дате записи';get('visitNav').hidden=data.role!=='admin';setPending(false);
         data.slug=person.artist_slug;
         data.artist=data.role==='master'?data.slug:null;
@@ -2748,6 +2797,134 @@ async function loadPay(message=''){
 }
 payPanel.ontoggle=()=>{if(payPanel.open)loadPay();};
 get('payRefresh').onclick=()=>loadPay();
+
+const stock=get('stockPanel'),st=k=>get('st'+k),stOps={add:'Добавление',in:'Приход',out:'Списание',archive:'Удаление',restore:'Восстановление',edit:'Изменение'};
+let stList=[],stPage=0,stDraft=null,stEpoch=0,stBusy=false,stAttempt=null;
+const stNum=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:3});
+const stAllowed=()=>session?.role==='admin'&&!stock.hidden;
+const stCall=(who,p)=>request('/rest/v1/rpc/mira_stock',who.access_token,{p});
+function stClose(){
+ stDraft=null;st('Form').hidden=true;st('Form').reset();st('Head').textContent='';st('Hint').textContent='';
+}
+function stClear(){
+ stEpoch++;stock.open=false;stock.hidden=true;stBusy=false;stList=[];stPage=0;stAttempt=null;
+ stClose();st('Rows').replaceChildren();st('Find').value='';st('Filter').value='all';st('Find').hidden=false;
+ st('Pages').hidden=true;st('Badge').textContent=st('Status').textContent='';stLock(false);
+}
+function stLock(b){
+ stBusy=b;
+ for(const k of ['Form','Rows','Pages','Filter','Find','Reload','Add'])st(k).inert=b;
+ st('Submit').disabled=b;
+}
+function stDraw(){
+ const box=st('Rows'),mode=st('Filter').value,term=st('Find').value.trim().toLocaleLowerCase('ru');
+ box.replaceChildren();st('Pages').hidden=true;st('Find').hidden=false;
+ const low=stList.filter(i=>!i.archived&&i.qty<=i.minimum).length;
+ st('Badge').textContent=low?'Пополнить · '+low:'';
+ const list=stList.filter(i=>i.archived===(mode==='archive')&&i.title.toLocaleLowerCase('ru').includes(term)&&(mode==='all'||mode==='archive'||mode===i.kind||mode==='low'&&i.qty<=i.minimum));
+ if(!list.length)miraNode(box,'small',term?'Ничего не найдено.':mode==='archive'?'Нет удалённых позиций.':mode==='low'?'Запасов достаточно.':mode==='all'?'Добавьте первый инструмент или материал.':'В этой категории пока пусто.');
+ for(const i of list){
+  const row=miraNode(box,'div');
+  miraNode(row,'small',i.kind==='equipment'?'Инструменты':'Материалы');
+  miraNode(row,'strong',i.title);
+  miraNode(row,'b',stNum(i.qty)+' '+i.unit+' · '+finMoney(i.price)+' / '+i.unit);
+  const low=!i.archived&&i.qty<=i.minimum;
+  miraNode(row,'small',(low?'Пора пополнить · ':'')+'Мин. остаток '+stNum(i.minimum)+' '+i.unit,low?'stLow':'');
+  const bar=miraNode(row,'div','','stBar');
+  if(i.archived)miraBtn(bar,'Восстановить',()=>stCommit({op:'restore',id:i.id,rev:i.rev}));
+  else{
+   miraBtn(bar,'Приход',()=>stOpen('in',i));
+   miraBtn(bar,'Списать',()=>stOpen('out',i)).disabled=!i.qty;
+   miraBtn(bar,'Изменить',()=>stOpen('edit',i));
+   miraBtn(bar,'Удалить',async()=>{
+    const who=session;
+    if(await miraConfirm('Убрать «'+i.title+'» со склада? Остаток и расходы сохранятся. Восстановить можно в разделе «Удалённые».','Удалить')&&who===session)stCommit({op:'archive',id:i.id,rev:i.rev});
+   });
+  }
+ }
+}
+function stHistory(rows){
+ const box=st('Rows');box.replaceChildren();st('Find').hidden=true;
+ if(!rows.length)miraNode(box,'small','Операций пока нет.');
+ for(const i of rows.slice(0,20)){
+  const row=miraNode(box,'div');
+  miraNode(row,'small',new Date(i.stamp).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent',dateStyle:'short',timeStyle:'short'})+' · '+stOps[i.op]);
+  miraNode(row,'strong',i.title+(i.delta?' · '+(i.delta>0?'+':'')+stNum(i.delta)+' '+i.unit:''));
+  miraNode(row,'small','Остаток '+stNum(i.balance)+' '+i.unit+' · '+finMoney(i.price)+' / '+i.unit);
+  if(i.amount)miraNode(row,'b',(i.voided_at?'Расход отменён · ':'В расходах · ')+finMoney(i.amount));
+  if(i.note)miraNode(row,'small',i.note);
+ }
+ st('Pages').hidden=!stPage&&rows.length<=20;st('Next').disabled=rows.length<=20;st('Back').disabled=!stPage;
+}
+async function stLoad(msg=''){
+ if(!stAllowed()||stBusy)return;
+ const who=session,epoch=++stEpoch,hist=st('Filter').value==='history';
+ st('Status').textContent='Загружаем склад…';st('Rows').replaceChildren();st('Pages').hidden=true;st('Find').hidden=hist;
+ try{
+  const result=await stCall(who,hist?{op:'history',offset:stPage*20}:{op:'list'});
+  if(who!==session||epoch!==stEpoch)return;
+  if(hist)stHistory(result);else{stList=result;stDraw()}
+  st('Status').textContent=msg;
+ }catch{if(who===session&&epoch===stEpoch)st('Status').textContent=msg+' Не удалось загрузить склад. Нажмите «Обновить».'}
+}
+function stHint(){
+ if(!stDraft)return;
+ const unit=stDraft.item?.unit||st('Unit').value,whole=['шт','уп','пара','набор'].includes(unit);
+ for(const k of ['Qty','Min'])st(k).step=whole?'1':'0.001';
+ st('Qty').min=stDraft.op==='add'?0:whole?1:0.001;
+ const q=Number(st('Qty').value),sum=Math.round(q*Number(st('Price').value));
+ st('Hint').textContent=stDraft.op==='out'?'В наличии '+stNum(stDraft.item.qty)+' '+unit+'. Списание не создаёт повторный расход.':stDraft.op==='edit'?'Изменения не затронут прежние расходы.':st('Bill').checked?'В расходы за сегодня · '+finMoney(sum):'Для имеющихся запасов или уже учтённых покупок оставьте поле без отметки.';
+}
+function stOpen(op,item=null){
+ if(!stAllowed()||stBusy)return;
+ stClose();stDraft={op,item};st('Status').textContent='';
+ st('Head').textContent=item?stOps[op]+' · '+item.title:'Новая позиция';
+ const show=(k,on)=>{st(k).disabled=!on;st(k).closest('label').hidden=!on};
+ for(const k of ['Kind','Unit'])show(k,op==='add');
+ for(const k of ['Name','Min'])show(k,op==='add'||op==='edit');
+ show('Qty',op!=='edit');show('Price',op!=='out');show('Bill',op==='in'||op==='add');
+ st('Qty').min=op==='add'?0:0.001;st('Qty').max=op==='out'?item.qty:999999999;
+ st('Qty').value=op==='out'?Math.min(item.qty,1):1;
+ st('Bill').checked=op==='in';st('Name').value=item?.title||'';st('Min').value=item?.minimum||0;st('Price').value=item?.price||0;
+ st('Form').hidden=false;stHint();st('Form').scrollIntoView({block:'nearest'});
+}
+
+async function stCommit(data){
+ if(!stAllowed()||stBusy)return;
+ const who=session,key=JSON.stringify(data);stEpoch++;stLock(true);
+ if(stAttempt?.key!==key)stAttempt={key,p:{...data,id:data.id||crypto.randomUUID(),ticket:crypto.randomUUID()}};
+ st('Status').textContent='Сохраняем…';
+ try{
+  const result=await stCall(who,stAttempt.p);
+  if(session!==who)return;
+  stLock(false);stAttempt=null;
+  if(result!=='saved'){
+   const msg=({duplicate:'Такая позиция уже есть. Используйте «Приход».',short:'Недостаточно остатка.',stale:'Остаток изменился. Проверьте данные и повторите.'})[result]||'Проверьте название, количество и цену.';
+   if(result==='stale'){stClose();await stLoad(msg)}else st('Status').textContent=msg;
+   return;
+  }
+  stClose();st('Filter').value='all';st('Find').value='';stPage=0;
+  if(data.bill&&financePanel.open)loadFinance(who);
+  await stLoad(data.op==='archive'?'Позиция перемещена в «Удалённые».':data.op==='restore'?'Позиция восстановлена.':data.bill?'Сохранено. Покупка учтена в расходах.':'Сохранено.');
+ }catch{if(who===session){stLock(false);st('Status').textContent='Сервер не подтвердил операцию. Проверьте историю или повторите без изменений.'}}
+}
+st('Form').onsubmit=e=>{
+ e.preventDefault();if(!stDraft)return;
+ const {op,item}=stDraft,p={op,note:st('Note').value.trim()};
+ if(item){p.id=item.id;p.rev=item.rev}
+ if(op==='add'){p.kind=st('Kind').value;p.unit=st('Unit').value}
+ if(op==='add'||op==='edit'){p.title=st('Name').value.trim();p.minimum=Number(st('Min').value)}
+ if(op!=='edit')p.qty=Number(st('Qty').value);
+ if(op!=='out')p.price=Number(st('Price').value);
+ p.bill=!st('Bill').disabled&&st('Bill').checked;
+ if(p.bill&&(Math.round(p.price*p.qty)<1||Math.round(p.price*p.qty)>9999999999)){st('Status').textContent='Введите сумму покупки от 1 до 9 999 999 999 сум или снимите отметку о покупке.';return}
+ stCommit(p);
+};
+st('Form').oninput=stHint;st('Add').onclick=()=>stOpen('add');st('Cancel').onclick=()=>{stClose();st('Status').textContent=''};
+st('Reload').onclick=()=>stLoad();st('Filter').onchange=()=>{stPage=0;st('Find').value='';stClose();stLoad()};
+st('Find').oninput=()=>{if(st('Filter').value!=='history')stDraw()};
+st('Next').onclick=()=>{stPage++;stLoad()};st('Back').onclick=()=>{stPage=Math.max(0,stPage-1);stLoad()};
+stock.ontoggle=()=>{if(stock.open)stLoad()};
 
 if(!inviteToken&&!separateLogin)resume();
 </script>
