@@ -279,6 +279,34 @@ details[open]>summary::after{transform:rotate(180deg)}
 #portfolio #notice,#portfolio #portfolioEmpty{font-size:13px;color:#725864;overflow-wrap:anywhere}
 @media(min-width:540px){#portfolio #photos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:370px){#avatarUpload{grid-template-columns:72px minmax(0,1fr);gap:9px}#portfolio .avatarPreview{width:72px}}
+/* Finance report */
+#financePanel{border:1px solid #e8d8df;border-radius:24px;padding:15px;background:#fff;box-shadow:0 8px 30px #51263808}
+#financePanel>summary{color:#713449;font-weight:650;padding:6px;font-size:16px}
+#financePanel .finBody{margin-top:16px}
+#financePanel .finScope,#financePanel #financeNotice,#financePanel .finHelp{color:#785b67;font-size:13px;margin:8px 0;overflow-wrap:anywhere}
+#financePanel .finPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#f5e9ee;border-radius:16px}
+#financePanel .finPresets button{background:transparent;color:#713449;padding:10px 4px;font-size:13px;border-radius:12px;font-weight:600;min-width:0}
+#financePanel .finPresets button[aria-pressed=true]{background:#713449;color:white}
+#financePanel .finDates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;margin:10px 0}
+#financePanel .finDates label{margin:0;font-size:13px;color:#76545f}
+#financePanel .finDates input{padding:9px 8px;font-size:14px;min-width:0;max-width:100%;width:100%}
+#financePanel #financeReload{width:100%;background:#fbf3f6;color:#713449;border:1px solid #ead7de;padding:10px;font-size:14px;min-height:44px}
+#financePanel .finGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:15px}
+#financePanel .finCard{min-width:0;background:#faf5f7;padding:13px 10px;border-radius:17px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+#financePanel .finCard:first-child{grid-column:1/-1;padding:19px;background:linear-gradient(125deg,#713449,#9a5f74);color:white}
+#financePanel .finCard small{color:inherit;opacity:.85;font-size:12px}
+#financePanel .finValue{font-size:clamp(18px,4vw,25px);font-weight:670;line-height:1.2;font-variant-numeric:tabular-nums}
+#financePanel .finCard:first-child .finValue{font-size:clamp(24px,7vw,36px)}
+#financePanel #financeMasters{margin-top:16px}
+#financePanel .finMaster{padding:12px 0;border-top:1px solid #eadce2}
+#financePanel .finMasterTop{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+#financePanel .finMasterTop b,#financePanel .finMasterTop strong{overflow-wrap:anywhere;min-width:0}
+#financePanel .finMasterTop strong{font-size:15px;color:#713449;font-variant-numeric:tabular-nums}
+#financePanel .finMaster small{display:block;color:#80626e;font-size:12px;margin:4px 0}
+#financePanel .finMaster progress{display:block;width:100%;height:8px;border:0;border-radius:20px;accent-color:#976078;background:#f1e4e9;-webkit-appearance:none;appearance:none;overflow:hidden}
+#financePanel .finMaster progress::-webkit-progress-bar{background:#f1e4e9;border-radius:20px}
+#financePanel .finMaster progress::-webkit-progress-value{background:#976078;border-radius:20px}
+#financePanel .finMaster progress::-moz-progress-bar{background:#976078;border-radius:20px}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -325,6 +353,25 @@ details[open]>summary::after{transform:rotate(180deg)}
 </div>
 <p class="inboxHint">Заявки с сайта за все даты. В «Новых» видны все заявки без мастера, в том числе за прошлые дни.</p>
 </section>
+<details id="financePanel" hidden>
+<summary>Финансы и статистика</summary>
+<div class="finBody">
+<p id="financeScope" class="finScope"></p>
+<div class="finPresets" role="group" aria-label="Период отчёта"><button type="button" data-period="day" aria-pressed="true">Сегодня</button><button type="button" data-period="week" aria-pressed="false">Неделя</button><button type="button" data-period="month" aria-pressed="false">Месяц</button></div>
+<div class="finDates"><label>С<input type="date" id="financeFrom" aria-label="Начало периода"></label><label>По<input type="date" id="financeTo" aria-label="Конец периода"></label></div>
+<button id="financeReload" type="button">Обновить отчёт</button>
+<p id="financeNotice" role="status"></p>
+<div id="financeResults" hidden>
+<div class="finGrid">
+<div class="finCard"><small>Оплачено по визитам</small><strong class="finValue" id="financeTotal">—</strong></div>
+<div class="finCard"><small>Выполнено визитов</small><strong class="finValue" id="financeCount">—</strong></div>
+<div class="finCard"><small>Средний чек</small><strong class="finValue" id="financeAverage">—</strong></div>
+</div>
+<p class="finHelp" id="financeMissing"></p>
+<div id="financeMasters" hidden><h2>По мастерам</h2><div id="financeList"></div></div>
+</div>
+</div>
+</details>
 <details id="ratePanel" hidden>
 <summary>Услуги и цены</summary>
 <p class="help" id="rateExplain">Отметьте доступные услуги в профиле мастера. Здесь можно изменить стоимость и длительность каждой услуги.</p>
@@ -563,7 +610,7 @@ async function request(path,token,body){
     return response.status===204 ? null : response.json();
 }
 function signOut(message){
-    clearRates();resetBook();get('showClients').hidden=true;
+    clearRates();clearFinance();resetBook();get('showClients').hidden=true;
     if(miraBox.open)miraBox.close("no");
     get('retryLogin').hidden=true;
     clearTeam();
@@ -796,6 +843,7 @@ async function refresh(){
         if(!staff || staff.role!==current.role || staff.artist_slug!==current.slug){
             signOut('Доступ изменился. Войдите снова.');return;
         }
+        if(get('financePanel').open)loadFinance(current);
         const admin=current.role==='admin';
         const filter=admin?'':'&data->>master_id=eq.'+encodeURIComponent(current.user.id);
         const queue=admin && pending;
@@ -886,7 +934,7 @@ async function openAccount(data,person){
         get('showClients').hidden=false;
         data.role=person.role;
         panel.hidden=data.role!=='admin';
-        ratePanel.hidden=false;get('visitNav').hidden=data.role!=='admin';setPending(false);
+        ratePanel.hidden=false;get('financePanel').hidden=false;setFinancePeriod('day',false);get('financeScope').textContent=data.role==='admin'?'Вся студия · по дате выполненных визитов':'Только мои визиты · по дате записи';get('visitNav').hidden=data.role!=='admin';setPending(false);
         data.slug=person.artist_slug;
         data.artist=data.role==='master'?data.slug:null;
         get('scope').textContent=(data.role==='admin'?'Все мастера и записи без назначения':'Только мои записи')+' · Время Ташкента';
@@ -1943,6 +1991,68 @@ function estimateLabel(q){
  const price=q.low==null?'Цена уточняется':q.low===q.high?sums(q.low):Number(q.low).toLocaleString('ru-RU')+'–'+sums(q.high);
  return minutes+' мин · '+price;
 }
+
+const financePanel=get('financePanel'),financeButtons=[...financePanel.querySelectorAll('[data-period]')];
+let financeEpoch=0;
+const finMoney=value=>BigInt(value).toLocaleString('ru-RU')+' сум';
+function clearFinance(){
+ financeEpoch++;financePanel.open=false;financePanel.hidden=true;
+ get('financeResults').hidden=true;get('financeNotice').textContent='';get('financeList').replaceChildren();
+ get('financeTotal').textContent=get('financeCount').textContent=get('financeAverage').textContent='—';
+ get('financeMissing').textContent='';get('financeMasters').hidden=true;get('financeScope').textContent='';
+ get('financeFrom').value=get('financeTo').value='';get('financeReload').disabled=false;
+}
+function setFinancePeriod(period,load=true){
+ const t=today(),d=new Date(t+'T00:00:00Z');let from=t,to=t;
+ if(period==='week'){d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);from=d.toISOString().slice(0,10);}
+ else if(period==='month')from=t.slice(0,7)+'-01';
+ get('financeFrom').value=from;get('financeTo').value=to;
+ for(const b of financeButtons)b.setAttribute('aria-pressed',String(b.dataset.period===period));
+ if(load&&session)loadFinance(session);
+}
+for(const b of financeButtons)b.onclick=()=>setFinancePeriod(b.dataset.period);
+for(const field of [get('financeFrom'),get('financeTo')])field.onchange=()=>{
+ for(const b of financeButtons)b.setAttribute('aria-pressed','false');
+ if(session)loadFinance(session);
+};
+function drawFinance(data,who){
+ const known=Number(data.priced),completed=Number(data.completed),missing=completed-known;
+ const total=BigInt(data.total);
+ get('financeTotal').textContent=completed&&!known?'Не указано':finMoney(data.total);
+ get('financeCount').textContent=completed.toLocaleString('ru-RU');
+ get('financeAverage').textContent=data.average==null?'—':finMoney(data.average);
+ get('financeMissing').textContent=missing?'Без суммы: '+missing+' из '+completed+'. Выручка и средний чек рассчитаны только по визитам с указанной оплатой.':'Учитываются только завершённые клиентские визиты. Средний чек — по указанной оплате.';
+ const list=get('financeList');list.replaceChildren();
+ get('financeMasters').hidden=who.role!=='admin'||!data.by_master.length;
+ if(who.role==='admin'){
+  for(const r of data.by_master){
+   const row=miraNode(list,'div','','finMaster'),top=miraNode(row,'div','','finMasterTop');
+   miraNode(top,'b',r.name);miraNode(top,'strong',r.completed&&!r.priced?'Не указано':finMoney(r.total));
+   miraNode(row,'small',r.completed+' виз. · с оплатой: '+r.priced+(r.completed>r.priced?' · без суммы: '+(r.completed-r.priced):''));
+   if(total>0n&&r.priced>0){
+    const bar=miraNode(row,'progress');bar.max=100;bar.value=Number(BigInt(r.total)*10000n/total)/100;bar.setAttribute('aria-label','Доля выручки: '+Math.round(bar.value)+'%');
+   }
+  }
+ }
+ get('financeResults').hidden=false;
+ get('financeNotice').textContent=completed?'':'За этот период выполненных визитов нет.';
+}
+async function loadFinance(who){
+ if(!who||session!==who||!financePanel.open||financePanel.hidden)return;
+ const epoch=++financeEpoch,from=get('financeFrom').value,to=get('financeTo').value;
+ get('financeResults').hidden=true;get('financeNotice').textContent='Загружаем отчёт…';get('financeReload').disabled=true;
+ const valid=from&&to&&from<=to&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000<=365;
+ if(!valid){get('financeNotice').textContent='Выберите корректный период (не более 366 дней).';get('financeReload').disabled=false;return;}
+ try{
+  const result=await request('/rest/v1/rpc/mira_finance_report',who.access_token,{v_from:from,v_to:to});
+  if(session!==who||epoch!==financeEpoch||!financePanel.open)return;
+  drawFinance(result,who);
+ }catch{
+  if(session===who&&epoch===financeEpoch)get('financeNotice').textContent='Не удалось загрузить отчёт. Нажмите «Обновить отчёт».';
+ }finally{if(epoch===financeEpoch)get('financeReload').disabled=false;}
+}
+financePanel.ontoggle=()=>{if(financePanel.open&&session)loadFinance(session);else{financeEpoch++;get('financeReload').disabled=false;}};
+get('financeReload').onclick=()=>loadFinance(session);
 
 if(!inviteToken)resume();
 </script>
