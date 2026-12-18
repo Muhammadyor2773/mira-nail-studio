@@ -307,6 +307,36 @@ details[open]>summary::after{transform:rotate(180deg)}
 #financePanel .finMaster progress::-webkit-progress-bar{background:#f1e4e9;border-radius:20px}
 #financePanel .finMaster progress::-webkit-progress-value{background:#976078;border-radius:20px}
 #financePanel .finMaster progress::-moz-progress-bar{background:#976078;border-radius:20px}
+/* Admin expense ledger */
+#expensePanel{margin:18px 0 0;padding-top:15px;border-top:1px solid #e9dce1}
+#expensePanel .expenseTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#expensePanel .expenseTitle h2{font-size:17px;margin:0}
+#expensePanel #addExpense{font-size:13px;padding:9px 13px;background:#713449}
+#expensePanel .expenseTotalBox{margin:12px 0;padding:16px;background:#f7edf1;border-radius:17px;display:flex;flex-direction:column;gap:3px}
+#expensePanel .expenseTotalBox small{color:#795465}
+#expensePanel #expenseTotal{font-size:clamp(24px,6vw,32px);color:#713449;overflow-wrap:anywhere;line-height:1.2}
+#expensePanel .expenseTotalBox p{font-size:12px;color:#785966;margin:4px 0 0}
+#expensePanel #expenseForm{padding:13px;border:1px solid #eadce2;background:#fcf8f9;border-radius:17px;box-shadow:none;margin:10px 0}
+#expensePanel #expenseForm label{font-size:13px;color:#694555;font-weight:550}
+#expensePanel #expenseForm select,#expensePanel #expenseForm textarea{display:block;width:100%;padding:10px;border:1px solid #dacbd0;background:#fff;border-radius:12px;font:inherit;color:inherit;margin-top:6px}
+#expensePanel #expenseForm textarea{resize:vertical;min-height:64px}
+#expensePanel .expenseInputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#expensePanel .expenseInputs input{padding:10px 6px;font-size:14px}
+#expensePanel .expenseFormActions{display:flex;gap:7px}
+#expensePanel .expenseFormActions button{flex:1;font-size:14px;padding:11px}
+#expensePanel #expenseCancel,#expensePanel .expenseVoid,#expensePanel #expensePager button{background:#f1e6eb;color:#713449}
+#expensePanel .expenseRow{border-top:1px solid #eadce2;padding:11px 0;overflow-wrap:anywhere}
+#expensePanel .expenseRow.isVoided{opacity:.7}
+#expensePanel .expenseRow.isVoided .expenseAmount{text-decoration:line-through}
+#expensePanel .expenseRowHead{display:flex;align-items:baseline;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}
+#expensePanel .expenseRowHead strong{color:#713449;font-variant-numeric:tabular-nums}
+#expensePanel .expenseRow p{margin:5px 0;font-size:13px;color:#5f4852;white-space:pre-wrap}
+#expensePanel .expenseRow small{color:#7d6370;font-size:12px}
+#expensePanel .expenseVoid{display:inline-block;font-size:12px;padding:5px 10px;margin-top:6px}
+#expensePanel #expensePager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px}
+#expensePanel #expensePager button{font-size:13px;padding:8px 12px}
+#expensePanel #expensePager span,#expensePanel #expenseNotice,#expensePanel #expenseActionNotice{font-size:13px;color:#785966;overflow-wrap:anywhere}
+@media(max-width:360px){#expensePanel .expenseInputs{grid-template-columns:1fr}}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><button id="logout" hidden>Выйти</button></header>
@@ -370,6 +400,20 @@ details[open]>summary::after{transform:rotate(180deg)}
 <p class="finHelp" id="financeMissing"></p>
 <div id="financeMasters" hidden><h2>По мастерам</h2><div id="financeList"></div></div>
 </div>
+<section id="expensePanel" hidden aria-label="Расходы студии">
+<div class="expenseTitle"><h2>Расходы студии</h2><button type="button" id="addExpense">+ Добавить расход</button></div>
+<form id="expenseForm" hidden autocomplete="off">
+<div class="expenseInputs"><label>Дата расхода<input id="expenseDate" type="date" required></label><label>Сумма, сум<input id="expenseAmount" type="number" min="1" max="9999999999" step="1" inputmode="numeric" placeholder="150000" required></label></div>
+<label>Категория<select id="expenseCategory" required><option value="materials">Материалы</option><option value="rent">Аренда</option><option value="utilities">Коммунальные услуги</option><option value="marketing">Реклама</option><option value="equipment">Оборудование</option><option value="other">Прочее</option></select></label>
+<label>Комментарий (необязательно)<textarea id="expenseNote" maxlength="500" rows="2" placeholder="На что потратили"></textarea></label>
+<div class="expenseFormActions"><button type="submit" id="expenseSave">Сохранить</button><button type="button" id="expenseCancel">Закрыть</button></div>
+</form>
+<p id="expenseActionNotice" role="status"></p>
+<div class="expenseTotalBox"><small>Расходы за выбранный период</small><strong id="expenseTotal">—</strong><p id="expenseCount">Без зарплат мастеров.</p></div>
+<p id="expenseNotice" role="status"></p>
+<div id="expenseList"></div>
+<div id="expensePager" hidden><button type="button" id="expensePrev">Назад</button><span id="expensePage"></span><button type="button" id="expenseNext">Далее</button></div>
+</section>
 </div>
 </details>
 <details id="ratePanel" hidden>
@@ -1996,7 +2040,7 @@ const financePanel=get('financePanel'),financeButtons=[...financePanel.querySele
 let financeEpoch=0;
 const finMoney=value=>BigInt(value).toLocaleString('ru-RU')+' сум';
 function clearFinance(){
- financeEpoch++;financePanel.open=false;financePanel.hidden=true;
+ financeEpoch++;financePanel.open=false;financePanel.hidden=true;clearExpenses();
  get('financeResults').hidden=true;get('financeNotice').textContent='';get('financeList').replaceChildren();
  get('financeTotal').textContent=get('financeCount').textContent=get('financeAverage').textContent='—';
  get('financeMissing').textContent='';get('financeMasters').hidden=true;get('financeScope').textContent='';
@@ -2042,7 +2086,8 @@ async function loadFinance(who){
  const epoch=++financeEpoch,from=get('financeFrom').value,to=get('financeTo').value;
  get('financeResults').hidden=true;get('financeNotice').textContent='Загружаем отчёт…';get('financeReload').disabled=true;
  const valid=from&&to&&from<=to&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000<=365;
- if(!valid){get('financeNotice').textContent='Выберите корректный период (не более 366 дней).';get('financeReload').disabled=false;return;}
+ if(!valid){get('financeNotice').textContent='Выберите корректный период (не более 366 дней).';get('financeReload').disabled=false;get('expensePanel').hidden=true;expenseEpoch++;return;}
+ if(who.role==='admin')loadExpenses(who,from,to);else get('expensePanel').hidden=true;
  try{
   const result=await request('/rest/v1/rpc/mira_finance_report',who.access_token,{v_from:from,v_to:to});
   if(session!==who||epoch!==financeEpoch||!financePanel.open)return;
@@ -2051,8 +2096,91 @@ async function loadFinance(who){
   if(session===who&&epoch===financeEpoch)get('financeNotice').textContent='Не удалось загрузить отчёт. Нажмите «Обновить отчёт».';
  }finally{if(epoch===financeEpoch)get('financeReload').disabled=false;}
 }
-financePanel.ontoggle=()=>{if(financePanel.open&&session)loadFinance(session);else{financeEpoch++;get('financeReload').disabled=false;}};
+financePanel.ontoggle=()=>{if(financePanel.open&&session)loadFinance(session);else{financeEpoch++;expenseEpoch++;get('financeReload').disabled=false;}};
 get('financeReload').onclick=()=>loadFinance(session);
+
+const expensePanel=get('expensePanel'),expenseForm=get('expenseForm'),expenseList=get('expenseList');
+const expenseCategories={materials:'Материалы',rent:'Аренда',utilities:'Коммунальные услуги',marketing:'Реклама',equipment:'Оборудование',other:'Прочее'};
+let expenseEpoch=0,expensePageNo=0,expenseRange='',expenseBusy=false,expenseTicket=null;
+function clearExpenses(){
+ expenseEpoch++;expensePageNo=0;expenseRange='';expenseTicket=null;expenseBusy=false;
+ expensePanel.hidden=true;expenseForm.reset();expenseForm.hidden=true;expenseForm.inert=false;expenseList.replaceChildren();
+ get('expenseTotal').textContent='—';get('expenseCount').textContent='Без зарплат мастеров.';get('expensePager').hidden=true;
+ get('expenseNotice').textContent=get('expenseActionNotice').textContent='';get('addExpense').disabled=false;
+}
+function expenseAllowed(who){return !!who&&session===who&&who.role==='admin';}
+function expenseBusyState(busy){
+ expenseBusy=busy;expenseForm.inert=busy;get('addExpense').disabled=busy;
+ for(const b of expenseList.querySelectorAll('button'))b.disabled=busy;
+}
+function drawExpenses(who,data){
+ get('expenseTotal').textContent=finMoney(data.total);
+ get('expenseCount').textContent=data.active_count+' учтённых расходов · без зарплат мастеров.';
+ expenseList.replaceChildren();
+ for(const item of data.items){
+  const row=miraNode(expenseList,'div','','expenseRow'+(item.voided_at?' isVoided':''));
+  const head=miraNode(row,'div','','expenseRowHead');miraNode(head,'b',expenseCategories[item.category]||item.category);
+  miraNode(head,'strong',finMoney(item.amount),'expenseAmount');
+  miraNode(row,'small',localDay(item.spent_on)+(item.voided_at?' · Отменено':''));
+  if(item.note)miraNode(row,'p',item.note);
+  if(!item.voided_at){const b=miraNode(row,'button','Отменить расход','expenseVoid');b.type='button';b.disabled=expenseBusy;b.onclick=()=>voidExpense(who,item);}
+ }
+ const pages=Math.max(1,Math.ceil(data.row_count/10));
+ get('expensePager').hidden=pages===1;get('expensePage').textContent=(expensePageNo+1)+' из '+pages;
+ get('expensePrev').disabled=expensePageNo===0;get('expenseNext').disabled=expensePageNo>=pages-1;
+ get('expenseNotice').textContent=data.row_count?'':'За этот период расходов пока нет.';
+}
+async function loadExpenses(who,from=get('financeFrom').value,to=get('financeTo').value){
+ if(!expenseAllowed(who)||!financePanel.open||financePanel.hidden)return;
+ const valid=from&&to&&from<=to&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000<=365;
+ if(!valid)return;
+ const range=from+'|'+to;if(expenseRange!==range){expenseRange=range;expensePageNo=0;expenseList.replaceChildren();get('expensePager').hidden=true;get('expenseTotal').textContent='—';get('expenseCount').textContent='Без зарплат мастеров.';}
+ const epoch=++expenseEpoch;expensePanel.hidden=false;get('expenseNotice').textContent='Загружаем расходы…';
+ try{
+  const data=await request('/rest/v1/rpc/mira_expense_report',who.access_token,{v_from:from,v_to:to,v_offset:expensePageNo*10});
+  if(!expenseAllowed(who)||epoch!==expenseEpoch||!financePanel.open)return;
+  const last=Math.max(0,Math.ceil(data.row_count/10)-1);
+  if(expensePageNo>last){expensePageNo=last;return loadExpenses(who,from,to);}
+  drawExpenses(who,data);
+ }catch{if(expenseAllowed(who)&&epoch===expenseEpoch){expenseList.replaceChildren();get('expenseTotal').textContent='—';get('expensePager').hidden=true;get('expenseNotice').textContent='Не удалось загрузить расходы. Нажмите «Обновить отчёт».';}}
+}
+get('expensePrev').onclick=()=>{if(!expenseBusy&&expensePageNo>0){expensePageNo--;loadExpenses(session);}};
+get('expenseNext').onclick=()=>{if(!expenseBusy){expensePageNo++;loadExpenses(session);}};
+get('addExpense').onclick=()=>{
+ if(!expenseAllowed(session)||expenseBusy)return;
+ if(expenseForm.hidden){expenseForm.hidden=false;if(!get('expenseDate').value)get('expenseDate').value=today();get('expenseActionNotice').textContent='';get('expenseAmount').focus();}
+};
+get('expenseCancel').onclick=()=>{if(!expenseBusy)expenseForm.hidden=true;};
+expenseForm.onsubmit=async e=>{
+ e.preventDefault();const who=session;if(!expenseAllowed(who)||expenseBusy)return;
+ const amount=Number(get('expenseAmount').value),dateValue=get('expenseDate').value,category=get('expenseCategory').value,note=get('expenseNote').value.trim();
+ if(!Number.isSafeInteger(amount)||amount<1||amount>9999999999||!dateValue||!Object.hasOwn(expenseCategories,category)||note.length>500)return;
+ const payload={p_date:dateValue,p_category:category,p_amount:amount,p_note:note},key=JSON.stringify(payload);
+ if(expenseTicket?.key!==key)expenseTicket={key,id:crypto.randomUUID()};
+ expenseBusyState(true);get('expenseActionNotice').textContent='Сохраняем расход…';
+ try{
+  const result=await request('/rest/v1/rpc/mira_add_expense',who.access_token,{p_id:expenseTicket.id,...payload});
+  if(!expenseAllowed(who))return;
+  if(result!=='saved')throw Error();
+  expenseTicket=null;expenseForm.reset();expenseForm.hidden=true;expensePageNo=0;
+  const included=dateValue>=get('financeFrom').value&&dateValue<=get('financeTo').value;
+  await loadExpenses(who);if(expenseAllowed(who))get('expenseActionNotice').textContent=included?'Расход сохранён.':'Расход сохранён за '+localDay(dateValue)+' — вне выбранного периода.';
+ }catch{if(expenseAllowed(who))get('expenseActionNotice').textContent='Не удалось подтвердить сохранение. Повторите с теми же данными, чтобы не создать дубль.';}
+ finally{if(expenseAllowed(who))expenseBusyState(false);}
+};
+async function voidExpense(who,item){
+ if(!expenseAllowed(who)||expenseBusy)return;
+ if(!await miraConfirm('Отменить расход '+finMoney(item.amount)+'? Он останется в истории, но не будет учитываться в итогах.','Отменить расход'))return;
+ if(!expenseAllowed(who)||expenseBusy)return;
+ expenseBusyState(true);get('expenseActionNotice').textContent='Отменяем расход…';
+ try{
+  const result=await request('/rest/v1/rpc/mira_void_expense',who.access_token,{p_id:item.id});
+  if(!expenseAllowed(who))return;
+  if(result!=='voided')throw Error();
+  await loadExpenses(who);if(expenseAllowed(who))get('expenseActionNotice').textContent='Расход отменён.';
+ }catch{if(expenseAllowed(who))get('expenseActionNotice').textContent='Не удалось подтвердить отмену. Обновите отчёт.';}
+ finally{if(expenseAllowed(who))expenseBusyState(false);}
+}
 
 if(!inviteToken)resume();
 </script>
