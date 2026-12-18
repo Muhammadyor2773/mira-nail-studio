@@ -452,6 +452,19 @@ select:not([hidden]){font:inherit;max-width:100%;border:1px solid var(--mira-lin
 #portfolio,#personalPrefs{scroll-margin-top:16px}
 
 @media(max-width:420px){header .brand{font-size:26px;letter-spacing:1px}header .brand small{letter-spacing:1px}header{gap:5px}#profileMenu summary{padding-inline:10px}}
+
+#mySettings{width:min(430px,94vw);max-height:90dvh;overflow:auto;padding:clamp(14px,4vw,24px);color:var(--mira-ink,#33242a);background:var(--mira-surface,#fff);border:1px solid var(--line);border-radius:24px;box-shadow:0 18px 60px #0002}
+#mySettings::backdrop{background:#16132166;backdrop-filter:blur(3px)}
+#mySettings .settingsTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#settingsHeading{font:normal clamp(20px,6vw,27px) Georgia;margin:0;color:var(--berry)}
+#dismissSettings{flex:none;width:44px;height:44px;padding:0;margin:0;background:var(--petal);color:var(--berry);font:25px system-ui}
+#mySettings form,#mySettings #personalPrefs{padding:0;margin:16px 0 0;border:none;box-shadow:none;background:transparent}
+#mySettings form label{display:block;font-size:14px;margin:12px 0 5px}
+#mySettings form input:not([hidden]),#ownBio{display:block;width:100%;padding:11px 13px;border:1px solid var(--line);color:inherit;background:var(--mira-background,#fffbfc);font:16px system-ui;border-radius:14px;margin-top:5px;resize:vertical}
+#mySettings form button{width:100%;margin:16px 0 0;min-height:44px}
+#mySettings small,#ownLogin,#ownResult{font:14px/1.45 system-ui;overflow-wrap:anywhere;color:var(--mira-muted,#705060)}
+#ownResult:empty{display:none}
+#profilePopup{max-height:76dvh;overflow:auto}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><div id="guestActions"><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></div>
@@ -459,8 +472,10 @@ select:not([hidden]){font:inherit;max-width:100%;border:1px solid var(--mira-lin
 <summary><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>Профиль</summary>
 <div id="profilePopup">
 <strong id="profileName"></strong><small id="profileRole"></small>
+<button type="button" id="goInfo">О себе</button>
 <button type="button" id="goPortfolio" hidden>Фото и портфолио</button>
-<button type="button" id="goPrefs">Настройки оформления</button>
+<button type="button" id="goPrefs">Персонализация</button>
+<button type="button" id="goPassword">Сменить пароль</button>
 </div></details></header>
 <h1 id="title">Вход для команды</h1>
 <p id="deviceNote" role="status"></p>
@@ -640,15 +655,34 @@ select:not([hidden]){font:inherit;max-width:100%;border:1px solid var(--mira-lin
 <button type="button" id="portfolioMore" class="galleryMore" hidden>Показать ещё</button>
 </div>
 </details>
-<details id="personalPrefs" hidden>
-<summary>Персонализация</summary>
+<dialog id="mySettings" aria-labelledby="settingsHeading">
+<div class="settingsTop"><h2 id="settingsHeading">Профиль</h2><button type="button" id="dismissSettings" aria-label="Закрыть профиль">×</button></div>
+<form id="ownInfo" hidden>
+<p id="ownLogin"></p>
+<label>Имя в кабинете<input id="ownName" autocomplete="nickname" maxlength="60" required></label>
+<label>Телефон<input id="ownPhone" type="tel" autocomplete="tel" maxlength="24" placeholder="+998"></label>
+<label>О себе<textarea id="ownBio" rows="4" maxlength="500" placeholder="Расскажите немного о себе"></textarea></label>
+<small>Эти данные видны только в вашем кабинете. Имя на сайте и в расписании студии останется прежним.</small>
+<button type="submit">Сохранить данные</button>
+</form>
+<form id="ownPassword" hidden>
+<input type="text" id="ownAccount" autocomplete="username" hidden readonly>
+<label>Текущий пароль<input id="ownCurrent" type="password" autocomplete="current-password" required></label>
+<label>Новый пароль<input id="ownNew" type="password" autocomplete="new-password" minlength="10" required></label>
+<small>Не менее 10 символов</small>
+<label>Повторите новый пароль<input id="ownRepeat" type="password" autocomplete="new-password" required></label>
+<button type="submit">Сменить пароль</button>
+</form>
+<section id="personalPrefs" hidden>
+
 <div class="prefFields">
 <fieldset class="miraOptions" id="prefThemeOptions"><legend>Цветовая тема</legend><select hidden id="prefTheme"><option value="mira">MIRA · розовая</option><option value="sage">Шалфей · зелёная</option><option value="lavender">Лаванда · сиреневая</option><option value="sand">Песочная · бежевая</option></select><div><label><input type="radio" name="prefThemePick" value="mira" checked><span>MIRA</span></label><label><input type="radio" name="prefThemePick" value="sage"><span>Шалфей</span></label><label><input type="radio" name="prefThemePick" value="lavender"><span>Лаванда</span></label><label><input type="radio" name="prefThemePick" value="sand"><span>Песочная</span></label></div></fieldset>
 <fieldset class="miraOptions" id="prefDensityOptions"><legend>Размер интерфейса</legend><select hidden id="prefDensity"><option value="normal">Обычный</option><option value="compact">Компактный</option></select><div><label><input type="radio" name="prefDensityPick" value="normal" checked><span>Обычный</span></label><label><input type="radio" name="prefDensityPick" value="compact"><span>Компактный</span></label></div></fieldset>
 </div>
 <div class="prefActions"><button type="button" id="prefSave" disabled>Сохранить</button><button type="button" id="prefReset">По умолчанию</button><button type="button" id="prefRetry" hidden>Загрузить заново</button></div>
 <p id="prefStatus" role="status"></p>
-</details>
+</section>
+<p id="ownResult" role="status"></p></dialog>
 </main>
 <script>
 const base='https://djjzdhmgfwspkszlhcgu.supabase.co';
@@ -1138,13 +1172,15 @@ function scheduleExpiry(data){
 }
 const profileMenu=get('profileMenu'),accountLinks=document.querySelector('header .accountActions');
 function resetProfileMenu(){
+ if(get('mySettings').open)get('mySettings').close();
+ clearOwnFields();
  profileMenu.open=false;profileMenu.hidden=true;
  get('guestActions').append(accountLinks);
  get('profileName').textContent=get('profileRole').textContent='';
  get('goPortfolio').hidden=true;
 }
 function showProfileMenu(data){
- get('profileName').textContent=data.display;
+ get('profileName').textContent=personalName(data);
  get('profileRole').textContent=data.role==='admin'?'Администратор':'Мастер';
  get('goPortfolio').hidden=!data.artist;
  get('profilePopup').append(accountLinks);
@@ -1163,7 +1199,81 @@ function revealProfileSection(section){
  section.scrollIntoView({block:'start'});
 }
 get('goPortfolio').onclick=()=>revealProfileSection(get('portfolio'));
-get('goPrefs').onclick=()=>revealProfileSection(get('personalPrefs'));
+function ownField(user,key){
+ const v=user.user_metadata?.[key];
+ return typeof v==='string'?v:'';
+}
+function personalName(who){return ownField(who.user,'mira_nickname').trim().slice(0,60)||who.display}
+const mySettings=get('mySettings'),ownResult=get('ownResult');
+let ownSaving=false;
+function clearOwnFields(){
+ get('ownPassword').reset();get('ownInfo').reset();
+ get('ownLogin').textContent=get('ownAccount').value=ownResult.textContent='';
+ get('ownInfo').hidden=get('ownPassword').hidden=get('personalPrefs').hidden=true;
+}
+function openMySettings(panel,label){
+ if(!session||mySettings.open||ownSaving)return;
+ profileMenu.open=false;
+ clearOwnFields();
+ get('settingsHeading').textContent=label;
+ get(panel).hidden=false;
+ const user=session.user;
+ if(panel==='ownInfo'){
+  get('ownLogin').textContent=user.email+' · '+get('profileRole').textContent;
+  get('ownName').value=personalName(session);
+  get('ownPhone').value=ownField(user,'mira_phone');
+  get('ownBio').value=ownField(user,'mira_bio');
+ }
+ if(panel==='ownPassword')get('ownAccount').value=user.email;
+ mySettings.showModal();mySettings.scrollTop=0;
+}
+get('goInfo').onclick=()=>openMySettings('ownInfo','О себе');
+get('goPrefs').onclick=()=>openMySettings('personalPrefs','Персонализация');
+get('goPassword').onclick=()=>openMySettings('ownPassword','Смена пароля');
+get('dismissSettings').onclick=()=>mySettings.close();
+mySettings.oncancel=e=>{if(ownSaving)e.preventDefault()};
+mySettings.onclose=()=>{
+ clearOwnFields();
+ if(session)profileMenu.querySelector('summary').focus({preventScroll:true});
+};
+async function updateOwn(e){
+ e.preventDefault();
+ const who=session,form=e.currentTarget,password=form.id==='ownPassword';
+ if(!who||ownSaving||!mySettings.open||form.hidden)return;
+ let body;
+ if(password){
+  const old=get('ownCurrent').value,next=get('ownNew').value;
+  if(next!==get('ownRepeat').value){ownResult.textContent='Новые пароли не совпадают.';return}
+  if(next===old){ownResult.textContent='Выберите пароль, отличный от текущего.';return}
+  body={current_password:old,password:next};
+ }else{
+  const name=get('ownName').value.trim(),phone=get('ownPhone').value.trim();
+  if(!name){ownResult.textContent='Введите имя.';return}
+  if(phone&&(!/^\+?[0-9 ()-]+$/.test(phone)||!/^\d{7,15}$/.test(phone.replace(/\D/g,'')))){ownResult.textContent='Проверьте номер телефона.';return}
+  body={data:{mira_nickname:name,mira_phone:phone,mira_bio:get('ownBio').value.trim()}};
+ }
+ ownSaving=true;get('dismissSettings').disabled=true;
+ for(const el of form.elements)el.disabled=true;
+ ownResult.textContent='Сохраняем…';
+ try{
+  const res=await fetch(base+'/auth/v1/user',{method:'PUT',headers:{apikey,Authorization:'Bearer '+who.access_token,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)});
+  const user=await res.json();
+  if(who!==session)return;
+  if(!res.ok||user.id!==who.user.id){
+   ownResult.textContent=res.status===429?'Слишком много попыток. Повторите позже.':res.status===401||user.code==='reauthentication_needed'?'Войдите заново и повторите.':password?'Не удалось сменить пароль. Проверьте текущий пароль и требования к новому.':'Не удалось сохранить данные. Попробуйте снова.';
+   return;
+  }
+  who.user=user;
+  get('profileName').textContent=personalName(who);
+  ownResult.textContent=password?'Пароль изменён.':'Данные сохранены.';
+ }catch{if(who===session)ownResult.textContent='Нет подтверждения от сервера. Проверьте соединение и войдите заново.'}
+ finally{
+  if(password)form.reset();
+  ownSaving=false;get('dismissSettings').disabled=false;
+  for(const el of form.elements)el.disabled=false;
+ }
+}
+get('ownInfo').onsubmit=get('ownPassword').onsubmit=updateOwn;
 document.addEventListener('click',e=>{if(!profileMenu.contains(e.target))profileMenu.open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&profileMenu.open){profileMenu.open=false;profileMenu.querySelector('summary').focus()}});
 async function openAccount(data,person){
@@ -2534,7 +2644,7 @@ function clearPreferences(){
 }
 async function loadPreferences(who){
  if(who!==session||!['master','admin'].includes(who.role))return;
- const epoch=++prefEpoch;prefReady=false;prefBusy=false;prefSaved={...prefDefault};prefPanel.hidden=false;get('prefRetry').hidden=true;
+ const epoch=++prefEpoch;prefReady=false;prefBusy=false;prefSaved={...prefDefault};get('prefRetry').hidden=true;
  putPreferences(prefSaved);prefStatus.textContent='Загружаем настройки…';
  try{
   const rows=await request('/rest/v1/mira_ui_preferences?select=theme,density&user_id=eq.'+encodeURIComponent(who.user.id),who.access_token);
