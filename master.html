@@ -515,6 +515,21 @@ header:has(#profileMenu:not([hidden])) #profileMenu{margin-left:0}
 html[lang=uz] button{overflow-wrap:anywhere;white-space:normal}
 html[lang=uz] #visitFilters button{font-size:12px;gap:3px;padding:7px}
 html[lang=uz] summary{overflow-wrap:anywhere}
+html{scrollbar-gutter:stable}
+button,summary{touch-action:manipulation}
+#events.switching,#financePanel[aria-busy=true] :is(#financeResults,#profitBox,#commissionResults,.expenseTotalBox,#expenseList){opacity:.52;pointer-events:none}
+#status{min-height:1.5em}
+@media(prefers-reduced-motion:no-preference){
+ button,summary,.miraOptions label span,.miraSet label{transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,opacity .16s ease,scale .12s ease}
+ button:active:enabled{scale:.985}
+ #events,#financeResults,#profitBox,#commissionResults,.expenseTotalBox,#expenseList{transition:opacity .15s ease}
+ #profilePopup,dialog[open]{animation:miraAppear .16s ease-out}
+ @keyframes miraAppear{from{opacity:.65;translate:0 3px}to{opacity:1;translate:0 0}}
+ @supports (interpolate-size:allow-keywords) and selector(details::details-content){
+  :is(#schedule>details,#portfolio)::details-content{interpolate-size:allow-keywords;block-size:0;overflow:clip;transition:block-size .19s ease,content-visibility .19s allow-discrete}
+  :is(#schedule>details,#portfolio)[open]::details-content{block-size:auto}
+ }
+}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><select id="uiLocale" aria-label="Язык / Til"><option value="ru">RU</option><option value="uz">UZ</option></select><div id="guestActions"><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></div>
@@ -800,14 +815,15 @@ function setPending(value,tab='new'){
 }
 function switchView(tab){
     if(saving||session?.role!=='admin')return;
-    setPending(!!tab,tab||'new');refresh();
+    if(pending===!!tab&&(!tab||tab===kind)&&!pageNo&&lastSnapshot&&shownView===(tab?'queue/'+tab+'/0':'date/'+date.value)&&!get('events').inert)return;
+    setPending(!!tab,tab||'new');refresh({navigate:true});
 }
 get('pending').onclick=()=>switchView('new');
 get('calendarView').onclick=()=>switchView(null);
 for(const b of filters)b.onclick=()=>switchView(b.dataset.kind);
 function goPage(delta){
  if(!pending||saving||session?.role!=='admin')return;
- pageNo=Math.max(0,pageNo+delta);refresh();get('visitNav').scrollIntoView({block:'start'});
+ pageNo=Math.max(0,pageNo+delta);refresh({navigate:true});get('visitNav').scrollIntoView({block:'start'});
 }
 get('earlierPage').onclick=()=>goPage(-1);
 get('laterPage').onclick=()=>goPage(1);
@@ -920,7 +936,7 @@ function moveDay(start,offset){
     const day=new Date((start||today())+'T12:00:00Z');
     day.setUTCDate(day.getUTCDate()+offset);
     date.value=day.toISOString().slice(0,10);
-    refresh();
+ refresh({navigate:true});
 }
 get('prev').onclick=()=>moveDay(date.value,-1);
 get('next').onclick=()=>moveDay(date.value,1);
@@ -961,7 +977,7 @@ function signOut(message){
     get('upload').reset();
     get('avatarUpload').reset();get('avatarPreview').textContent='Фото';get('removeAvatar').hidden=true;get('portfolioMore').hidden=true;get('portfolioEmpty').hidden=true;
     get('notice').textContent='';
-    get('events').replaceChildren();
+    discardEvents();
     get('login').hidden=false;
     get('login').reset();
     get('logout').hidden=get('schedule').hidden=true;
@@ -1002,9 +1018,9 @@ function personTile(name,photo){
 function revealPerson(list){
     requestAnimationFrame(()=>{
         const selected=list.querySelector('[aria-pressed=true]');
-        if(!selected){list.scrollLeft=0;return}
+        if(!selected)return;
         const shift=selected.getBoundingClientRect().left-list.getBoundingClientRect().left;
-        list.scrollLeft+=shift-(list.clientWidth-selected.offsetWidth)/2;
+        if(shift<0||shift+selected.offsetWidth>list.clientWidth)list.scrollBy({left:shift-(list.clientWidth-selected.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     });
 }
 function masterPhotos(current){
@@ -1156,23 +1172,38 @@ function assignment(card,row,masters,current){
     box.append(picker,hint,clear,button);
     card.append(box);
 }
-async function refresh(){
+let shownView='',lastSnapshot=null,refreshing=0;
+function endRefresh(){
+ const list=get('events');list.inert=false;list.removeAttribute('aria-busy');list.classList.remove('switching');
+ refreshing=0;
+}
+function discardEvents(){
+ endRefresh();get('events').hidden=false;shownView='';lastSnapshot=null;get('events').replaceChildren();get('pager').hidden=true;
+}
+async function refresh({background=false,navigate=false}={}){
     if(!bookScreen.hidden)return;
     const current=session;
     if(!current || !['master','admin'].includes(current.role)) return;
-    editing=false;
+    if(background&&(refreshing||saving||editing||miraBox.open||mySettings.open))return;
+    if(!background)editing=false;
     const attempt=++generation;
     const list=get('events');
-    list.replaceChildren();get('pager').hidden=true;
-    if(!date.value && !pending){get('status').textContent='Выберите дату.';return;}
-    get('status').textContent=pending?'Загружаем заявки…':'Обновляем расписание…';
+    const view=pending?'queue/'+kind+'/'+pageNo:'date/'+date.value;
+    if(!date.value&&!pending){discardEvents();get('status').textContent='Выберите дату.';return}
+    const switched=view!==shownView;
+    refreshing=attempt;
+    if(!background){
+      list.setAttribute('aria-busy','true');
+      if(switched){list.inert=true;list.classList.add('switching');get('pager').hidden=true}
+      if(switched||!shownView)get('status').textContent=pending?'Загружаем заявки…':'Обновляем расписание…';
+    }
     try {
         const staff=await staffInfo(current);
         if(attempt!==generation || session!==current) return;
         if(!staff || staff.role!==current.role || staff.artist_slug!==current.slug){
             signOut('Доступ изменился. Войдите снова.');return;
         }
-        if(get('financePanel').open)loadFinance(current);
+        if(!navigate&&get('financePanel').open&&(!background||(!get('financeReload').disabled&&!financePanel.contains(document.activeElement))))loadFinance(current);
         const admin=current.role==='admin';
         const filter=admin?'':'&data->>master_id=eq.'+encodeURIComponent(current.user.id);
         const queue=admin && pending;
@@ -1183,12 +1214,15 @@ async function refresh(){
             admin?request('/rest/v1/rpc/mira_visit_inbox',current.access_token,{category:queue?kind:'counts',page_no:pageNo}).catch(e=>{if(queue)throw e;return null}):null
         ]);
         if(attempt!==generation || session!==current) return;
-        if(admin)updateCounts(summary?.counts);
+        if(admin&&summary?.counts)updateCounts(summary.counts);
         const rows=queue?summary.items:daily;
          const websiteIds=rows.filter(r=>r.data?.source==='website').map(r=>r.id);
          let visitTotals={};
          if(websiteIds.length){try{visitTotals=(await request('/rest/v1/rpc/mira_loyalty_read',current.access_token,{ids:websiteIds})).visits||{}}catch{}}
          if(attempt!==generation || session!==current)return;
+        if(background&&(editing||saving||miraBox.open)&&!switched)return;
+        const signature=JSON.stringify([view,rows,masters,visitTotals,queue&&summary.counts[kind]]);
+        if(background&&!switched&&signature===lastSnapshot)return;
         if(queue){
           const pages=Math.max(1,Math.ceil((summary.counts[kind]||0)/20));
           if(pageNo>=pages){pageNo=pages-1;return refresh()}
@@ -1197,6 +1231,7 @@ async function refresh(){
           get('laterPage').disabled=pageNo>=pages-1;
           get('pageLabel').textContent=(pageNo+1)+' из '+pages;
         }
+        const nextCards=document.createDocumentFragment();
         for(const row of rows){
             const data=row.data;
             if(!data || (!queue && data.date!==date.value) || (!admin && data.master_id!==current.user.id)) continue;
@@ -1219,14 +1254,20 @@ async function refresh(){
               miraBtn(card,'Открыть карточку клиента',()=>{if(!saving&&session===current)openBook(parseVisit(row).key)},'soft');
               if(admin){const advanced=miraNode(card,'details');miraNode(advanced,'summary','Уточнить связь (необязательно)');linkedClientControl(advanced,row,current);}
             }else if(admin)linkedClientControl(card,row,current);
-            list.append(card);
+            nextCards.append(card);
         }
+        list.replaceChildren(nextCards);
+        shownView=view;lastSnapshot=signature;
         get('status').textContent=queue?(list.childElementCount?'Заявок в разделе — '+summary.counts[kind]:'В этом разделе пока нет заявок.'):list.childElementCount?'Записей за день — '+list.childElementCount:'На этот день записей нет.';
     } catch(error){
         if(attempt!==generation) return;
         if(['401','403'].includes(error.message)) signOut('Войдите снова.');
-        else get('status').textContent='Не удалось загрузить данные. Нажмите «Обновить».';
-    }
+        else {
+          if(switched)discardEvents();
+          lastSnapshot=null;
+          get('status').textContent='Не удалось загрузить данные. Нажмите «Обновить».';
+        }
+    }finally{if(refreshing===attempt)endRefresh()}
 }
 const deviceKey='mira.team.session.v1';
 function savedLogin(){
@@ -1412,7 +1453,7 @@ async function resume(old=null){
             Object.assign(old,{access_token:data.access_token,refresh_token:data.refresh_token,expires_in:data.expires_in});
             rememberLogin(old,id,saved.until);
             scheduleExpiry(old);
-            if(!editing&&!saving&&!miraBox.open)await refresh();
+            if(!editing&&!saving&&!miraBox.open)await refresh({background:true});
         }else{
             rememberLogin(data,id,saved.until);
             await openAccount(data,person);
@@ -1471,7 +1512,7 @@ get('login').onsubmit=async event=>{
         signOut(error.message==='400'?'Проверьте почту и пароль.':'Не удалось проверить доступ. Повторите вход.');
     }finally{get('submit').disabled=false;}
 };
-date.onchange=()=>{setPending(false);refresh()};
+date.onchange=()=>{setPending(false);refresh({navigate:true})};
 get('refresh').onclick=refresh;
 get('logout').onclick=()=>signOut('Вы вышли.');
 document.addEventListener('visibilitychange',()=>{
@@ -1484,11 +1525,11 @@ document.addEventListener('visibilitychange',()=>{
         }
         return;
     }
-    if(document.hidden){generation++;get('events').replaceChildren();}
+    if(document.hidden)return;
     else if(session?.deviceId&&(savedLogin()?.id!==session.deviceId||Date.now()>=Math.min(session.renewAt,session.until??Infinity)))resume(session);
-    else refresh();
+    else refresh({background:true});
 });
-setInterval(()=>{if(bookScreen.hidden && !document.hidden && !miraBox.open && !saving && !editing && !session?.renewing) refresh();},60000);
+setInterval(()=>{if(bookScreen.hidden && !document.hidden && !miraBox.open && !saving && !editing && !session?.renewing) refresh({background:true});},60000);
 const PORTFOLIO_PAGE=12;
 function galleryButton(label,action,cls=''){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.className=cls;b.onclick=action;return b;
@@ -2051,7 +2092,7 @@ function buildBook(rows,legacy){
  return [...map.values()].sort((a,b)=>(b.visits[0]?.stamp||'').localeCompare(a.visits[0]?.stamp||'')||a.name.localeCompare(b.name,'ru'));
 }
 function resetBook(){
- bookEpoch++;clients=[];activeClient=null;onlyReminders=false;
+ bookEpoch++;bookList.inert=false;clients=[];activeClient=null;onlyReminders=false;
  bookScreen.hidden=true;bookList.replaceChildren();bookNotice.textContent='';
  get('findClient').value='';get('bookFilter').hidden=false;
  get('showClients').setAttribute('aria-expanded','false');
@@ -2059,7 +2100,7 @@ function resetBook(){
 function closeBook(){
  if(bookSaving)return;
  resetBook();if(!session)return;
- get('schedule').hidden=false;get('portfolio').hidden=!session.artist;
+ get('events').hidden=false;get('schedule').hidden=false;get('portfolio').hidden=!session.artist;
  get('title').textContent=session.role==='admin'?'Вся студия · '+session.display:'Моё расписание · '+session.display;
  refresh();
 }
@@ -2068,7 +2109,7 @@ function openBook(key){
  if(!session||saving||bookSaving)return;
  generation++;editing=false;
  get('schedule').hidden=get('portfolio').hidden=true;
- get('events').replaceChildren();get('status').textContent='';get('pager').hidden=true;
+ endRefresh();get('events').hidden=true;get('status').textContent='';get('pager').hidden=true;
  get('showClients').setAttribute('aria-expanded','true');
  get('title').textContent='MIRA · '+session.display;
  get('clientScope').textContent=session.role==='admin'?'Все клиенты студии. Суммы считаются по выполненным визитам.':'Ваши записи и суммы. Статус MIRA учитывает все посещения студии.';
@@ -2078,8 +2119,7 @@ get('showClients').onclick=()=>openBook();
 async function loadBook(key){
  const who=session,epoch=++bookEpoch;
  if(!who||bookScreen.hidden)return;
- bookList.replaceChildren();bookNotice.textContent='Загружаем историю…';
- get('bookFilter').hidden=true;
+ bookList.inert=true;if(!bookList.childElementCount){bookNotice.textContent='Загружаем историю…';get('bookFilter').hidden=true;}
  try{
   const profile=await staffInfo(who);
   if(epoch!==bookEpoch||session!==who)return;
@@ -2112,9 +2152,9 @@ async function loadBook(key){
   if(session!==who||epoch!==bookEpoch)return;
   clients=[];activeClient=null;
   if(['401','403'].includes(e.message)){signOut('Войдите снова.');return}
-  bookNotice.textContent='Не удалось загрузить клиентов.';
+  bookList.replaceChildren();bookNotice.textContent='Не удалось загрузить клиентов.';
   miraBtn(bookList,'Повторить',()=>loadBook());
- }
+ }finally{if(epoch===bookEpoch)bookList.inert=false}
 }
 function bookFlags(parent,p){
  if(p.due)miraNode(parent,'span',(p.due<=today()?'Пора напомнить · ':'Напомнить · ')+localDay(p.due),p.due<=today()?'chip due':'chip');
@@ -2379,14 +2419,14 @@ async function loadRates(){
  if(!who||!['admin','master'].includes(who.role)||rateBusy)return;
  if(rateDirty&&!await miraConfirm('Сбросить несохранённые изменения услуг и цен?'))return;
  if(who!==session)return;
- const epoch=++rateEpoch;rateBusy=true;rateForm.hidden=true;get('rateRetry').hidden=true;
- rateStatus.textContent='Загружаем прайс…';
+ const epoch=++rateEpoch;rateBusy=true;rateForm.inert=true;get('rateRetry').hidden=true;
+ if(rateForm.hidden)rateStatus.textContent='Загружаем прайс…';
  try{
   const data=await request('/rest/v1/rpc/mira_team_price_list',who.access_token,{});
   if(who===session&&epoch===rateEpoch)drawRates(data);
  }catch{
   if(who===session&&epoch===rateEpoch){rateStatus.textContent='Не удалось загрузить прайс.';get('rateRetry').hidden=false}
- }finally{if(epoch===rateEpoch)rateBusy=false}
+ }finally{if(epoch===rateEpoch){rateBusy=false;rateForm.inert=false}}
 }
 ratePanel.ontoggle=()=>{if(ratePanel.open&&!rateDirty)loadRates()};
 get('rateRetry').onclick=get('rateReset').onclick=loadRates;
@@ -2440,26 +2480,27 @@ function resetProfit(){
  get('profitValue').textContent=get('profitHelp').textContent='';
 }
 async function loadProfit(who){
- resetProfit();
+ profitSeq++;
  if(!who||who!==session||who.role!=='admin'||!financePanel.open||financePanel.hidden)return;
  const from=get('financeFrom').value,to=get('financeTo').value,seq=profitSeq;
  if(!from||!to||to<from||(Date.parse(to)-Date.parse(from))>365*86400000)return;
  const box=get('profitBox'),value=get('profitValue'),help=get('profitHelp');
- box.hidden=false;box.dataset.loss='false';get('profitHeading').textContent='Чистая прибыль студии';value.textContent='Считаем…';
+ if(box.hidden||!value.textContent){box.hidden=false;box.dataset.loss='false';get('profitHeading').textContent='Чистая прибыль студии';value.textContent='Считаем…';}
  try{
   const p=await request('/rest/v1/rpc/mira_studio_profit',who.access_token,{v_from:from,v_to:to});
   if(who!==session||seq!==profitSeq||!financePanel.open)return;
   const loss=p.net!=null&&BigInt(p.net)<0n;
-  box.dataset.loss=String(loss);
+  get('profitParts').replaceChildren();box.dataset.loss=String(loss);
   get('profitHeading').textContent=loss?'Убыток студии':'Чистая прибыль студии';
   value.textContent=p.net==null?'Недостаточно данных':finMoney(loss?-BigInt(p.net):p.net);
   for(const [label,amount] of [['Выручка',p.missing_amount?null:p.revenue],['Начислено мастерам',p.missing_rate||p.missing_amount?null:p.commission],['Прочие расходы',p.cost],['Налоги',p.tax]]){
    const row=miraNode(get('profitParts'),'div');miraNode(row,'span',label);miraNode(row,'b',amount==null?'Не полностью':finMoney(amount));
   }
   help.textContent=p.net==null?'Визитов без суммы оплаты — '+p.missing_amount+', без ставки на момент завершения — '+p.missing_rate+'. Новый процент не применяется к прошлым визитам.':'По внесённым данным. Укажите налоги в расходах. Начисления мастерам уже вычтены.';
- }catch{if(seq===profitSeq&&session===who){value.textContent='Нет данных';help.textContent='Не удалось загрузить прибыль. Обновите отчёт.';}}
+ }catch{if(seq===profitSeq&&session===who){get('profitParts').replaceChildren();value.textContent='Нет данных';help.textContent='Не удалось загрузить прибыль. Обновите отчёт.';}}
 }
 function clearFinance(){
+ delete financePanel.dataset.periodKey;financePanel.removeAttribute('aria-busy');expenseList.inert=false;
  resetProfit();
  financeEpoch++;financePanel.open=false;financePanel.hidden=true;clearExpenses();clearCommission();
  get('financeResults').hidden=true;get('financeNotice').textContent='';get('financeList').replaceChildren();
@@ -2504,21 +2545,25 @@ function drawFinance(data,who){
 }
 async function loadFinance(who){
  if(!who||session!==who||!financePanel.open||financePanel.hidden)return;
- resetProfit();const epoch=++financeEpoch,from=get('financeFrom').value,to=get('financeTo').value;
- get('financeResults').hidden=true;get('financeNotice').textContent='Загружаем отчёт…';get('financeReload').disabled=true;
+ const epoch=++financeEpoch,from=get('financeFrom').value,to=get('financeTo').value;
+ if(get('financeResults').hidden)get('financeNotice').textContent='Загружаем отчёт…';
+ get('financeReload').disabled=true;
  const valid=from&&to&&from<=to&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000<=365;
- if(!valid){get('financeNotice').textContent='Выберите корректный период (не более 366 дней).';get('financeReload').disabled=false;get('expensePanel').hidden=true;expenseEpoch++;get('commissionPanel').hidden=true;commissionEpoch++;commissionRateEpoch++;return;}
- loadCommission(who,from,to);
- if(who.role==='admin'){loadProfit(who);loadExpenses(who,from,to);loadCommissionRates(who);}else{get('expensePanel').hidden=true;get('commissionConfig').hidden=true;}
+ if(!valid){resetProfit();get('financeResults').hidden=true;financePanel.removeAttribute('aria-busy');expenseList.inert=false;get('financeNotice').textContent='Выберите корректный период (не более 366 дней).';get('financeReload').disabled=false;get('expensePanel').hidden=true;expenseEpoch++;get('commissionPanel').hidden=true;commissionEpoch++;commissionRateEpoch++;return;}
+ const activePeriod=from+'|'+to;
+ const changed=financePanel.dataset.periodKey!==activePeriod;
+ if(changed){expenseList.inert=true;financePanel.setAttribute('aria-busy','true');get('financeNotice').textContent='Загружаем отчёт…';}
+ const parts=[loadCommission(who,from,to)];
+ if(who.role==='admin'){parts.push(loadProfit(who),loadExpenses(who,from,to));if(!commissionRateData.length||!changed)loadCommissionRates(who);}else{get('expensePanel').hidden=true;get('commissionConfig').hidden=true;}
  try{
   const result=await request('/rest/v1/rpc/mira_finance_report',who.access_token,{v_from:from,v_to:to});
   if(session!==who||epoch!==financeEpoch||!financePanel.open)return;
   drawFinance(result,who);
  }catch{
-  if(session===who&&epoch===financeEpoch)get('financeNotice').textContent='Не удалось загрузить отчёт. Нажмите «Обновить отчёт».';
- }finally{if(epoch===financeEpoch)get('financeReload').disabled=false;}
+  if(session===who&&epoch===financeEpoch){get('financeResults').hidden=true;get('financeNotice').textContent='Не удалось загрузить отчёт. Нажмите «Обновить отчёт».';}
+ }finally{await Promise.allSettled(parts);if(epoch===financeEpoch){financePanel.dataset.periodKey=activePeriod;financePanel.removeAttribute('aria-busy');expenseList.inert=false;get('financeReload').disabled=false;}}
 }
-financePanel.ontoggle=()=>{if(financePanel.open&&session)loadFinance(session);else{resetProfit();financeEpoch++;expenseEpoch++;commissionEpoch++;commissionRateEpoch++;get('financeReload').disabled=false;}};
+financePanel.ontoggle=()=>{if(financePanel.open&&session)loadFinance(session);else{financePanel.removeAttribute('aria-busy');expenseList.inert=false;financeEpoch++;profitSeq++;expenseEpoch++;commissionEpoch++;commissionRateEpoch++;get('financeReload').disabled=false;}};
 get('financeReload').onclick=()=>loadFinance(session);
 
 const expensePanel=get('expensePanel'),expenseForm=get('expenseForm'),expenseList=get('expenseList');
@@ -2556,8 +2601,8 @@ async function loadExpenses(who,from=get('financeFrom').value,to=get('financeTo'
  if(!expenseAllowed(who)||!financePanel.open||financePanel.hidden)return;
  const valid=from&&to&&from<=to&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000<=365;
  if(!valid)return;
- const range=from+'|'+to;if(expenseRange!==range){expenseRange=range;expensePageNo=0;expenseList.replaceChildren();get('expensePager').hidden=true;get('expenseTotal').textContent='—';get('expenseCount').textContent='Без зарплат мастеров.';}
- const epoch=++expenseEpoch;expensePanel.hidden=false;get('expenseNotice').textContent='Загружаем расходы…';
+ const range=from+'|'+to;if(expenseRange!==range){expenseRange=range;expensePageNo=0;}
+ const epoch=++expenseEpoch;expensePanel.hidden=false;if(!expenseList.childElementCount&&!get('expenseNotice').textContent)get('expenseNotice').textContent='Загружаем расходы…';
  try{
   const data=await request('/rest/v1/rpc/mira_expense_report',who.access_token,{v_from:from,v_to:to,v_offset:expensePageNo*10});
   if(!expenseAllowed(who)||epoch!==expenseEpoch||!financePanel.open)return;
@@ -2637,13 +2682,13 @@ async function loadCommission(who,from=get('financeFrom').value,to=get('financeT
  if(!who||who!==session||!financePanel.open||financePanel.hidden)return;
  const valid=from&&to&&from<=to&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000<=365;
  if(!valid)return;
- const epoch=++commissionEpoch;commissionPanel.hidden=false;get('commissionResults').hidden=true;get('commissionNotice').textContent='Загружаем начисления…';
+ const epoch=++commissionEpoch;commissionPanel.hidden=false;if(get('commissionResults').hidden)get('commissionNotice').textContent='Загружаем начисления…';
  get('commissionConfig').hidden=who.role!=='admin';
  try{
   const data=await request('/rest/v1/rpc/mira_commission_report',who.access_token,{v_from:from,v_to:to});
   if(who!==session||epoch!==commissionEpoch||!financePanel.open)return;
   drawCommission(data,who);
- }catch{if(who===session&&epoch===commissionEpoch)get('commissionNotice').textContent='Не удалось загрузить начисления. Обновите отчёт.';}
+ }catch{if(who===session&&epoch===commissionEpoch){get('commissionResults').hidden=true;get('commissionNotice').textContent='Не удалось загрузить начисления. Обновите отчёт.';}}
 }
 function rateDraftValue(input){
  const v=Number(input.value);
@@ -2693,7 +2738,9 @@ async function loadCommissionRates(who,force=false){
  try{
   const rows=await request('/rest/v1/rpc/mira_master_rate_list',who.access_token,{});
   if(!commissionAllowed(who)||epoch!==commissionRateEpoch||!financePanel.open||!force&&(commissionRateBusy||commissionDrafts.size))return;
-  commissionRateData=rows;get('commissionConfig').hidden=false;drawCommissionRates(who);
+  get('commissionConfig').hidden=false;
+  if(!force&&commissionRows.childElementCount&&JSON.stringify(rows)===JSON.stringify(commissionRateData))return;
+  commissionRateData=rows;drawCommissionRates(who);
  }catch{if(commissionAllowed(who)&&epoch===commissionRateEpoch){get('commissionRateNotice').textContent='Не удалось загрузить список мастеров. Обновите отчёт.';}}
 }
 
@@ -2826,14 +2873,14 @@ function payCard(who,epoch,r){
 }
 async function loadPay(message=''){
  const who=session;if(!who||payBusy||payPanel.hidden)return;
- const epoch=++payEpoch;payList.replaceChildren();payList.inert=false;payStatus.textContent='Загружаем…';get('payRefresh').disabled=true;
+ const epoch=++payEpoch;payList.inert=true;if(!payList.childElementCount)payStatus.textContent='Загружаем…';get('payRefresh').disabled=true;
  try{
   const rows=await request('/rest/v1/rpc/mira_pay_summary',who.access_token,{});
   if(who!==session||epoch!==payEpoch)return;
-  payStatus.textContent=rows.length?message:'Нет доступных мастеров.';
+  payList.replaceChildren();payStatus.textContent=rows.length?message:'Нет доступных мастеров.';
   for(const row of rows)payCard(who,epoch,row);
  }catch{if(who===session&&epoch===payEpoch)payStatus.textContent=message+' Не удалось загрузить остатки. Нажмите «Обновить».';}
- finally{if(epoch===payEpoch)get('payRefresh').disabled=false;}
+ finally{if(epoch===payEpoch){payList.inert=false;get('payRefresh').disabled=false;}}
 }
 payPanel.ontoggle=()=>{if(payPanel.open)loadPay();};
 get('payRefresh').onclick=()=>loadPay();
@@ -2899,13 +2946,15 @@ function stHistory(rows){
 async function stLoad(msg=''){
  if(!stAllowed()||stBusy)return;
  const who=session,epoch=++stEpoch,hist=st('Filter').value==='history';
- st('Status').textContent='Загружаем склад…';st('Rows').replaceChildren();st('Pages').hidden=true;st('Find').hidden=hist;
+ st('Rows').inert=true;st('Pages').inert=true;
+ if(!st('Rows').childElementCount)st('Status').textContent='Загружаем склад…';st('Find').hidden=hist;
  try{
   const result=await stCall(who,hist?{op:'history',offset:stPage*20}:{op:'list'});
   if(who!==session||epoch!==stEpoch)return;
   if(hist)stHistory(result);else{stList=result;stDraw()}
   st('Status').textContent=msg;
- }catch{if(who===session&&epoch===stEpoch)st('Status').textContent=msg+' Не удалось загрузить склад. Нажмите «Обновить».'}
+ }catch{if(who===session&&epoch===stEpoch){st('Rows').replaceChildren();st('Pages').hidden=true;st('Status').textContent=msg+' Не удалось загрузить склад. Нажмите «Обновить».'}}
+ finally{if(epoch===stEpoch&&!stBusy){st('Rows').inert=false;st('Pages').inert=false}}
 }
 function stHint(){
  if(!stDraft)return;
