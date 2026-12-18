@@ -417,6 +417,27 @@ details[open]>summary::after{transform:rotate(180deg)}
 select:not([hidden]){font:inherit;max-width:100%;border:1px solid var(--mira-line,#eadce2);border-radius:12px;min-height:44px;color:var(--mira-ink,#33242a);background:var(--mira-surface,#fff);padding:9px}
 @supports (appearance:base-select){select:not([hidden]),select:not([hidden])::picker(select){appearance:base-select}select::picker(select){border:1px solid var(--mira-line,#eadce2);border-radius:14px;padding:5px;background:var(--mira-surface,#fff);color:var(--mira-ink,#33242a)}option{padding:11px;border-radius:9px}option:checked,option:hover{background:var(--mira-soft,#f6e9ee);color:var(--mira-accent,#713449)}}
 @media(max-width:480px){#prefThemeOptions>div{grid-template-columns:repeat(2,minmax(0,1fr))}#prefThemeOptions span{flex-direction:row}#prefThemeOptions span::before{width:23px;height:23px}#prefDensityOptions>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr))}}
+
+#payPanel{--pay:var(--mira-accent,#713449);--soft:var(--mira-soft,#f5e9ee);--edge:var(--mira-line,#eadce2);border:1px solid var(--edge);border-radius:22px}
+#payPanel summary{color:var(--pay);font-weight:650;font-size:17px;padding:5px}
+#payPanel .payTop,#payPanel .payLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0}
+#payPanel small,#payPanel p{color:var(--mira-muted,#735564);font-size:13px;overflow-wrap:anywhere}
+#payPanel button{padding:10px 13px;min-height:42px;color:var(--pay);background:var(--soft);font-size:14px}
+#payPanel .payMain{color:white;background:var(--pay)}
+#payPanel .payItem{border-top:1px solid var(--edge);padding:12px 0;overflow-wrap:anywhere}
+#payPanel h3{margin:0 0 10px;font-size:16px}
+#payPanel .payNumbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#payPanel .payNumbers div{padding:11px;border-radius:14px;background:var(--mira-surface,#fcf7f9)}
+#payPanel .payNumbers div:last-child{grid-column:1/-1;background:var(--soft);font-size:21px;color:var(--pay)}
+#payPanel b{display:block;font-variant-numeric:tabular-nums}
+#payPanel form{padding:12px;box-shadow:none;margin:8px 0;border:1px solid var(--edge)}
+#payPanel label{margin-bottom:10px;font-size:14px}
+#payPanel input{font-size:16px;padding:10px}
+#payPanel .payHistory{border-left:2px solid var(--edge);padding-left:10px}
+#payPanel .payHistory button{font-size:13px}
+#payPanel .payHistory p{margin:5px 0}
+:root[data-mira-density=compact] #payPanel{margin:10px 0;padding:11px}
+:root[data-mira-density=compact] #payPanel .payNumbers div{padding:7px 10px}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></header>
@@ -527,6 +548,12 @@ select:not([hidden]){font:inherit;max-width:100%;border:1px solid var(--mira-lin
 <div id="expensePager" hidden><button type="button" id="expensePrev">Назад</button><span id="expensePage"></span><button type="button" id="expenseNext">Далее</button></div>
 </section>
 </div>
+</details>
+<details id="payPanel" hidden>
+<summary id="payTitle">Выплаты мастерам</summary>
+<div class="payTop"><small>За всё время</small><button type="button" id="payRefresh">Обновить</button></div>
+<p id="payStatus" role="status"></p>
+<div id="payList"></div>
 </details>
 <details id="ratePanel" hidden>
 <summary>Услуги и цены</summary>
@@ -768,7 +795,7 @@ async function request(path,token,body){
     return response.status===204 ? null : response.json();
 }
 function signOut(message){
-    clearRates();clearFinance();clearPreferences();resetBook();get('showClients').hidden=true;
+    resetPay();clearRates();clearFinance();clearPreferences();resetBook();get('showClients').hidden=true;
     if(miraBox.open)miraBox.close("no");
     get('retryLogin').hidden=true;
     clearTeam();
@@ -1093,7 +1120,7 @@ async function openAccount(data,person){
         data.role=person.role;
         loadPreferences(data);
         panel.hidden=data.role!=='admin';
-        ratePanel.hidden=false;get('financePanel').hidden=false;setFinancePeriod('day',false);get('financeScope').textContent=data.role==='admin'?'Вся студия · по дате выполненных визитов':'Только мои визиты · по дате записи';get('visitNav').hidden=data.role!=='admin';setPending(false);
+        payPanel.hidden=false;get('payTitle').textContent=data.role==='admin'?'Выплаты мастерам':'Мои выплаты';ratePanel.hidden=false;get('financePanel').hidden=false;setFinancePeriod('day',false);get('financeScope').textContent=data.role==='admin'?'Вся студия · по дате выполненных визитов':'Только мои визиты · по дате записи';get('visitNav').hidden=data.role!=='admin';setPending(false);
         data.slug=person.artist_slug;
         data.artist=data.role==='master'?data.slug:null;
         get('scope').textContent=(data.role==='admin'?'Все мастера и записи без назначения':'Только мои записи')+' · Время Ташкента';
@@ -2478,6 +2505,85 @@ get('prefSave').onclick=async()=>{
  }catch{if(who===session&&epoch===prefEpoch)prefStatus.textContent='Не удалось сохранить. Изменения пока только на этой странице. Повторите попытку.';}
  finally{if(who===session&&epoch===prefEpoch){prefBusy=false;syncPreferenceButtons();}}
 };
+
+const payPanel=get('payPanel'),payList=get('payList'),payStatus=get('payStatus');
+let payEpoch=0,payBusy=false;
+function resetPay(){
+ payEpoch++;payBusy=false;payPanel.hidden=true;payPanel.open=false;payList.replaceChildren();payList.inert=false;payStatus.textContent='';get('payRefresh').disabled=false;
+}
+function payField(parent,title,type){
+ const field=miraNode(miraNode(parent,'label',title),'input');field.required=true;field.type=type;return field;
+}
+function payCard(who,epoch,r){
+ const admin=who.role==='admin',alive=()=>who===session&&payEpoch===epoch;
+ const balance=BigInt(r.earned)-BigInt(r.paid),card=miraNode(payList,'section','','payItem');
+ if(admin)miraNode(card,'h3',r.name+(r.active?'':' · архив'));
+ const numbers=miraNode(card,'div','','payNumbers');
+ for(const [label,value] of [['Начислено',r.earned],['Выплачено',r.paid],[balance<0n?'Переплата':'К выплате',balance<0n?-balance:balance]]){
+  const part=miraNode(numbers,'div');miraNode(part,'small',label);miraNode(part,'b',finMoney(value));
+ }
+ if(r.missing)miraNode(card,'p','В расчёт не вошли визиты без суммы или ставки — '+r.missing+'.');
+ const actions=miraNode(card,'div','','payLine');
+ const notice=miraNode(card,'p');notice.setAttribute('role','status');
+ async function change(path,body,question,action,ok){
+  if(!admin||!alive()||payBusy||!await miraConfirm(question,action)||!alive()||payBusy)return;
+  payBusy=true;payList.inert=true;get('payRefresh').disabled=true;notice.textContent='Сохраняем…';
+  try{
+   const res=await request('/rest/v1/rpc/'+path,who.access_token,body);
+   if(!alive())return;
+   if(res==='saved'||res==='cancelled'){payBusy=false;await loadPay(ok);return;}
+   notice.textContent=res==='excess'?'Сумма больше остатка. Обновите данные.':'Проверьте дату, сумму и актуальность записи.';
+  }catch{if(alive())notice.textContent='Сохранение не подтверждено. Обновите историю перед повторной записью.';}
+  finally{if(alive()){payBusy=false;payList.inert=false;get('payRefresh').disabled=false;}}
+ }
+ if(admin&&balance>0n){
+  const form=miraNode(card,'form');form.hidden=true;
+  const day=payField(form,'Когда выдали деньги','date');day.value=day.max=today();
+  const amount=payField(form,'Выдано, сум','number');amount.min='1';amount.step='1';amount.max=String(balance>999999999999n?999999999999n:balance);amount.inputMode='numeric';
+  miraNode(form,'small','Только для учёта. Деньги не переводятся.');
+  const foot=miraNode(form,'div','','payLine');
+  const save=miraNode(foot,'button','Записать выплату','payMain');save.type='submit';
+  miraBtn(foot,'Закрыть',()=>form.hidden=true);
+  miraBtn(actions,'Отметить выплату',()=>{form.hidden=!form.hidden;if(!form.hidden)amount.focus();},'payMain');
+  let ticket;
+  form.onsubmit=async e=>{
+   e.preventDefault();if(!form.reportValidity())return;
+   const sum=Number(amount.value),date=day.value,key=date+'|'+sum;
+   if(ticket?.key!==key)ticket={key,id:crypto.randomUUID()};
+   await change('mira_record_pay',{p_id:ticket.id,p_master:r.id,p_amount:sum,p_day:date},'Подтверждаете, что '+r.name+' получил(а) '+finMoney(sum)+' за '+localDay(date)+'?','Подтвердить','Выплата записана.');
+  };
+ }
+ const history=miraNode(card,'div','','payHistory');history.hidden=true;
+ let seq=0;
+ async function page(offset){
+  const index=++seq;history.textContent='Загружаем…';
+  try{
+   const rows=await request('/rest/v1/rpc/mira_pay_history',who.access_token,{p_master:r.id,p_offset:offset});
+   if(!alive()||seq!==index)return;
+   history.replaceChildren();if(!rows.length)miraNode(history,'p','Выплат пока нет.');
+   for(const row of rows.slice(0,10)){
+    const line=miraNode(history,'div','','payLine');miraNode(line,'small',localDay(row.paid_on)+(row.cancelled?' · Отменено':''));miraNode(line,'b',finMoney(row.amount));
+    if(admin&&!row.cancelled)miraBtn(line,'Отменить запись',()=>change('mira_cancel_pay',{p_id:row.id},'Отменить запись о выплате '+finMoney(row.amount)+' мастеру «'+r.name+'» от '+localDay(row.paid_on)+'? Сумма вернётся в остаток.','Отменить запись','Запись отменена.'));
+   }
+   if(offset>0)miraBtn(history,'Назад',()=>page(offset-10));
+   if(rows.length>10)miraBtn(history,'Далее',()=>page(offset+10));
+  }catch{if(alive()&&seq===index)history.textContent='Не удалось открыть историю. Повторите попытку.';}
+ }
+ const toggle=miraBtn(actions,'История',()=>{history.hidden=!history.hidden;toggle.setAttribute('aria-expanded',String(!history.hidden));if(!history.hidden)page(0);});toggle.setAttribute('aria-expanded','false');
+}
+async function loadPay(message=''){
+ const who=session;if(!who||payBusy||payPanel.hidden)return;
+ const epoch=++payEpoch;payList.replaceChildren();payList.inert=false;payStatus.textContent='Загружаем…';get('payRefresh').disabled=true;
+ try{
+  const rows=await request('/rest/v1/rpc/mira_pay_summary',who.access_token,{});
+  if(who!==session||epoch!==payEpoch)return;
+  payStatus.textContent=rows.length?message:'Нет доступных мастеров.';
+  for(const row of rows)payCard(who,epoch,row);
+ }catch{if(who===session&&epoch===payEpoch)payStatus.textContent=message+' Не удалось загрузить остатки. Нажмите «Обновить».';}
+ finally{if(epoch===payEpoch)get('payRefresh').disabled=false;}
+}
+payPanel.ontoggle=()=>{if(payPanel.open)loadPay();};
+get('payRefresh').onclick=()=>loadPay();
 
 if(!inviteToken&&!separateLogin)resume();
 </script>
