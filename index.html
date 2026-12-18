@@ -332,6 +332,13 @@ input.miraDate::-webkit-calendar-picker-indicator{display:none}
 #booking #servicesList small{font-size:12px}
 #booking #servicesList button{overflow-wrap:anywhere;min-width:0}
 #profiles article[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){
+ #booking button:not(.close),#booking .person .face{transition:background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,opacity .16s ease}
+ #booking #artistList[aria-busy=true]{opacity:.65}
+ #booking #artistList{transition:opacity .18s ease}
+ #booking button:active:not(:disabled){scale:.985}
+}
+@media(hover:none){.btn:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -699,9 +706,9 @@ function personTile(name,photo){
 function revealPerson(list){
     requestAnimationFrame(()=>{
         const selected=list.querySelector('[aria-pressed=true]');
-        if(!selected){list.scrollLeft=0;return}
+        if(!selected)return;
         const shift=selected.getBoundingClientRect().left-list.getBoundingClientRect().left;
-        list.scrollLeft+=shift-(list.clientWidth-selected.offsetWidth)/2;
+        if(shift<0||shift+selected.offsetWidth>list.clientWidth)list.scrollBy({left:shift-(list.clientWidth-selected.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     });
 }
 let workDay='',workHours=null,workSeq=0,workFailed=false,shiftNotice=false;
@@ -721,7 +728,7 @@ function shiftAvailable(at){
 }
 const shiftHint=document.createElement('div');
 shiftHint.setAttribute('role','status');shiftHint.style.cssText='font-size:14px;margin:8px 0;line-height:1.45';
-day.closest('.when').after(shiftHint);
+shiftHint.style.minHeight='1.45em';day.closest('.when').after(shiftHint);
 function markShift(){
  const id=form.elements.artist.value;
  let note='';
@@ -745,14 +752,24 @@ function syncShifts(){
 }
 async function readHours(force=false){
  const d=dayKey();if(!force&&d===workDay&&!workFailed)return;
- const seq=++workSeq;workDay=d;workHours=null;workFailed=false;shiftNotice=false;
- syncShifts();if(dialog.open)refreshTiles();
+ const seq=++workSeq;
+ const previous=workHours,previousDay=workDay;
+ workDay=d;workFailed=false;shiftNotice=false;
+ const picker=document.getElementById('artistList');
+ const changing=previousDay!==d||!previous;
+ if(changing){
+  workHours=null;
+  picker.inert=true;picker.setAttribute('aria-busy','true');
+  if(dialog.open)updateTime();
+ }
  try{
  const res=await fetch(apiBase+'rpc/mira_day_hours',{method:'POST',headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB','Content-Type':'application/json'},body:JSON.stringify({d}),cache:'no-store',signal:AbortSignal.timeout(9000)});
  if(!res.ok)throw Error();
  const h=await res.json();if(seq!==workSeq)return;
  workHours=h;
- }catch{if(seq!==workSeq)return;workFailed=true}
+ }catch{if(seq!==workSeq)return;workFailed=true;workHours=null}
+ picker.inert=false;picker.removeAttribute('aria-busy');
+ if(!changing&&!workFailed&&JSON.stringify(previous)===JSON.stringify(workHours))return;
  syncShifts();if(dialog.open)refreshTiles();
 }
 function artistTiles(field,box){
@@ -769,17 +786,25 @@ function artistTiles(field,box){
         revealPerson(box);
     };
     any.onclick=()=>{shiftNotice=false;document.getElementById('serviceHint').textContent='';field.value='';sync();paintServices()};
-    for(const option of Array.from(field.options).slice(1)){
+    const keep=new Set();
+ for(const option of Array.from(field.options).slice(1)){
         if(!onDuty(option.value))continue;
   const photo=artists.find(p=>p.slug===option.value)?.photos.find(p=>p.slot===0);
-        const tile=personTile(option.textContent,photo?.photo);
+        let tile=[...box.children].find(n=>n.value===option.value);
+  if(!tile||tile.tileName!==option.textContent||tile.tilePhoto!==photo?.photo){
+   const old=tile;tile=personTile(option.textContent,photo?.photo);
+   tile.tileName=option.textContent;tile.tilePhoto=photo?.photo;
+   if(old)old.replaceWith(tile);
+  }
         tile.value=option.value;
         const person=artists.find(p=>p.slug===option.value);
         tile.disabled=!!person?.services && !selectedServices.every(x=>person.services.includes(x));
         tile.onclick=()=>{shiftNotice=false;document.getElementById('serviceHint').textContent='';field.value=option.value;sync();paintServices()};
-        box.append(tile);
-    }
-    sync();
+        keep.add(tile);
+  if(tile.parentNode!==box)box.append(tile);
+ }
+ for(const old of [...box.children])if(!keep.has(old))old.remove();
+ sync();
 }
 let selectedServices=[],priceList=null,priceLoading=false,priceReadAt=0;
 const rateWords={
@@ -861,6 +886,7 @@ function updatePriceLabels(){
 }
 async function fetchPrices(){
  if(priceLoading)return;
+ const prevVersion=priceList?.version;
  priceLoading=true;const retry=document.getElementById('retryRates');retry.hidden=true;
  try{
   const response=await fetch(apiBase+'rpc/mira_price_list',{method:'POST',headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB','Content-Type':'application/json'},body:JSON.stringify({for_admin:false}),cache:'no-store',signal:AbortSignal.timeout(12000)});
@@ -869,7 +895,7 @@ async function fetchPrices(){
   priceList=list;priceReadAt=Date.now();
  }catch{priceList=null;retry.hidden=false;retry.textContent=rw(8)}
  finally{
-  priceLoading=false;updatePriceLabels();if(artists.length)renderArtists();else if(dialog.open)refreshTiles();
+  priceLoading=false;if(!prevVersion||prevVersion!==priceList?.version){updatePriceLabels();if(artists.length)renderArtists();else if(dialog.open)refreshTiles()}
  }
 }
 document.getElementById('retryRates').onclick=fetchPrices;
@@ -879,29 +905,36 @@ document.addEventListener('visibilitychange',()=>{
 function paintServices(){
  const field=form.elements.service,box=document.getElementById('servicesList'),id=form.elements.artist.value;
  document.querySelector('#serviceLabel span').textContent=rw(11);
- box.replaceChildren();
+ const keep=new Set();
  for(const option of field.options){
   const value=option.value,on=selectedServices.includes(value);
   if(!on&&priceList&&!priceSummary([value],''))continue;
   const q=priceSummary([value],id);
-  const b=miraBtn(box,'',()=>{
+  let b=[...box.children].find(el=>el.value===value);
+  if(!b){b=miraBtn(box,'',null);miraNode(b,'strong',option.textContent)}
+  keep.add(b);
+  b.onclick=()=>{
    selectedServices=on?selectedServices.filter(x=>x!==value):[...selectedServices,value];
    field.value=selectedServices[0]||field.options[0].value;
    hint.textContent='';refreshTiles();
-   [...box.children].find(btn=>btn.value===value)?.focus({preventScroll:true});
-  });
+  };
   b.value=value;b.setAttribute('aria-pressed',String(on));
   b.disabled=!!priceList&&!q&&!on;
-  miraNode(b,'strong',option.textContent);
-  if(q)miraNode(b,'small',q.label);
+  const label=b.querySelector('strong');
+  if(label.textContent!==option.textContent)label.textContent=option.textContent;
+  const sub=b.querySelector('small');
+  if(!q)sub?.remove();
+  else if(!sub)miraNode(b,'small',q.label);
+  else if(sub.textContent!==q.label)sub.textContent=q.label;
  }
+ for(const old of [...box.children])if(!keep.has(old))old.remove();
  qBox.textContent=!priceList?(priceLoading?rw(7):''):!selectedServices.length?rw(4):quoteText()||rw(5);
  document.getElementById('nextStep').disabled=!priceSummary(selectedServices,id);
  updateTime();
 }
 function refreshTiles(){
  const f=form.elements.artist,box=document.getElementById('artistList');
- box.replaceChildren();artistTiles(f,box);paintServices();
+ if(workHours||workFailed)artistTiles(f,box);paintServices();
 }
 for(const slot of ['10:00','13:00','16:00','19:00']){
     const b=document.createElement('button');
@@ -971,7 +1004,7 @@ function updateTime() {
 markShift();
 }
 function showBooking() {
-    if(!priceLoading&&Date.now()-priceReadAt>30000){priceList=null;fetchPrices()}
+    if(!priceLoading&&Date.now()-priceReadAt>30000){fetchPrices()}
     document.getElementById('serviceHint').textContent='';
     const preferred=artists.find(p=>p.slug===form.elements.artist.value);
     if(preferred?.services)selectedServices=selectedServices.filter(x=>preferred.services.includes(x));
@@ -1001,7 +1034,7 @@ function showBooking() {
         number.textContent = date.getUTCDate();
         button.append(number);
         button.onclick = () => {
-            day.value = button.value;readHours(true);
+            if(day.value===button.value&&!workFailed)return;day.value = button.value;readHours();
             updateTime();
         };
         days.append(button);
