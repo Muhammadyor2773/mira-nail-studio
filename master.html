@@ -12,10 +12,10 @@ header,.row{display:flex;align-items:center;justify-content:space-between;gap:12
 header{border-bottom:1px solid var(--mira-line,#decec6);padding-bottom:20px}
 .brand,h1{font:normal 34px Georgia,serif}
 .brand{letter-spacing:5px}.brand small{font:12px system-ui;letter-spacing:4px}
-form,article{background:white;border:1px solid var(--mira-line,#eadfd9);border-radius:16px;padding:20px;margin:16px 0}
+form,article{background:var(--mira-surface,#fff);border:1px solid var(--mira-line,#eadfd9);border-radius:16px;padding:20px;margin:16px 0}
 label{display:block;margin-bottom:16px}
 input,button{font:inherit;border-radius:10px;padding:12px 16px}
-input{display:block;width:100%;border:1px solid var(--mira-alt,#baa9a0);margin-top:6px;background:white;color:inherit}
+input{display:block;width:100%;border:1px solid var(--mira-alt,#baa9a0);margin-top:6px;background:var(--mira-surface,#fff);color:inherit}
 button{cursor:pointer;background:var(--mira-accent,#604338);border:0;color:white}
 button:disabled{opacity:.6}
 a,#status,small{color:var(--mira-muted,#73584d)}
@@ -37,22 +37,22 @@ article small{color:var(--mira-accent,#713449);font-weight:600}
 #date{width:100%;margin:0;text-align:center}
 .dates button{padding:0;font-size:24px;height:44px}
 #schedule .row{gap:6px}
-#schedule .row button{background:white;color:var(--mira-accent,#713449);border:1px solid var(--mira-line,#e7d6da);font-size:14px;padding:11px 12px;flex:1}
+#schedule .row button{background:var(--mira-surface,#fff);color:var(--mira-accent,#713449);border:1px solid var(--mira-line,#e7d6da);font-size:14px;padding:11px 12px;flex:1}
 #scope{font-size:14px;color:var(--mira-accent,#713449)}
-details{margin:20px 0;padding:15px;border-radius:18px;background:#fff}
+details{margin:20px 0;padding:15px;border-radius:18px;background:var(--mira-surface,#fff)}
 summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
 h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 [hidden]{display:none!important}
 #pending{margin:14px 0 0;width:100%;background:var(--mira-soft,#f1e0e6);color:var(--mira-accent,#652b42)}
 #pending[aria-pressed=true]{background:var(--mira-accent,#713449);color:white}
 .assign{display:flex;flex-wrap:wrap;gap:10px;border-top:1px solid var(--mira-line,#eadfe2);padding-top:15px;margin-top:15px}
-.assign select{font:inherit;padding:10px;flex:1;min-width:min(190px,100%);background:#fff;border:1px solid var(--mira-line,#d9c9d0);border-radius:12px;color:inherit}
+.assign select{font:inherit;padding:10px;flex:1;min-width:min(190px,100%);background:var(--mira-surface,#fff);border:1px solid var(--mira-line,#d9c9d0);border-radius:12px;color:inherit}
 .assign small{width:100%}
 #noticeAssign{color:var(--mira-accent,#713449);font-weight:600}
 #noticeAssign:empty{display:none}
 #team{margin:16px 0;overflow-wrap:anywhere}#team summary{cursor:pointer;color:var(--mira-accent,#713449);font-weight:600}#teamMsg{color:var(--mira-accent,#713449)}#reloadTeam{background:transparent;color:var(--mira-accent,#713449);padding:6px 0}
 #newMaster{margin:18px 0;padding:16px;background:var(--mira-surface,#fff8fa);border-radius:16px}
-#newMaster select{display:block;width:100%;font:inherit;color:inherit;background:white;border:1px solid var(--mira-line,#dacbd0);border-radius:12px;padding:12px;margin-top:6px}
+#newMaster select{display:block;width:100%;font:inherit;color:inherit;background:var(--mira-surface,#fff);border:1px solid var(--mira-line,#dacbd0);border-radius:12px;padding:12px;margin-top:6px}
 #newMaster label{display:block;margin:12px 0}
 #masterResult{overflow-wrap:anywhere;color:var(--mira-accent,#713449)}
 .staffRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--mira-line,#eadde2)}
@@ -84,7 +84,7 @@ h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 #people{border:1px solid var(--mira-line,#e8d8de);margin-bottom:24px}
 #people summary{font-weight:600;color:var(--mira-accent,#713449);padding:7px}
 #people .hint,#staffStatus,#roster p{font-size:14px;color:var(--mira-muted,#664a55)}
-#people select{display:block;width:100%;margin-top:7px;border-radius:12px;border:1px solid var(--mira-line,#dacbd0);padding:12px;font:inherit;background:white}
+#people select{display:block;width:100%;margin-top:7px;border-radius:12px;border:1px solid var(--mira-line,#dacbd0);padding:12px;font:inherit;background:var(--mira-surface,#fff)}
 #people button{font-size:14px;margin:5px 4px 0 0;padding:11px 14px}
 #cancelStaff,#reloadStaff,#hideLink,#roster button{color:var(--mira-accent,#713449);background:var(--mira-soft,#f5e9ed)}
 #people fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
@@ -128,7 +128,7 @@ input::file-selector-button{border:0;border-radius:22px;background:var(--mira-so
 #skills label{margin:6px 0}
 .miraSet label:has(:checked),#skills label:has(:checked){background:var(--mira-soft,#f9e9ef);border-color:var(--mira-alt,#b57a90);color:var(--mira-accent,#64263e)}
 .miraSet label:hover,#skills label:hover{border-color:var(--mira-alt,#b57a90)}
-.miraSet input,#skills input,#remember{appearance:none;display:grid;place-content:center;flex:none;width:21px;height:21px;border:1px solid var(--mira-alt,#ccafbb);background:#fff;border-radius:50%;padding:0;margin:0;cursor:pointer}
+.miraSet input,#skills input,#remember{appearance:none;display:grid;place-content:center;flex:none;width:21px;height:21px;border:1px solid var(--mira-alt,#ccafbb);background:var(--mira-surface,#fff);border-radius:50%;padding:0;margin:0;cursor:pointer}
 #skills input,#remember{border-radius:7px}
 .miraSet input:checked,#skills input:checked,#remember:checked{background:var(--berry);border-color:var(--berry)}
 input:is([type=radio],[type=checkbox]):checked::after{content:"";width:5px;height:10px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
@@ -176,7 +176,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 .clientBox dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 15px;margin:14px 0 0;border-top:1px solid var(--mira-line,#ebd8de);padding-top:12px;font-size:14px}
 .clientBox dt{color:var(--mira-muted,#805a68)}.clientBox dd{margin:0;font-weight:500}
 .clientBox .contactLinks{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
-.clientBox .contactLinks a{display:grid;place-content:center;text-align:center;text-decoration:none;flex:1 1 145px;min-height:44px;border:1px solid var(--mira-alt,#d9afbf);color:var(--mira-accent,#702f47);border-radius:24px;background:#fff;font-size:14px;font-weight:600;padding:8px}
+.clientBox .contactLinks a{display:grid;place-content:center;text-align:center;text-decoration:none;flex:1 1 145px;min-height:44px;border:1px solid var(--mira-alt,#d9afbf);color:var(--mira-accent,#702f47);border-radius:24px;background:var(--mira-surface,#fff);font-size:14px;font-weight:600;padding:8px}
 .clientBox .contactLinks a:first-child{background:var(--mira-accent,#713449);color:white;border-color:var(--mira-accent,#713449)}
 .clientBox .contactLinks a:hover{box-shadow:0 3px 10px color-mix(in srgb,var(--mira-ink,#792347) 13%,transparent)}
 .clientBox p{font-size:13px;color:var(--mira-muted,#715460);margin-top:12px}
@@ -190,7 +190,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 #clientScreen button{font-size:14px;min-height:44px;padding:10px 15px}
 #clientScreen .row button[aria-pressed=true],#clientScreen .mainSave{background:var(--mira-accent,#713449);color:white}
 #bookFilter .row{margin-top:10px}
-#bookList .entry{width:100%;display:block;text-align:left;border-radius:18px;background:#fff;color:var(--mira-ink,#42252f);border:1px solid var(--mira-line,#ecdae0);margin:10px 0;padding:16px;overflow-wrap:anywhere}
+#bookList .entry{width:100%;display:block;text-align:left;border-radius:18px;background:var(--mira-surface,#fff);color:var(--mira-ink,#42252f);border:1px solid var(--mira-line,#ecdae0);margin:10px 0;padding:16px;overflow-wrap:anywhere}
 #bookList .entry:hover{border-color:var(--mira-alt,#b5778f)}
 #bookList .entry strong{display:block;font:normal 21px Georgia;margin-bottom:4px}
 #bookList .entry small{display:block;margin-top:6px;font-weight:400}
@@ -208,7 +208,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 #clientScreen .story button{margin:5px 6px 3px 0}
 #clientScreen .soft{background:var(--mira-soft,#f5e6ed);color:var(--mira-accent,#713449)}
 #clientScreen .profileLinks{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-#clientScreen .profileLinks a{padding:10px 13px;color:var(--mira-accent,#713449);border:1px solid var(--mira-line,#dcbfcc);border-radius:24px;text-decoration:none;background:white;font-size:14px}
+#clientScreen .profileLinks a{padding:10px 13px;color:var(--mira-accent,#713449);border:1px solid var(--mira-line,#dcbfcc);border-radius:24px;text-decoration:none;background:var(--mira-surface,#fff);font-size:14px}
 #clientScreen .clientBox{overflow-wrap:anywhere}
 #bookList{scroll-margin-top:10px}
 #clientScreen .row{flex-wrap:wrap}
@@ -250,7 +250,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 .miraSheet p,#rateStatus{overflow-wrap:anywhere}
 @media(max-width:520px){#ratePanel .priceRow:not(.myRow) .serviceTitle{grid-column:1/-1}#ratePanel .serviceTitle b{flex:1 1 100px}}
 /* Portfolio controls */
-#portfolio{padding:18px;border:1px solid var(--mira-line,#efdee4);background:#fff;border-radius:24px;box-shadow:0 12px 40px color-mix(in srgb,var(--mira-ink,#4c2630) 3%,transparent)}
+#portfolio{padding:18px;border:1px solid var(--mira-line,#efdee4);background:var(--mira-surface,#fff);border-radius:24px;box-shadow:0 12px 40px color-mix(in srgb,var(--mira-ink,#4c2630) 3%,transparent)}
 #portfolio>summary{font-size:18px;font-weight:650;color:var(--mira-accent,#512c3b)}
 #portfolio .portfolioBody{margin-top:18px}
 #portfolio .galleryPanel{margin:0 0 12px;padding:15px;background:var(--mira-surface,#fffafb);border:1px solid var(--mira-line,#eadce2);box-shadow:none;border-radius:19px}
@@ -270,7 +270,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 #portfolio .galleryHeader{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 8px}
 #portfolio .galleryHeader small{font-size:11px}
 #portfolio #photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#portfolio .galleryCard{border:1px solid var(--mira-line,#eadde2);border-radius:16px;padding:6px;background:#fff;min-width:0;overflow:hidden}
+#portfolio .galleryCard{border:1px solid var(--mira-line,#eadde2);border-radius:16px;padding:6px;background:var(--mira-surface,#fff);min-width:0;overflow:hidden}
 #portfolio #photos img{display:block;aspect-ratio:1;object-fit:cover;border-radius:11px;width:100%}
 #portfolio .galleryActions{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px}
 #portfolio .galleryActions button,#portfolio .galleryPlain{background:var(--mira-soft,#f5edf0);color:var(--mira-accent,#734457);font-size:13px;padding:7px 4px;border-radius:9px}
@@ -280,7 +280,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 @media(min-width:540px){#portfolio #photos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:370px){#avatarUpload{grid-template-columns:72px minmax(0,1fr);gap:9px}#portfolio .avatarPreview{width:72px}}
 /* Finance report */
-#financePanel{border:1px solid var(--mira-line,#e8d8df);border-radius:24px;padding:15px;background:#fff;box-shadow:0 8px 30px color-mix(in srgb,var(--mira-ink,#512638) 3%,transparent)}
+#financePanel{border:1px solid var(--mira-line,#e8d8df);border-radius:24px;padding:15px;background:var(--mira-surface,#fff);box-shadow:0 8px 30px color-mix(in srgb,var(--mira-ink,#512638) 3%,transparent)}
 #financePanel>summary{color:var(--mira-accent,#713449);font-weight:650;padding:6px;font-size:16px}
 #financePanel .finBody{margin-top:16px}
 #financePanel .finScope,#financePanel #financeNotice,#financePanel .finHelp{color:var(--mira-muted,#785b67);font-size:13px;margin:8px 0;overflow-wrap:anywhere}
@@ -318,7 +318,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 #expensePanel .expenseTotalBox p{font-size:12px;color:var(--mira-muted,#785966);margin:4px 0 0}
 #expensePanel #expenseForm{padding:13px;border:1px solid var(--mira-line,#eadce2);background:var(--mira-surface,#fcf8f9);border-radius:17px;box-shadow:none;margin:10px 0}
 #expensePanel #expenseForm label{font-size:13px;color:var(--mira-ink,#694555);font-weight:550}
-#expensePanel #expenseForm select,#expensePanel #expenseForm textarea{display:block;width:100%;padding:10px;border:1px solid var(--mira-line,#dacbd0);background:#fff;border-radius:12px;font:inherit;color:inherit;margin-top:6px}
+#expensePanel #expenseForm select,#expensePanel #expenseForm textarea{display:block;width:100%;padding:10px;border:1px solid var(--mira-line,#dacbd0);background:var(--mira-surface,#fff);border-radius:12px;font:inherit;color:inherit;margin-top:6px}
 #expensePanel #expenseForm textarea{resize:vertical;min-height:64px}
 #expensePanel .expenseInputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 #expensePanel .expenseInputs input{padding:10px 6px;font-size:14px}
@@ -395,7 +395,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 .miraOptions>div{display:flex;flex-wrap:wrap;gap:7px}
 #personalPrefs .miraOptions label,#expensePanel #expenseForm .miraOptions label{display:flex;position:relative;cursor:pointer;margin:0;min-width:0;max-width:100%;color:var(--mira-ink,#33242a);font:500 14px/1.3 system-ui}
 .miraOptions label input[type=radio]{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
-.miraOptions label span{padding:10px 13px;min-height:44px;display:flex;gap:7px;justify-content:center;align-items:center;text-align:center;border:1px solid var(--mira-line,#e2d1d7);background:white;border-radius:14px;width:100%;overflow-wrap:anywhere}
+.miraOptions label span{padding:10px 13px;min-height:44px;display:flex;gap:7px;justify-content:center;align-items:center;text-align:center;border:1px solid var(--mira-line,#e2d1d7);background:var(--mira-surface,#fff);border-radius:14px;width:100%;overflow-wrap:anywhere}
 .miraOptions label input:checked+span{color:var(--pick);background:var(--mira-soft,#f6e9ee);border-color:var(--pick);box-shadow:inset 0 0 0 .5px var(--pick);font-weight:650}
 .miraOptions label input:focus-visible+span{outline:2px solid var(--pick);outline-offset:3px}
 .miraOptions:disabled{opacity:.65}
@@ -438,20 +438,33 @@ select:not([hidden]){font:inherit;max-width:100%;border:1px solid var(--mira-lin
 #payPanel .payHistory p{margin:5px 0}
 :root[data-mira-density=compact] #payPanel{margin:10px 0;padding:11px}
 :root[data-mira-density=compact] #payPanel .payNumbers div{padding:7px 10px}
+
+#profileMenu{position:relative;margin:0;padding:0;background:transparent;margin-left:auto}
+#profileMenu summary{background:var(--berry);color:white;border-radius:24px;min-height:44px;padding:6px 13px;gap:7px;font:600 14px system-ui}
+#profileMenu summary::after{flex:0 0 9px;height:9px;background:none;border:solid currentColor;border-width:0 2px 2px 0;border-radius:0;transform:translateY(-2px) rotate(45deg);margin:0 2px}
+#profileMenu[open] summary::after{transform:translateY(2px) rotate(225deg)}
+#profilePopup{position:absolute;top:calc(100% + 8px);right:0;z-index:20;width:min(280px,100vw - 32px);padding:16px;background:var(--mira-surface,#fff);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 32px #0002;overflow-wrap:anywhere}
+#profilePopup small{display:block;color:var(--mira-muted,#735461);margin-bottom:6px}
+#profilePopup>button{background:var(--petal);color:var(--berry);text-align:left;width:100%;min-height:44px;font:600 14px system-ui;margin:6px 0 0;padding:10px 13px;border-radius:13px}
+#profilePopup .accountActions{justify-content:space-between;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#profilePopup #logout{margin:0;min-height:44px}
+#guestActions:empty{display:none}
+#portfolio,#personalPrefs{scroll-margin-top:16px}
+
+@media(max-width:420px){header .brand{font-size:26px;letter-spacing:1px}header .brand small{letter-spacing:1px}header{gap:5px}#profileMenu summary{padding-inline:10px}}
 </style>
 <main>
-<header><div class="brand">MIRA <small>NAILS</small></div><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></header>
+<header><div class="brand">MIRA <small>NAILS</small></div><div id="guestActions"><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></div>
+<details id="profileMenu" hidden>
+<summary><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>Профиль</summary>
+<div id="profilePopup">
+<strong id="profileName"></strong><small id="profileRole"></small>
+<button type="button" id="goPortfolio" hidden>Фото и портфолио</button>
+<button type="button" id="goPrefs">Настройки оформления</button>
+</div></details></header>
 <h1 id="title">Вход для команды</h1>
 <p id="deviceNote" role="status"></p>
-<details id="personalPrefs" hidden>
-<summary>Персонализация</summary>
-<div class="prefFields">
-<fieldset class="miraOptions" id="prefThemeOptions"><legend>Цветовая тема</legend><select hidden id="prefTheme"><option value="mira">MIRA · розовая</option><option value="sage">Шалфей · зелёная</option><option value="lavender">Лаванда · сиреневая</option><option value="sand">Песочная · бежевая</option></select><div><label><input type="radio" name="prefThemePick" value="mira" checked><span>MIRA</span></label><label><input type="radio" name="prefThemePick" value="sage"><span>Шалфей</span></label><label><input type="radio" name="prefThemePick" value="lavender"><span>Лаванда</span></label><label><input type="radio" name="prefThemePick" value="sand"><span>Песочная</span></label></div></fieldset>
-<fieldset class="miraOptions" id="prefDensityOptions"><legend>Размер интерфейса</legend><select hidden id="prefDensity"><option value="normal">Обычный</option><option value="compact">Компактный</option></select><div><label><input type="radio" name="prefDensityPick" value="normal" checked><span>Обычный</span></label><label><input type="radio" name="prefDensityPick" value="compact"><span>Компактный</span></label></div></fieldset>
-</div>
-<div class="prefActions"><button type="button" id="prefSave" disabled>Сохранить</button><button type="button" id="prefReset">По умолчанию</button><button type="button" id="prefRetry" hidden>Загрузить заново</button></div>
-<p id="prefStatus" role="status"></p>
-</details>
+
 
 <div id="retryLogin" hidden><button id="retryAccess" type="button">Повторить вход</button> <button id="forgetAccess" type="button">Выйти</button></div>
 <form hidden id="join" autocomplete="off">
@@ -626,6 +639,15 @@ select:not([hidden]){font:inherit;max-width:100%;border:1px solid var(--mira-lin
 <div id="photos"></div><p id="portfolioEmpty" hidden>Пока нет работ. Добавьте первые фотографии.</p>
 <button type="button" id="portfolioMore" class="galleryMore" hidden>Показать ещё</button>
 </div>
+</details>
+<details id="personalPrefs" hidden>
+<summary>Персонализация</summary>
+<div class="prefFields">
+<fieldset class="miraOptions" id="prefThemeOptions"><legend>Цветовая тема</legend><select hidden id="prefTheme"><option value="mira">MIRA · розовая</option><option value="sage">Шалфей · зелёная</option><option value="lavender">Лаванда · сиреневая</option><option value="sand">Песочная · бежевая</option></select><div><label><input type="radio" name="prefThemePick" value="mira" checked><span>MIRA</span></label><label><input type="radio" name="prefThemePick" value="sage"><span>Шалфей</span></label><label><input type="radio" name="prefThemePick" value="lavender"><span>Лаванда</span></label><label><input type="radio" name="prefThemePick" value="sand"><span>Песочная</span></label></div></fieldset>
+<fieldset class="miraOptions" id="prefDensityOptions"><legend>Размер интерфейса</legend><select hidden id="prefDensity"><option value="normal">Обычный</option><option value="compact">Компактный</option></select><div><label><input type="radio" name="prefDensityPick" value="normal" checked><span>Обычный</span></label><label><input type="radio" name="prefDensityPick" value="compact"><span>Компактный</span></label></div></fieldset>
+</div>
+<div class="prefActions"><button type="button" id="prefSave" disabled>Сохранить</button><button type="button" id="prefReset">По умолчанию</button><button type="button" id="prefRetry" hidden>Загрузить заново</button></div>
+<p id="prefStatus" role="status"></p>
 </details>
 </main>
 <script>
@@ -811,6 +833,7 @@ function signOut(message){
     editing=false;
     get('scope').textContent='';
     date.value=today();
+    resetProfileMenu();
     get('portfolio').hidden=true;
     get('portfolio').open=false;
     get('photos').replaceChildren();
@@ -1113,6 +1136,36 @@ function scheduleExpiry(data){
     }
     expiry=setTimeout(()=>resume(data),Math.max(0,Math.min(data.until??Infinity,data.renewAt)-Date.now()));
 }
+const profileMenu=get('profileMenu'),accountLinks=document.querySelector('header .accountActions');
+function resetProfileMenu(){
+ profileMenu.open=false;profileMenu.hidden=true;
+ get('guestActions').append(accountLinks);
+ get('profileName').textContent=get('profileRole').textContent='';
+ get('goPortfolio').hidden=true;
+}
+function showProfileMenu(data){
+ get('profileName').textContent=data.display;
+ get('profileRole').textContent=data.role==='admin'?'Администратор':'Мастер';
+ get('goPortfolio').hidden=!data.artist;
+ get('profilePopup').append(accountLinks);
+ profileMenu.hidden=false;
+}
+function revealProfileSection(section){
+ if(!session)return;
+ if(section===get('portfolio')){
+  if(!session.artist)return;
+  if(!get('clientScreen').hidden)closeBook();
+ }
+ if(section.hidden)return;
+ profileMenu.open=false;
+ section.open=true;
+ section.querySelector('summary').focus({preventScroll:true});
+ section.scrollIntoView({block:'start'});
+}
+get('goPortfolio').onclick=()=>revealProfileSection(get('portfolio'));
+get('goPrefs').onclick=()=>revealProfileSection(get('personalPrefs'));
+document.addEventListener('click',e=>{if(!profileMenu.contains(e.target))profileMenu.open=false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&profileMenu.open){profileMenu.open=false;profileMenu.querySelector('summary').focus()}});
 async function openAccount(data,person){
         session=data;
         data.display=person.display_name;
@@ -1123,6 +1176,7 @@ async function openAccount(data,person){
         payPanel.hidden=false;get('payTitle').textContent=data.role==='admin'?'Выплаты мастерам':'Мои выплаты';ratePanel.hidden=false;get('financePanel').hidden=false;setFinancePeriod('day',false);get('financeScope').textContent=data.role==='admin'?'Вся студия · по дате выполненных визитов':'Только мои визиты · по дате записи';get('visitNav').hidden=data.role!=='admin';setPending(false);
         data.slug=person.artist_slug;
         data.artist=data.role==='master'?data.slug:null;
+        showProfileMenu(data);
         get('scope').textContent=(data.role==='admin'?'Все мастера и записи без назначения':'Только мои записи')+' · Время Ташкента';
         if(data.artist){
             get('portfolio').hidden=false;
