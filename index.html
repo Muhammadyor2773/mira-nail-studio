@@ -326,6 +326,11 @@ input.miraDate::-webkit-calendar-picker-indicator{display:none}
 .service[hidden]{display:none!important}
 .service span:first-child{min-width:0;overflow-wrap:anywhere}
 .service .rateLine,#booking #servicesList small,#booking #bundleTotal{white-space:pre-line;line-height:1.55}
+#profiles .artistContacts{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:-12px 0 22px}
+#profiles .artistContacts a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:26px;padding:7px 16px;background:#f8ecef;border:1px solid #e8d1d8;color:#71364c;text-decoration:none;font:600 14px/1.3 system-ui}
+#profiles .artistContacts a::after{content:"↗︎";font:16px Arial,sans-serif}
+#profiles .artistContacts a:focus-visible,#profiles .artistContacts a:hover{background:#71364c;color:#fff}
+@media(max-width:520px){#profiles .artistContacts a{flex:1 1 110px;padding-inline:10px}}
 #profiles .artistMenu{display:grid;gap:7px;max-width:100%;line-height:1.35;text-align:inherit}
 .artistMenu span{display:block;font-size:14px;overflow-wrap:anywhere}
 .artistMenu small{display:block;font:13px/1.4 system-ui;color:#783b51}
@@ -1180,6 +1185,34 @@ dialog.addEventListener('close', () => {
 });
 const apiBase = 'https://djjzdhmgfwspkszlhcgu.supabase.co/rest/v1/';
 const artists = [];
+let publishedContacts=new Map();
+function drawContacts(article){
+ const info=publishedContacts.get(article.dataset.slug);
+ article.querySelector('.artistContacts')?.remove();
+ if(!info)return;
+ const group=document.createElement('div');group.className='artistContacts';
+ function add(label,url){
+  const a=document.createElement('a');
+  a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+  a.setAttribute('aria-label',label+' · '+article.querySelector('h3').textContent);
+  group.append(a);
+ }
+ if(/^[a-z][a-z0-9_]{3,31}$/i.test(info.telegram||''))add('Telegram','https://t.me/'+info.telegram);
+ if(/^[a-z0-9_][a-z0-9_.]{0,29}$/i.test(info.instagram||'')&&!info.instagram.includes('..')&&!info.instagram.endsWith('.'))add('Instagram','https://www.instagram.com/'+info.instagram+'/');
+ if(group.childElementCount)article.querySelector('.artist').after(group);
+}
+let contactFetch=0;
+async function readContacts(){
+ const seq=++contactFetch;
+ try{
+  const res=await fetch(apiBase+'rpc/mira_public_links',{method:'POST',headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB','Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});
+  if(!res.ok)return;
+  const rows=await res.json();
+  if(seq!==contactFetch||!Array.isArray(rows))return;
+  publishedContacts=new Map(rows.map(row=>[row.slug,row]));
+  for(const article of document.querySelectorAll('#profiles article[data-slug]'))drawContacts(article);
+ }catch{/* The booking form and portfolio work independently of contact links. */}
+}
 function shuffleArtists(rows){
     if(rows.length < 2) return;
     const key = 'miraLastFirstArtist';
@@ -1268,7 +1301,7 @@ function renderArtists(){
             }
             article.querySelector('h3').after(serviceLine);
         }
-        const link = article.querySelector('a');
+        const link = article.querySelector('a.btn');
         link.textContent = {
             ru: /^Самира( [0-9]+)?$/.test(name) ? 'Записаться к '+name.replace(/^Самира/, 'Самире') : 'Выбрать мастера',
             uz: name+'ga yozilish', en:'Book with '+name, tr:name+' ile randevu al'
@@ -1278,6 +1311,7 @@ function renderArtists(){
             choice.value = person.slug;
             showBooking();
         };
+        drawContacts(article);
         profiles.append(article);
     }
     choice.value = selected;syncShifts();
@@ -1305,6 +1339,8 @@ const artistRequest = new AbortController();
 const artistTimer = setTimeout(()=>artistRequest.abort(),8000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dialog.open)readHours(true)});
 readHours();
+readContacts();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)readContacts()});
 loadArtists().catch(()=>{
     document.getElementById('profiles').textContent={ru:'Список мастеров временно недоступен. Можно оставить заявку без выбора мастера.',uz:'Ustalar ro‘yxati vaqtincha mavjud emas.',en:'The artist list is temporarily unavailable.',tr:'Uzman listesi şu anda yüklenemiyor.'}[document.documentElement.lang];
 }).finally(()=>clearTimeout(artistTimer));
@@ -1331,7 +1367,7 @@ function showPhoto(index){
     viewer.querySelector('h3').textContent=photoArtist ? words[8]+' · '+image.alt : image.alt;
     viewer.querySelector('small').textContent=(photoIndex+1)+' / '+photoSet.length;
     prev.hidden=nextPhoto.hidden=photoSet.length<2;
-    photoBook.textContent=photoArtist ? image.closest('article').querySelector('a').textContent : words[4];
+    photoBook.textContent=photoArtist ? image.closest('article').querySelector('a.btn').textContent : words[4];
 }
 function zoomButton(image,slug){
     const button=document.createElement('button');
