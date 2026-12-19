@@ -252,6 +252,12 @@ details[open]>summary::after{transform:rotate(180deg)}
 /* Portfolio controls */
 #portfolio{padding:18px;border:1px solid var(--mira-line,#efdee4);background:var(--mira-surface,#fff);border-radius:24px;box-shadow:0 12px 40px color-mix(in srgb,var(--mira-ink,#4c2630) 3%,transparent)}
 #portfolio>summary{font-size:18px;font-weight:650;color:var(--mira-accent,#512c3b)}
+#socialForm{display:grid;gap:12px;text-align:left}
+#socialForm small{font-size:14px;line-height:1.45}
+#socialForm label{display:grid;gap:5px;min-width:0}
+#socialForm input{margin:0;min-width:0;width:100%;padding:12px;font:16px system-ui}
+#socialForm button{width:100%;margin:0}
+#socialStatus:empty,#socialForm [hidden]{display:none!important}
 #portfolio .portfolioBody{margin-top:18px}
 #portfolio .galleryPanel{margin:0 0 12px;padding:15px;background:var(--mira-surface,#fffafb);border:1px solid var(--mira-line,#eadce2);box-shadow:none;border-radius:19px}
 #avatarUpload{display:grid;grid-template-columns:96px minmax(0,1fr);gap:15px;align-items:center}
@@ -533,6 +539,9 @@ button,summary{touch-action:manipulation}
 .assign .picker button.person.notOnDuty{opacity:1;cursor:not-allowed}
 .assign .notOnDuty .face{filter:grayscale(1);opacity:.48}
 .assign .shiftReason{font-size:12px;line-height:1.3;padding:4px 2px;border-radius:10px;background:var(--mira-soft,#f7e7ec);color:var(--mira-accent,#713449);white-space:normal}
+#stScope{display:block;font-size:14px;margin-top:12px}
+#stPrivate{display:block;margin:12px 0}
+#stRows .stComment{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--petal);border-radius:10px;padding:9px 12px;font-size:14px;margin:7px 0;color:inherit}
 #stockPanel .stGrid{align-items:end}
 #stockPanel .stGrid select{min-height:44px;line-height:1.25}
 @supports (appearance:base-select){
@@ -559,7 +568,7 @@ button,summary{touch-action:manipulation}
 <div id="profilePopup">
 <strong id="profileName"></strong><small id="profileRole"></small>
 <button type="button" id="goInfo">О себе</button>
-<button type="button" id="goPortfolio" hidden>Фото и портфолио</button>
+<button type="button" id="goPortfolio" hidden>Контакты и портфолио</button>
 <button type="button" id="goPrefs">Персонализация</button>
 <button type="button" id="goPassword">Сменить пароль</button>
 </div></details></header>
@@ -678,7 +687,9 @@ button,summary{touch-action:manipulation}
 </div>
 </details>
 <details id="stockPanel" hidden>
-<summary>Склад <small id="stBadge"></small></summary>
+<summary><span id="stTitle">Склад</span> <small id="stBadge"></small></summary>
+<label id="stScope" hidden>Выберите склад<select id="stOwner"><option value="">Склад студии</option></select></label>
+<small id="stPrivate" hidden>Личный склад. Эти покупки не входят в расходы студии.</small>
 <div class="stBar"><button type="button" id="stAdd">+ Добавить</button><button type="button" id="stReload">Обновить</button></div>
 <form id="stForm" hidden>
 <h3 id="stHead"></h3>
@@ -689,7 +700,7 @@ button,summary{touch-action:manipulation}
 <label>Количество<input id="stQty" required type="number" min="0" max="999999999" value="1" inputmode="decimal"></label>
 <label>Минимальный остаток<input id="stMin" required type="number" min="0" max="999999999" value="0" inputmode="decimal"></label>
 <label class="stWide">Цена за единицу, сум<input id="stPrice" required type="number" inputmode="numeric" min="0" max="9999999999" value="0"></label>
-<label class="stWide">Комментарий<input id="stNote" maxlength="200" placeholder="Необязательно"></label>
+<label class="stWide">Комментарий<input id="stNote" maxlength="200" placeholder="Например, телефон продавца"></label>
 <label class="stWide stCheck"><input type="checkbox" id="stBill">Новая покупка · учесть в расходах</label>
 <small class="stWide" id="stHint"></small></div>
 <div class="stBar"><button type="submit" id="stSubmit">Сохранить</button><button type="button" id="stCancel">Отмена</button></div>
@@ -762,6 +773,16 @@ button,summary{touch-action:manipulation}
 <details id="portfolio" hidden>
 <summary>Мой профиль и портфолио</summary>
 <div class="portfolioBody">
+<form id="socialForm" class="galleryPanel" autocomplete="off">
+<h2>Контакты для клиентов</h2>
+<small>Ссылки появятся в вашей карточке на сайте сразу после сохранения. Чтобы убрать ссылку, очистите поле и сохраните.</small>
+<label>Telegram<input type="text" id="socialTg" placeholder="https://t.me/username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="512" disabled></label>
+<label>Instagram<input type="text" id="socialIg" placeholder="https://www.instagram.com/username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="512" disabled></label>
+<small>Можно вставить ссылку на профиль или указать @имя.</small>
+<button type="submit" id="socialSave" disabled>Сохранить контакты</button>
+<button type="button" id="socialRetry" hidden>Повторить загрузку</button>
+<small role="status" id="socialStatus"></small>
+</form>
 <form id="avatarUpload" class="galleryPanel">
 <div id="avatarPreview" class="avatarPreview" aria-label="Фото профиля">Фото</div>
 <div class="avatarFields"><h2>Фото профиля</h2><label class="photoPicker">Выбрать аватар<input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" required></label>
@@ -1012,6 +1033,7 @@ function signOut(message){
     get('scope').textContent='';
     date.value=today();
     resetProfileMenu();
+    get('socialForm').reset();get('socialStatus').textContent='';
     get('portfolio').hidden=true;
     get('portfolio').open=false;
     get('photos').replaceChildren();
@@ -1288,6 +1310,7 @@ async function refresh({background=false,navigate=false}={}){
             admin?request('/rest/v1/rpc/mira_visit_inbox',current.access_token,{category:queue?kind:'counts',page_no:pageNo}).catch(e=>{if(queue)throw e;return null}):null
         ]);
         if(attempt!==generation || session!==current) return;
+        if(admin)stOwners(masters);
         if(admin&&summary?.counts)updateCounts(summary.counts);
         const rows=queue?summary.items:daily;
          const websiteIds=rows.filter(r=>r.data?.source==='website').map(r=>r.id);
@@ -1490,7 +1513,11 @@ async function openAccount(data,person){
         loadPreferences(data);
         panel.hidden=data.role!=='admin';
         rp.hidden=false;
-        stock.hidden=data.role!=='admin';if(!stock.hidden)stLoad();
+        stock.hidden=false;
+        st('Scope').hidden=data.role!=='admin';
+        st('Title').textContent=data.role==='admin'?'Склад':'Мой склад';
+        st('Private').hidden=data.role==='admin';
+        stLoad();
         payPanel.hidden=false;get('payTitle').textContent=data.role==='admin'?'Выплаты мастерам':'Мои выплаты';ratePanel.hidden=false;get('financePanel').hidden=false;setFinancePeriod('day',false);get('financeScope').textContent=data.role==='admin'?'Вся студия · по дате выполненных визитов':'Только мои визиты · по дате записи';get('visitNav').hidden=data.role!=='admin';setPending(false);
         data.slug=person.artist_slug;
         data.artist=data.role==='master'?data.slug:null;
@@ -1498,6 +1525,7 @@ async function openAccount(data,person){
         get('scope').textContent=(data.role==='admin'?'Все мастера и записи без назначения':'Только мои записи')+' · Время Ташкента';
         if(data.artist){
             get('portfolio').hidden=false;
+            loadLinks(data);
             loadPortfolio(data);
         }
         get('login').hidden=true;
@@ -1635,9 +1663,52 @@ function renderPortfolio(current){
     get('portfolioMore').hidden=!current.hasMoreWorks;
     syncGalleryControls(current);
 }
+function profileHandle(raw,tg){
+ const value=raw.trim();
+ if(!value)return '';
+ const pattern=tg?/^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\/([a-z0-9_]+)\/?(?:[?#].*)?$/i:/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([a-z0-9_.]+)\/?(?:[?#].*)?$/i;
+ const link=value.match(pattern);
+ const name=link?link[1]:value.replace(/^@/,'');
+ if(tg)return /^[a-z][a-z0-9_]{3,31}$/i.test(name)&&!/^(joinchat|share|proxy|socks|login|addstickers|addemoji|boost|invoice)$/i.test(name)?name:null;
+ return /^[a-z0-9_][a-z0-9_.]{0,29}$/i.test(name)&&!name.endsWith('.')&&!name.includes('..')&&!/^(instagram\.com|www\.instagram\.com|reels?|stories|explore|direct|accounts|share|tv|p)$/i.test(name)?name:null;
+}
+function lockLinks(locked,retry=false){
+ for(const id of ['socialTg','socialIg','socialSave'])get(id).disabled=locked;
+ get('socialRetry').hidden=!retry;
+}
+async function loadLinks(who,fields=null){
+ if(!who?.artist||who!==session||who.savingLinks)return;
+ const status=get('socialStatus');
+ who.savingLinks=true;lockLinks(true);
+ status.textContent=fields?'Сохраняем…':'Загружаем контакты…';
+ try{
+  const row=await request('/rest/v1/rpc/mira_my_links',who.access_token,{p:{op:fields?'save':'get',slug:who.artist,...fields}});
+  if(who!==session)return;
+  if(typeof row?.telegram!=='string'||typeof row?.instagram!=='string')throw Error();
+  get('socialTg').value=row.telegram?'https://t.me/'+row.telegram:'';
+  get('socialIg').value=row.instagram?'https://www.instagram.com/'+row.instagram+'/':'';
+  status.textContent=fields?'Контакты обновлены на сайте.':'';
+  lockLinks(false);
+ }catch{
+  if(who!==session)return;
+  status.textContent=fields?'Не удалось сохранить контакты. Проверьте ссылки и повторите.':'Не удалось загрузить контакты.';
+  lockLinks(!fields,!fields);
+ }finally{who.savingLinks=false}
+}
+get('socialRetry').onclick=()=>loadLinks(session);
+get('socialForm').oninput=()=>{get('socialStatus').textContent=''};
+get('socialForm').onsubmit=e=>{
+ e.preventDefault();
+ const telegram=profileHandle(get('socialTg').value,true),instagram=profileHandle(get('socialIg').value,false);
+ if(telegram===null||instagram===null){
+  get('socialStatus').textContent=telegram===null?'Проверьте ссылку на профиль Telegram.':'Проверьте ссылку на профиль Instagram.';
+  get(telegram===null?'socialTg':'socialIg').focus();return;
+ }
+ loadLinks(session,{telegram,instagram});
+};
 function syncGalleryControls(current){
     if(session!==current)return;
-    for(const el of get('portfolio').querySelectorAll('button,input')) el.disabled=!!(current.saving||current.loadingPhotos)||el.dataset.boundary==='true';
+    for(const el of get('portfolio').querySelectorAll('button:not(#socialForm *),input:not(#socialForm *)')) el.disabled=!!(current.saving||current.loadingPhotos)||el.dataset.boundary==='true';
 }
 async function loadPortfolio(current,more=false){
     if(session!==current||current.loadingPhotos)return;
@@ -2983,13 +3054,38 @@ function stockText(el,ru,uz){
  el.dataset.verbatim='';el.dataset.stockRu=ru;el.dataset.stockUz=uz;
  el.textContent=document.documentElement.lang==='uz'?uz:ru;
 }
-const stAllowed=()=>session?.role==='admin'&&!stock.hidden;
-const stCall=(who,p)=>request('/rest/v1/rpc/mira_stock',who.access_token,{p});
+const stAllowed=()=>['admin','master'].includes(session?.role)&&!stock.hidden;
+const stOwner=()=>session?.role==='master'?session.user.id:st('Owner').value;
+function stCall(who,p){
+ const owner=stOwner();
+ return request('/rest/v1/rpc/mira_stock',who.access_token,{p:owner?{...p,owner}:p});
+}
+function stOwners(masters){
+ const field=st('Owner'),selected=field.value;
+ if(stBusy||stDraft||field===document.activeElement)return;
+ const entries=masters.map(m=>[m.user_id,m.display_name]);
+ if(field.dataset.items===JSON.stringify(entries))return;
+ field.dataset.items=JSON.stringify(entries);
+ field.options.length=1;
+ for(const [id,name] of entries){
+  const option=new Option(name,id);option.dataset.verbatim='';field.add(option);
+ }
+ if(entries.some(([id])=>id===selected))field.value=selected;
+ else if(selected)stChangeOwner();
+}
+function stChangeOwner(){
+ stEpoch++;stPage=0;stList=[];stAttempt=null;
+ stClose();st('Find').value='';st('Filter').value='all';st('Rows').replaceChildren();
+ st('Badge').textContent='';st('Pages').hidden=true;st('Private').hidden=!stOwner();
+ stLoad();
+}
+st('Owner').onchange=stChangeOwner;
 function stClose(){
  delete st('Hint').dataset.verbatim;delete st('Hint').dataset.stockRu;delete st('Hint').dataset.stockUz;
- stDraft=null;st('Form').hidden=true;st('Form').reset();st('Head').textContent='';st('Hint').textContent='';
+ st('Owner').disabled=stBusy;stDraft=null;st('Form').hidden=true;st('Form').reset();st('Head').textContent='';st('Hint').textContent='';
 }
 function stClear(){
+ st('Owner').options.length=1;delete st('Owner').dataset.items;st('Owner').value='';
  stEpoch++;stock.open=false;stock.hidden=true;stBusy=false;stList=[];stPage=0;stAttempt=null;
  stClose();st('Rows').replaceChildren();st('Find').value='';st('Filter').value='all';st('Find').hidden=false;
  st('Pages').hidden=true;st('Badge').textContent=st('Status').textContent='';stLock(false);
@@ -2997,7 +3093,7 @@ function stClear(){
 function stLock(b){
  stBusy=b;
  for(const k of ['Form','Rows','Pages','Filter','Find','Reload','Add'])st(k).inert=b;
- st('Submit').disabled=b;
+ st('Owner').disabled=b||!!stDraft;st('Submit').disabled=b;
 }
 function stDraw(){
  const box=st('Rows'),mode=st('Filter').value,term=st('Find').value.trim().toLocaleLowerCase('ru');
@@ -3009,7 +3105,8 @@ function stDraw(){
  for(const i of list){
   const row=miraNode(box,'div');
   miraNode(row,'small',i.kind==='equipment'?'Инструменты':'Материалы');
-  miraNode(row,'strong',i.title);
+  miraNode(row,'strong',i.title).dataset.verbatim='';
+  if(i.last_note)miraNode(row,'p',i.last_note,'stComment').dataset.verbatim='';
   stockText(miraNode(row,'b'),stockAmount(i.qty,i.unit)+' · '+stockPrice(i),stockAmount(i.qty,i.unit,true)+' · '+stockPrice(i,true));
   const low=!i.archived&&i.qty<=i.minimum;
   stockText(miraNode(row,'small','',low?'stLow':''),(low?'Пора пополнить · ':'')+'Минимальный остаток — '+stockAmount(i.minimum,i.unit),(low?'To‘ldirish kerak · ':'')+'Eng kam qoldiq — '+stockAmount(i.minimum,i.unit,true));
@@ -3036,7 +3133,7 @@ function stHistory(rows){
   stockText(miraNode(row,'strong'),title(false),title(true));
   stockText(miraNode(row,'small'),'Остаток — '+stockAmount(i.balance,i.unit)+' · '+stockPrice(i),'Qoldiq — '+stockAmount(i.balance,i.unit,true)+' · '+stockPrice(i,true));
   if(i.amount)miraNode(row,'b',(i.voided_at?'Расход отменён · ':'В расходах · ')+finMoney(i.amount));
-  if(i.note)miraNode(row,'small',i.note);
+  if(i.note)miraNode(row,'small',i.note,'stComment').dataset.verbatim='';
  }
  st('Pages').hidden=!stPage&&rows.length<=20;st('Next').disabled=rows.length<=20;st('Back').disabled=!stPage;
 }
@@ -3063,19 +3160,23 @@ function stHint(){
   stockText(st('Hint'),'В наличии '+stockAmount(stDraft.item.qty,unit)+'. Списание не создаёт повторный расход.','Mavjud — '+stockAmount(stDraft.item.qty,unit,true)+'. Hisobdan chiqarish qayta xarajat yaratmaydi.');
   return;
  }
+ if(stOwner()){
+  st('Hint').textContent='Пустой комментарий сохранит предыдущую заметку в карточке.';
+  return;
+ }
  st('Hint').textContent=stDraft.op==='edit'?'Изменения не затронут прежние расходы.':st('Bill').checked?'В расходы за сегодня · '+finMoney(sum):'Для имеющихся запасов или уже учтённых покупок оставьте поле без отметки.';
 }
 function stOpen(op,item=null){
  if(!stAllowed()||stBusy)return;
- stClose();stDraft={op,item};st('Status').textContent='';
+ stClose();stDraft={op,item};st('Owner').disabled=true;st('Status').textContent='';
  st('Head').textContent=item?stOps[op]+' · '+item.title:'Новая позиция';
  const show=(k,on)=>{st(k).disabled=!on;st(k).closest('label').hidden=!on};
  for(const k of ['Kind','Unit'])show(k,op==='add');
  for(const k of ['Name','Min'])show(k,op==='add'||op==='edit');
- show('Qty',op!=='edit');show('Price',op!=='out');show('Bill',op==='in'||op==='add');
+ show('Qty',op!=='edit');show('Price',op!=='out');show('Bill',!stOwner()&&(op==='in'||op==='add'));
  st('Qty').min=op==='add'?0:0.001;st('Qty').max=op==='out'?item.qty:999999999;
  st('Qty').value=op==='out'?Math.min(item.qty,1):1;
- st('Bill').checked=op==='in';st('Name').value=item?.title||'';st('Min').value=item?.minimum||0;st('Price').value=item?.price||0;
+ st('Bill').checked=!stOwner()&&op==='in';st('Name').value=item?.title||'';st('Min').value=item?.minimum||0;st('Price').value=item?.price||0;
  const form=st('Form');form.hidden=false;stHint();
  const rect=form.getBoundingClientRect();
  if(rect.top<0||rect.bottom>innerHeight)form.scrollIntoView({
@@ -3111,7 +3212,7 @@ st('Form').onsubmit=e=>{
  if(op==='add'||op==='edit'){p.title=st('Name').value.trim();p.minimum=Number(st('Min').value)}
  if(op!=='edit')p.qty=Number(st('Qty').value);
  if(op!=='out')p.price=Number(st('Price').value);
- p.bill=!st('Bill').disabled&&st('Bill').checked;
+ p.bill=!stOwner()&&!st('Bill').disabled&&st('Bill').checked;
  if(p.bill&&(Math.round(p.price*p.qty)<1||Math.round(p.price*p.qty)>9999999999)){st('Status').textContent='Введите сумму покупки от 1 до 9 999 999 999 сум или снимите отметку о покупке.';return}
  stCommit(p);
 };
@@ -3191,7 +3292,7 @@ rf.onsubmit=e=>{
  rosterFetch({op:'save',id:rosterTarget.id,revision:rosterTarget.revision,rules});
 };
 
-const uiWords={"Штука":"Dona","Пара":"Juft","Набор":"To‘plam","Упаковка":"Qadoq","Миллилитр":"Millilitr","Грамм":"Gramm","Литр":"Litr","Килограмм":"Kilogramm","Минимальный остаток":"Eng kam qoldiq","Единица измерения":"O‘lchov birligi","Выходной":"Dam olish kuni","Вне смены":"Smenadan tashqari","Нет услуги":"Xizmat mavjud emas","Недоступен":"Mavjud emas","На это время нет подходящего мастера.":"Bu vaqtga mos usta yo‘q.","У мастера выходной. Выберите другого мастера.":"Usta dam oladi. Boshqa ustani tanlang.","Визит выходит за пределы смены. Выберите другого мастера.":"Tashrif smenaga sig‘maydi. Boshqa ustani tanlang.","Другой аккаунт":"Boshqa hisob","Выйти":"Chiqish","Профиль":"Profil","О себе":"Men haqimda","Фото и портфолио":"Rasmlar va portfolio","Персонализация":"Shaxsiy sozlamalar","Сменить пароль":"Parolni o‘zgartirish","Вход для команды":"Jamoa uchun kirish","Повторить вход":"Qayta kirish","Установите пароль для входа в кабинет мастера. Используйте минимум 12 символов.":"Usta kabinetiga kirish uchun kamida 12 belgili parol o‘rnating.","Новый пароль":"Yangi parol","Повторите пароль":"Parolni takrorlang","Установить пароль":"Parol o‘rnatish","Вернуться ко входу":"Kirishga qaytish","Мастерам доступны свои записи, администратору — расписание всей студии.":"Ustalar o‘z yozuvlarini, administrator butun studiya jadvalini ko‘radi.","Электронная почта":"Elektron pochta","Пароль":"Parol","Запомнить меня на этом устройстве":"Shu qurilmada eslab qolish","Отдельный вход: сохранённый аккаунт в других вкладках не изменится.":"Alohida kirish boshqa oynalardagi hisobga ta’sir qilmaydi.","Вход сохранится без ограничения по времени. Используйте только на личном устройстве.":"Kirish muddatsiz saqlanadi. Faqat shaxsiy qurilmada foydalaning.","Войти":"Kirish","На сайт студии":"Studiya saytiga","Клиенты":"Mijozlar","К расписанию":"Jadvalga qaytish","Все":"Barchasi","Напоминания":"Eslatmalar","Обновить":"Yangilash","Расписание":"Jadval","Заявки":"Arizalar","Новые":"Yangi","Назначенные":"Tayinlangan","Выполненные":"Bajarilgan","Отменённые":"Bekor qilingan","Заявки с сайта за все даты. В «Новых» видны все заявки без мастера, в том числе за прошлые дни.":"Saytdan kelgan barcha arizalar. Ustasi belgilanmagan eski arizalar ham «Yangi» bo‘limida.","Финансы и статистика":"Moliya va statistika","Сегодня":"Bugun","Неделя":"Hafta","Месяц":"Oy","С":"Dan","По":"Gacha","Обновить отчёт":"Hisobotni yangilash","Чистая прибыль студии":"Studiyaning sof foydasi","Оплачено по визитам":"Tashriflar uchun to‘lovlar","Выполнено визитов":"Yakunlangan tashriflar","Средний чек":"O‘rtacha chek","По мастерам":"Ustalar bo‘yicha","Начисления мастеров":"Ustalarga hisoblangan","Мой процент сейчас":"Hozirgi foizim","Начислено за период":"Davr uchun hisoblangan","Проценты мастеров":"Ustalar foizlari","Введите процент от оплаты для каждого мастера. Новый процент действует только на визиты, завершённые после сохранения.":"Har bir ustaning foizini kiriting. Yangi foiz faqat saqlangandan keyin yakunlangan tashriflarga amal qiladi.","Расходы студии":"Studiya xarajatlari","+ Добавить расход":"+ Xarajat qo‘shish","Дата расхода":"Xarajat sanasi","Сумма, сум":"Summa, so‘m","Категория":"Toifa","Материалы":"Materiallar","Аренда":"Ijara","Коммунальные услуги":"Kommunal xizmatlar","Реклама":"Reklama","Оборудование":"Uskunalar","Налоги":"Soliqlar","Прочее":"Boshqa","Комментарий (необязательно)":"Izoh (ixtiyoriy)","Сохранить":"Saqlash","Закрыть":"Yopish","Расходы за выбранный период":"Davr xarajatlari","Без зарплат мастеров.":"Ustalar maoshisiz.","Назад":"Orqaga","Далее":"Keyingi","Склад":"Ombor","+ Добавить":"+ Qo‘shish","Инструменты":"Asboblar","Единица":"Birlik","шт":"dona","пара":"juft","набор":"to‘plam","уп":"qadoq","мл":"ml","г":"g","л":"l","кг":"kg","Название":"Nomi","Количество":"Miqdor","Мин. остаток":"Eng kam qoldiq","Цена за единицу, сум":"Birlik narxi, so‘m","Комментарий":"Izoh","Новая покупка · учесть в расходах":"Yangi xarid · xarajatga kiritish","Отмена":"Bekor qilish","Все позиции":"Barcha mahsulotlar","Заканчивается":"Tugayapti","Удалённые":"O‘chirilgan","История":"Tarix","Выплаты мастерам":"Ustalarga to‘lovlar","За всё время":"Barcha vaqt","Услуги и цены":"Xizmatlar va narxlar","Отметьте доступные услуги в профиле мастера. Здесь можно изменить стоимость и длительность каждой услуги.":"Usta profilida xizmatlarni belgilang. Bu yerda ularning narxi va davomiyligini o‘zgartirish mumkin.","Показывать цены на сайте":"Narxlarni saytda ko‘rsatish","Оставьте цену пустой, если её нужно уточнить. Ноль означает бесплатную услугу. Время указывается в минутах.":"Narxni aniqlash kerak bo‘lsa, bo‘sh qoldiring. Nol bepul xizmatni anglatadi. Vaqt daqiqalarda.","Сохранить прайс":"Narxlarni saqlash","Сбросить правки":"O‘zgarishlarni bekor qilish","Загрузить заново":"Qayta yuklash","Управление сотрудниками":"Xodimlarni boshqarish","Создайте профиль и передайте личную ссылку мастеру. Пароль мастер задаст самостоятельно.":"Profil yarating va shaxsiy havolani ustaga bering. Parolni usta o‘zi belgilaydi.","Добавить мастера":"Usta qo‘shish","Новый мастер":"Yangi usta","Карточка на сайте":"Saytdagi profil","Имя мастера":"Usta ismi","Отчество · необязательно":"Otasining ismi · ixtiyoriy","Почта для входа":"Kirish pochtasi","Услуги мастера":"Usta xizmatlari","Фото профиля · по желанию":"Profil rasmi · ixtiyoriy","Имя, услуги и фото появятся на сайте. Почта останется в кабинете.":"Ism, xizmatlar va rasm saytda ko‘rinadi. Pochta kabinetda qoladi.","Создать и получить ссылку":"Yaratish va havola olish","Личная ссылка для установки пароля":"Parol o‘rnatish uchun shaxsiy havola","Письмо не отправляется. Передайте ссылку только этому мастеру в личном сообщении. Если она истекла, создайте новую.":"Xat yuborilmaydi. Havolani faqat shu ustaga shaxsiy xabarda bering. Muddati o‘tsa yangisini yarating.","Скопировать ссылку":"Havolani nusxalash","Скрыть":"Yashirish","Создать с паролем вручную":"Parolni qo‘lda belgilash","Имя и отчество мастера":"Ustaning ismi va otasining ismi","Почта мастера":"Usta pochtasi","Пароль для входа":"Kirish paroli","От 12 символов. Проверьте почту и передайте пароль мастеру лично. Письмо не отправляется.":"Kamida 12 belgi. Pochtani tekshiring va parolni ustaga shaxsan bering. Xat yuborilmaydi.","Создать аккаунт":"Hisob yaratish","Завтра":"Ertaga","Мой профиль и портфолио":"Profilim va portfoliom","Фото":"Rasm","Фото профиля":"Profil rasmi","Выбрать аватар":"Avatar tanlash","Сохранить аватар":"Avatarni saqlash","Удалить":"O‘chirish","Добавить работы":"Ishlar qo‘shish","Выбрать фотографии":"Rasmlarni tanlash","Можно выбрать несколько сразу · до 15 МБ каждое":"Bir nechta rasm tanlash mumkin · har biri 15 MB gacha","Опубликовать работы":"Ishlarni e’lon qilish","Мои работы":"Ishlarim","Сначала новые · порядок можно менять":"Avval yangilari · tartibni o‘zgartirish mumkin","Пока нет работ. Добавьте первые фотографии.":"Hozircha ishlar yo‘q. Birinchi rasmlarni qo‘shing.","Показать ещё":"Yana ko‘rsatish","Имя в кабинете":"Kabinetdagi ism","Телефон":"Telefon","Эти данные видны только в вашем кабинете. Имя на сайте и в расписании студии останется прежним.":"Bu ma’lumotlar faqat kabinetingizda ko‘rinadi. Sayt va studiya jadvalidagi ism o‘zgarmaydi.","Сохранить данные":"Ma’lumotlarni saqlash","Текущий пароль":"Joriy parol","Не менее 10 символов":"Kamida 10 belgi","Повторите новый пароль":"Yangi parolni takrorlang","Цветовая тема":"Rang mavzusi","MIRA · розовая":"MIRA · pushti","Шалфей · зелёная":"Mavrak · yashil","Лаванда · сиреневая":"Lavanda · binafsha","Песочная · бежевая":"Qum · och jigarrang","Шалфей":"Mavrak","Лаванда":"Lavanda","Песочная":"Qum","Размер интерфейса":"Interfeys o‘lchami","Обычный":"Oddiy","Компактный":"Ixcham","По умолчанию":"Standart","График работы":"Ish jadvali","Время Ташкента. Изменения касаются новых заявок. Существующие записи сохранятся.":"Toshkent vaqti. O‘zgarishlar yangi arizalar uchun amal qiladi. Mavjud yozuvlar saqlanadi.","Мастер":"Usta","Отдельные даты":"Alohida sanalar","Для отпуска или разовой смены укажите дату. Она важнее графика недели.":"Ta’til yoki alohida smena uchun sanani kiriting. Shu kun uchun haftalik jadval o‘rniga alohida jadval ishlaydi.","Добавить дату":"Sana qo‘shish","Дата смены":"Smena sanasi","Сохранить график":"Jadvalni saqlash","Обновить график":"Jadvalni yangilash","Понедельник":"Dushanba","Вторник":"Seshanba","Среда":"Chorshanba","Четверг":"Payshanba","Пятница":"Juma","Суббота":"Shanba","Воскресенье":"Yakshanba","Выходной":"Dam olish kuni","Начало":"Boshlanishi","Конец":"Tugashi","Убрать дату":"Sanani olib tashlash","Сохраните изменения.":"O‘zgarishlarni saqlang.","Загружаем график…":"Jadval yuklanmoqda…","График уже изменён. Обновите его.":"Jadval o‘zgargan. Uni yangilang.","Проверьте время смены.":"Smena vaqtini tekshiring.","Нет активных мастеров.":"Faol ustalar yo‘q.","График сохранён.":"Jadval saqlandi.","Не удалось обновить график. Попробуйте ещё раз.":"Jadvalni yangilab bo‘lmadi. Qayta urinib ko‘ring.","Сбросить несохранённые изменения?":"Saqlanmagan o‘zgarishlar bekor qilinsinmi?","Эта дата уже добавлена.":"Bu sana allaqachon qo‘shilgan.","Конец смены должен быть позже начала.":"Smena tugash vaqti boshlanishidan keyin bo‘lishi kerak.","Подтвердить":"Tasdiqlash","Моё расписание":"Mening jadvalim","Вся студия":"Butun studiya","Администратор":"Administrator","Только мои записи":"Faqat mening yozuvlarim","Все мастера и записи без назначения":"Barcha ustalar va tayinlanmagan yozuvlar","Время Ташкента":"Toshkent vaqti","Только мои визиты":"Faqat mening tashriflarim","по дате записи":"yozuv sanasi bo‘yicha","по дате выполненных визитов":"yakunlangan tashriflar sanasi bo‘yicha","Мои выплаты":"Mening to‘lovlarim","Мои начисления":"Hisoblangan mablag‘larim","Начислено мне за период":"Davr uchun menga hisoblandi","На этот день записей нет.":"Bu kunga yozuvlar yo‘q.","Проверяем сохранённый вход…":"Saqlangan hisob tekshirilmoqda…","Обновляем расписание…":"Jadval yangilanmoqda…","Вы вышли.":"Hisobdan chiqdingiz.","День записи":"Yozuv sanasi","Предыдущий день":"Oldingi kun","Следующий день":"Keyingi kun","Закрыть профиль":"Profilni yopish","Смена пароля":"Parolni o‘zgartirish","Новые пароли не совпадают.":"Yangi parollar mos emas.","Проверьте номер телефона.":"Telefon raqamini tekshiring.","Сохраняем…":"Saqlanmoqda…","Сохранено.":"Saqlandi.","Данные сохранены.":"Ma’lumotlar saqlandi.","Пароль изменён.":"Parol o‘zgartirildi.","Настройки сохранены для вашего аккаунта.":"Sozlamalar hisobingizga saqlandi.","Поиск клиента":"Mijoz qidirish","Клиентов пока нет или измените поиск.":"Mijozlar yo‘q yoki qidiruvni o‘zgartiring.","Поиск":"Qidirish","Поиск по складу":"Ombordan qidirish","Показать на складе":"Omborda ko‘rsatish","Новая позиция":"Yangi mahsulot","Добавьте первый инструмент или материал.":"Birinchi asbob yoki materialni qo‘shing.","Приход":"Kirim","Списать":"Hisobdan chiqarish","Изменить":"Tahrirlash","Восстановить":"Tiklash","Необязательно":"Ixtiyoriy","Загружаем склад…":"Ombor yuklanmoqda…","Например, кусачки":"Masalan, qisqich","Только мои клиенты":"Faqat mening mijozlarim","Добавить услугу":"Xizmat qo‘shish","Цена, сум":"Narx, so‘m","Длительность, мин":"Davomiyligi, daqiqa","Добавляйте свои услуги, устанавливайте цену и длительность.":"Xizmatlarni qo‘shing, narx va davomiylikni belgilang.","Этот профиль скрыт от клиентов.":"Bu profil mijozlardan yashirilgan.","Оставьте цену пустой, если её нужно уточнить.":"Narxni aniqlash kerak bo‘lsa, bo‘sh qoldiring.","За этот период выполненных визитов нет.":"Bu davrda yakunlangan tashriflar yo‘q.","За этот период расходов пока нет.":"Bu davrda xarajatlar yo‘q.","Начислено":"Hisoblandi","Выплачено":"To‘landi","К выплате":"To‘lash kerak","Переплата":"Ortiqcha to‘lov","Выручка":"Tushum","Начислено мастерам":"Ustalarga hisoblandi","Расходы":"Xarajatlar","Сохранить процент":"Foizni saqlash","Сейчас":"Hozir","Нет новых заявок.":"Yangi arizalar yo‘q.","Назначить":"Tayinlash","Выполнено":"Bajarildi","Отменено":"Bekor qilindi","Снять назначение":"Tayinlovni bekor qilish","Карточка клиента":"Mijoz kartasi","Визиты":"Tashriflar","Без мастера":"Ustasiz","Заметки":"Eslatmalar","Отменить":"Bekor qilish","Сохранить изменения":"O‘zgarishlarni saqlash","Для имеющихся запасов или уже учтённых покупок оставьте поле без отметки.":"Mavjud zaxiralar yoki hisobga olingan xaridlar uchun belgini qo‘ymang.","Маникюр":"Manikyur","Педикюр":"Pedikyur","Наращивание ногтей":"Tirnoq uzaytirish","Покрытие гель-лаком":"Gel-lak bilan qoplash","Загружаем настройки…":"Sozlamalar yuklanmoqda…","Загружаем отчёт…":"Hisobot yuklanmoqda…","Загружаем расходы…":"Xarajatlar yuklanmoqda…","Загружаем начисления…":"Hisoblar yuklanmoqda…","Расход сохранён.":"Xarajat saqlandi.","Отменить расход":"Xarajatni bekor qilish","Недостаточно данных":"Ma’lumot yetarli emas","По внесённым данным. Укажите налоги в расходах. Начисления мастерам уже вычтены.":"Kiritilgan ma’lumotlar bo‘yicha. Soliqlarni xarajatlarga kiriting. Ustalar haqi allaqachon ayrilgan.","Отменить заявку":"Arizani bekor qilish","Отметить визит как выполненный":"Tashrifni yakunlangan deb belgilash","Запись":"Yozuv","Завершить визит":"Tashrifni yakunlash","Клиент":"Mijoz","Оказанная услуга":"Ko‘rsatilgan xizmat","Введите услугу":"Xizmatni kiriting","Оплачено, сум":"To‘langan, so‘m","Подарок выдан клиенту":"Sovg‘a mijozga berildi","Загружаем данные…":"Ma’lumotlar yuklanmoqda…","Сохранить и завершить":"Saqlash va yakunlash","Укажите услугу.":"Xizmatni kiriting.","Данные клиента":"Mijoz ma’lumotlari","Имя не указано":"Ism kiritilmagan","Подарок выдан":"Sovg‘a berildi","Телефон не указан":"Telefon kiritilmagan","Услуги":"Xizmatlar","Услуга":"Xizmat","При записи":"Yozilish paytida","По прайсу":"Narxnoma bo‘yicha","Дата":"Sana","Время":"Vaqt","Вы":"Siz","Не назначен":"Tayinlanmagan","Пожелание":"Istak","Позвонить":"Qo‘ng‘iroq qilish","Написать в Telegram":"Telegramda yozish","Мастер для записи":"Yozuv uchun usta","Выберите мастера выше.":"Yuqoridan ustani tanlang.","Мастер назначен.":"Usta tayinlandi.","Выберите дату.":"Sanani tanlang.","Загружаем заявки…":"Arizalar yuklanmoqda…","Запланировано":"Rejalashtirilgan","Мастер назначен":"Usta tayinlandi","Новая заявка":"Yangi ariza","Открыть карточку клиента":"Mijoz kartasini ochish","В этом разделе пока нет заявок.":"Bu bo‘limda hozircha arizalar yo‘q.","Войдите снова.":"Qayta kiring.","Введите имя.":"Ismni kiriting.","Проверяем доступ…":"Kirish tekshirilmoqda…","Проверьте почту и пароль.":"Pochta va parolni tekshiring.","Работа":"Ish","↑ Выше":"↑ Yuqoriga","↓ Ниже":"↓ Pastga","Удалить эту работу с сайта?":"Bu ish saytdan o‘chirilsinmi?","Фото удалено.":"Rasm o‘chirildi.","Порядок сохранён.":"Tartib saqlandi.","Аватар сохранён.":"Avatar saqlandi.","Подождите…":"Kutib turing…","Профиль мастера":"Usta profili","Создать новую карточку":"Yangi karta yaratish","Выберите карточку":"Kartani tanlang","Доступ закрыт":"Kirish yopilgan","Активен":"Faol","Новая ссылка":"Yangi havola","Закрыть доступ":"Kirishni yopish","Включить доступ":"Kirishga ruxsat berish","Ссылка скопирована.":"Havola nusxalandi.","Изменения сохранены.":"O‘zgarishlar saqlandi.","Первый вход":"Birinchi kirish","Пароли не совпадают.":"Parollar mos emas.","Часы":"Soat","Минуты":"Daqiqa","Предыдущий месяц":"Oldingi oy","Следующий месяц":"Keyingi oy","До первого визита":"Birinchi tashrifgacha","Новичок":"Yangi","Искра":"Uchqun","Сияние":"Yog‘du","Жемчуг":"Marvarid","Серебро":"Kumush","Золото":"Oltin","Сапфир":"Yoqut","Рубин":"Qizil yoqut","Бриллиант":"Olmos","Легенда MIRA":"MIRA afsonasi","Связать с карточкой клиента":"Mijoz kartasiga bog‘lash","Найти карточку":"Kartani topish","Имя или телефон":"Ism yoki telefon","Сохранить связь":"Bog‘lanishni saqlash","Без телефона":"Telefonsiz","Загружаем историю…":"Tarix yuklanmoqda…","Повторить":"Qayta urinish","Есть невыданный сюрприз":"Berilmagan sovg‘a bor","Нет подходящих напоминаний.":"Mos eslatmalar yo‘q.","Сумма не указана":"Summa kiritilmagan","‹ К списку":"‹ Ro‘yxatga","Ваших визитов":"Sizdagi tashriflar","Всего визитов":"Jami tashriflar","Всего визитов в MIRA":"MIRA’dagi jami tashriflar","Уровень MIRA":"MIRA darajasi","До следующего сюрприза":"Keyingi sovg‘agacha","Оплачено":"To‘langan","Не указано":"Ko‘rsatilmagan","Последний визит":"Oxirgi tashrif","Сведения о клиенте":"Mijoz haqida","История посещений":"Tashriflar tarixi","Посмотреть фото":"Rasmni ko‘rish","Скрыть фото":"Rasmni yashirish","Заметки мастера":"Usta izohlari","Название услуги":"Xizmat nomi","Например, дизайн ногтей":"Masalan, tirnoq dizayni","Новая услуга":"Yangi xizmat","Не задана":"Belgilanmagan","Убрать строку":"Qatorni olib tashlash","скрыт от клиентов":"mijozlardan yashirilgan","Загружаем прайс…":"Narxlar yuklanmoqda…","Изменения ещё не сохранены.":"O‘zgarishlar hali saqlanmagan.","Цена уточняется":"Narx aniqlashtiriladi","Считаем…":"Hisoblanmoqda…","Убыток студии":"Studiya zarari","Прочие расходы":"Boshqa xarajatlar","Не полностью":"To‘liq emas","Нет данных":"Ma’lumot yo‘q","Всего начислено мастерам":"Ustalarga jami hisoblandi","Процент сохранён.":"Foiz saqlandi.","Когда выдали деньги":"To‘lov sanasi","Выдано, сум":"Berildi, so‘m","Записать выплату":"To‘lovni saqlash","Отметить выплату":"To‘lovni belgilash","Добавление":"Qo‘shish","Списание":"Hisobdan chiqarish","Удаление":"O‘chirish","Восстановление":"Tiklash","Изменение":"O‘zgartirish","Нет удалённых позиций.":"O‘chirilgan mahsulotlar yo‘q.","Запасов достаточно.":"Zaxira yetarli.","В этой категории пока пусто.":"Bu toifa hozircha bo‘sh.","Операций пока нет.":"Amallar yo‘q.","Позиция восстановлена.":"Mahsulot tiklandi.","Ничего не найдено.":"Hech narsa topilmadi.","Позиция перемещена в «Удалённые».":"Mahsulot «O‘chirilgan» bo‘limiga o‘tkazildi.","Сохранено. Покупка учтена в расходах.":"Saqlandi. Xarid xarajatlarga kiritildi."};
+const uiWords={"Контакты и портфолио":"Kontaktlar va portfolio","Выберите склад":"Omborni tanlang","Склад студии":"Studiya ombori","Мой склад":"Mening omborim","Личный склад. Эти покупки не входят в расходы студии.":"Shaxsiy ombor. Bu xaridlar studiya xarajatlariga kiritilmaydi.","Пустой комментарий сохранит предыдущую заметку в карточке.":"Izohni bo‘sh qoldirsangiz, avvalgi izoh saqlanadi.","Например, телефон продавца":"Masalan, sotuvchining telefoni","Контакты для клиентов":"Mijozlar uchun kontaktlar","Ссылки появятся в вашей карточке на сайте сразу после сохранения. Чтобы убрать ссылку, очистите поле и сохраните.":"Saqlagach, havolalar saytdagi kartangizda ko‘rinadi. Havolani olib tashlash uchun maydonni tozalang va saqlang.","Можно вставить ссылку на профиль или указать @имя.":"Profil havolasini yoki @foydalanuvchi nomini kiriting.","Сохранить контакты":"Kontaktlarni saqlash","Повторить загрузку":"Qayta yuklash","Загружаем контакты…":"Kontaktlar yuklanmoqda…","Контакты обновлены на сайте.":"Saytdagi kontaktlar yangilandi.","Не удалось сохранить контакты. Проверьте ссылки и повторите.":"Kontaktlar saqlanmadi. Havolalarni tekshirib qayta urinib ko‘ring.","Не удалось загрузить контакты.":"Kontaktlar yuklanmadi.","Проверьте ссылку на профиль Telegram.":"Telegram profilingiz havolasini tekshiring.","Проверьте ссылку на профиль Instagram.":"Instagram profilingiz havolasini tekshiring.","Штука":"Dona","Пара":"Juft","Набор":"To‘plam","Упаковка":"Qadoq","Миллилитр":"Millilitr","Грамм":"Gramm","Литр":"Litr","Килограмм":"Kilogramm","Минимальный остаток":"Eng kam qoldiq","Единица измерения":"O‘lchov birligi","Выходной":"Dam olish kuni","Вне смены":"Smenadan tashqari","Нет услуги":"Xizmat mavjud emas","Недоступен":"Mavjud emas","На это время нет подходящего мастера.":"Bu vaqtga mos usta yo‘q.","У мастера выходной. Выберите другого мастера.":"Usta dam oladi. Boshqa ustani tanlang.","Визит выходит за пределы смены. Выберите другого мастера.":"Tashrif smenaga sig‘maydi. Boshqa ustani tanlang.","Другой аккаунт":"Boshqa hisob","Выйти":"Chiqish","Профиль":"Profil","О себе":"Men haqimda","Фото и портфолио":"Rasmlar va portfolio","Персонализация":"Shaxsiy sozlamalar","Сменить пароль":"Parolni o‘zgartirish","Вход для команды":"Jamoa uchun kirish","Повторить вход":"Qayta kirish","Установите пароль для входа в кабинет мастера. Используйте минимум 12 символов.":"Usta kabinetiga kirish uchun kamida 12 belgili parol o‘rnating.","Новый пароль":"Yangi parol","Повторите пароль":"Parolni takrorlang","Установить пароль":"Parol o‘rnatish","Вернуться ко входу":"Kirishga qaytish","Мастерам доступны свои записи, администратору — расписание всей студии.":"Ustalar o‘z yozuvlarini, administrator butun studiya jadvalini ko‘radi.","Электронная почта":"Elektron pochta","Пароль":"Parol","Запомнить меня на этом устройстве":"Shu qurilmada eslab qolish","Отдельный вход: сохранённый аккаунт в других вкладках не изменится.":"Alohida kirish boshqa oynalardagi hisobga ta’sir qilmaydi.","Вход сохранится без ограничения по времени. Используйте только на личном устройстве.":"Kirish muddatsiz saqlanadi. Faqat shaxsiy qurilmada foydalaning.","Войти":"Kirish","На сайт студии":"Studiya saytiga","Клиенты":"Mijozlar","К расписанию":"Jadvalga qaytish","Все":"Barchasi","Напоминания":"Eslatmalar","Обновить":"Yangilash","Расписание":"Jadval","Заявки":"Arizalar","Новые":"Yangi","Назначенные":"Tayinlangan","Выполненные":"Bajarilgan","Отменённые":"Bekor qilingan","Заявки с сайта за все даты. В «Новых» видны все заявки без мастера, в том числе за прошлые дни.":"Saytdan kelgan barcha arizalar. Ustasi belgilanmagan eski arizalar ham «Yangi» bo‘limida.","Финансы и статистика":"Moliya va statistika","Сегодня":"Bugun","Неделя":"Hafta","Месяц":"Oy","С":"Dan","По":"Gacha","Обновить отчёт":"Hisobotni yangilash","Чистая прибыль студии":"Studiyaning sof foydasi","Оплачено по визитам":"Tashriflar uchun to‘lovlar","Выполнено визитов":"Yakunlangan tashriflar","Средний чек":"O‘rtacha chek","По мастерам":"Ustalar bo‘yicha","Начисления мастеров":"Ustalarga hisoblangan","Мой процент сейчас":"Hozirgi foizim","Начислено за период":"Davr uchun hisoblangan","Проценты мастеров":"Ustalar foizlari","Введите процент от оплаты для каждого мастера. Новый процент действует только на визиты, завершённые после сохранения.":"Har bir ustaning foizini kiriting. Yangi foiz faqat saqlangandan keyin yakunlangan tashriflarga amal qiladi.","Расходы студии":"Studiya xarajatlari","+ Добавить расход":"+ Xarajat qo‘shish","Дата расхода":"Xarajat sanasi","Сумма, сум":"Summa, so‘m","Категория":"Toifa","Материалы":"Materiallar","Аренда":"Ijara","Коммунальные услуги":"Kommunal xizmatlar","Реклама":"Reklama","Оборудование":"Uskunalar","Налоги":"Soliqlar","Прочее":"Boshqa","Комментарий (необязательно)":"Izoh (ixtiyoriy)","Сохранить":"Saqlash","Закрыть":"Yopish","Расходы за выбранный период":"Davr xarajatlari","Без зарплат мастеров.":"Ustalar maoshisiz.","Назад":"Orqaga","Далее":"Keyingi","Склад":"Ombor","+ Добавить":"+ Qo‘shish","Инструменты":"Asboblar","Единица":"Birlik","шт":"dona","пара":"juft","набор":"to‘plam","уп":"qadoq","мл":"ml","г":"g","л":"l","кг":"kg","Название":"Nomi","Количество":"Miqdor","Мин. остаток":"Eng kam qoldiq","Цена за единицу, сум":"Birlik narxi, so‘m","Комментарий":"Izoh","Новая покупка · учесть в расходах":"Yangi xarid · xarajatga kiritish","Отмена":"Bekor qilish","Все позиции":"Barcha mahsulotlar","Заканчивается":"Tugayapti","Удалённые":"O‘chirilgan","История":"Tarix","Выплаты мастерам":"Ustalarga to‘lovlar","За всё время":"Barcha vaqt","Услуги и цены":"Xizmatlar va narxlar","Отметьте доступные услуги в профиле мастера. Здесь можно изменить стоимость и длительность каждой услуги.":"Usta profilida xizmatlarni belgilang. Bu yerda ularning narxi va davomiyligini o‘zgartirish mumkin.","Показывать цены на сайте":"Narxlarni saytda ko‘rsatish","Оставьте цену пустой, если её нужно уточнить. Ноль означает бесплатную услугу. Время указывается в минутах.":"Narxni aniqlash kerak bo‘lsa, bo‘sh qoldiring. Nol bepul xizmatni anglatadi. Vaqt daqiqalarda.","Сохранить прайс":"Narxlarni saqlash","Сбросить правки":"O‘zgarishlarni bekor qilish","Загрузить заново":"Qayta yuklash","Управление сотрудниками":"Xodimlarni boshqarish","Создайте профиль и передайте личную ссылку мастеру. Пароль мастер задаст самостоятельно.":"Profil yarating va shaxsiy havolani ustaga bering. Parolni usta o‘zi belgilaydi.","Добавить мастера":"Usta qo‘shish","Новый мастер":"Yangi usta","Карточка на сайте":"Saytdagi profil","Имя мастера":"Usta ismi","Отчество · необязательно":"Otasining ismi · ixtiyoriy","Почта для входа":"Kirish pochtasi","Услуги мастера":"Usta xizmatlari","Фото профиля · по желанию":"Profil rasmi · ixtiyoriy","Имя, услуги и фото появятся на сайте. Почта останется в кабинете.":"Ism, xizmatlar va rasm saytda ko‘rinadi. Pochta kabinetda qoladi.","Создать и получить ссылку":"Yaratish va havola olish","Личная ссылка для установки пароля":"Parol o‘rnatish uchun shaxsiy havola","Письмо не отправляется. Передайте ссылку только этому мастеру в личном сообщении. Если она истекла, создайте новую.":"Xat yuborilmaydi. Havolani faqat shu ustaga shaxsiy xabarda bering. Muddati o‘tsa yangisini yarating.","Скопировать ссылку":"Havolani nusxalash","Скрыть":"Yashirish","Создать с паролем вручную":"Parolni qo‘lda belgilash","Имя и отчество мастера":"Ustaning ismi va otasining ismi","Почта мастера":"Usta pochtasi","Пароль для входа":"Kirish paroli","От 12 символов. Проверьте почту и передайте пароль мастеру лично. Письмо не отправляется.":"Kamida 12 belgi. Pochtani tekshiring va parolni ustaga shaxsan bering. Xat yuborilmaydi.","Создать аккаунт":"Hisob yaratish","Завтра":"Ertaga","Мой профиль и портфолио":"Profilim va portfoliom","Фото":"Rasm","Фото профиля":"Profil rasmi","Выбрать аватар":"Avatar tanlash","Сохранить аватар":"Avatarni saqlash","Удалить":"O‘chirish","Добавить работы":"Ishlar qo‘shish","Выбрать фотографии":"Rasmlarni tanlash","Можно выбрать несколько сразу · до 15 МБ каждое":"Bir nechta rasm tanlash mumkin · har biri 15 MB gacha","Опубликовать работы":"Ishlarni e’lon qilish","Мои работы":"Ishlarim","Сначала новые · порядок можно менять":"Avval yangilari · tartibni o‘zgartirish mumkin","Пока нет работ. Добавьте первые фотографии.":"Hozircha ishlar yo‘q. Birinchi rasmlarni qo‘shing.","Показать ещё":"Yana ko‘rsatish","Имя в кабинете":"Kabinetdagi ism","Телефон":"Telefon","Эти данные видны только в вашем кабинете. Имя на сайте и в расписании студии останется прежним.":"Bu ma’lumotlar faqat kabinetingizda ko‘rinadi. Sayt va studiya jadvalidagi ism o‘zgarmaydi.","Сохранить данные":"Ma’lumotlarni saqlash","Текущий пароль":"Joriy parol","Не менее 10 символов":"Kamida 10 belgi","Повторите новый пароль":"Yangi parolni takrorlang","Цветовая тема":"Rang mavzusi","MIRA · розовая":"MIRA · pushti","Шалфей · зелёная":"Mavrak · yashil","Лаванда · сиреневая":"Lavanda · binafsha","Песочная · бежевая":"Qum · och jigarrang","Шалфей":"Mavrak","Лаванда":"Lavanda","Песочная":"Qum","Размер интерфейса":"Interfeys o‘lchami","Обычный":"Oddiy","Компактный":"Ixcham","По умолчанию":"Standart","График работы":"Ish jadvali","Время Ташкента. Изменения касаются новых заявок. Существующие записи сохранятся.":"Toshkent vaqti. O‘zgarishlar yangi arizalar uchun amal qiladi. Mavjud yozuvlar saqlanadi.","Мастер":"Usta","Отдельные даты":"Alohida sanalar","Для отпуска или разовой смены укажите дату. Она важнее графика недели.":"Ta’til yoki alohida smena uchun sanani kiriting. Shu kun uchun haftalik jadval o‘rniga alohida jadval ishlaydi.","Добавить дату":"Sana qo‘shish","Дата смены":"Smena sanasi","Сохранить график":"Jadvalni saqlash","Обновить график":"Jadvalni yangilash","Понедельник":"Dushanba","Вторник":"Seshanba","Среда":"Chorshanba","Четверг":"Payshanba","Пятница":"Juma","Суббота":"Shanba","Воскресенье":"Yakshanba","Выходной":"Dam olish kuni","Начало":"Boshlanishi","Конец":"Tugashi","Убрать дату":"Sanani olib tashlash","Сохраните изменения.":"O‘zgarishlarni saqlang.","Загружаем график…":"Jadval yuklanmoqda…","График уже изменён. Обновите его.":"Jadval o‘zgargan. Uni yangilang.","Проверьте время смены.":"Smena vaqtini tekshiring.","Нет активных мастеров.":"Faol ustalar yo‘q.","График сохранён.":"Jadval saqlandi.","Не удалось обновить график. Попробуйте ещё раз.":"Jadvalni yangilab bo‘lmadi. Qayta urinib ko‘ring.","Сбросить несохранённые изменения?":"Saqlanmagan o‘zgarishlar bekor qilinsinmi?","Эта дата уже добавлена.":"Bu sana allaqachon qo‘shilgan.","Конец смены должен быть позже начала.":"Smena tugash vaqti boshlanishidan keyin bo‘lishi kerak.","Подтвердить":"Tasdiqlash","Моё расписание":"Mening jadvalim","Вся студия":"Butun studiya","Администратор":"Administrator","Только мои записи":"Faqat mening yozuvlarim","Все мастера и записи без назначения":"Barcha ustalar va tayinlanmagan yozuvlar","Время Ташкента":"Toshkent vaqti","Только мои визиты":"Faqat mening tashriflarim","по дате записи":"yozuv sanasi bo‘yicha","по дате выполненных визитов":"yakunlangan tashriflar sanasi bo‘yicha","Мои выплаты":"Mening to‘lovlarim","Мои начисления":"Hisoblangan mablag‘larim","Начислено мне за период":"Davr uchun menga hisoblandi","На этот день записей нет.":"Bu kunga yozuvlar yo‘q.","Проверяем сохранённый вход…":"Saqlangan hisob tekshirilmoqda…","Обновляем расписание…":"Jadval yangilanmoqda…","Вы вышли.":"Hisobdan chiqdingiz.","День записи":"Yozuv sanasi","Предыдущий день":"Oldingi kun","Следующий день":"Keyingi kun","Закрыть профиль":"Profilni yopish","Смена пароля":"Parolni o‘zgartirish","Новые пароли не совпадают.":"Yangi parollar mos emas.","Проверьте номер телефона.":"Telefon raqamini tekshiring.","Сохраняем…":"Saqlanmoqda…","Сохранено.":"Saqlandi.","Данные сохранены.":"Ma’lumotlar saqlandi.","Пароль изменён.":"Parol o‘zgartirildi.","Настройки сохранены для вашего аккаунта.":"Sozlamalar hisobingizga saqlandi.","Поиск клиента":"Mijoz qidirish","Клиентов пока нет или измените поиск.":"Mijozlar yo‘q yoki qidiruvni o‘zgartiring.","Поиск":"Qidirish","Поиск по складу":"Ombordan qidirish","Показать на складе":"Omborda ko‘rsatish","Новая позиция":"Yangi mahsulot","Добавьте первый инструмент или материал.":"Birinchi asbob yoki materialni qo‘shing.","Приход":"Kirim","Списать":"Hisobdan chiqarish","Изменить":"Tahrirlash","Восстановить":"Tiklash","Необязательно":"Ixtiyoriy","Загружаем склад…":"Ombor yuklanmoqda…","Например, кусачки":"Masalan, qisqich","Только мои клиенты":"Faqat mening mijozlarim","Добавить услугу":"Xizmat qo‘shish","Цена, сум":"Narx, so‘m","Длительность, мин":"Davomiyligi, daqiqa","Добавляйте свои услуги, устанавливайте цену и длительность.":"Xizmatlarni qo‘shing, narx va davomiylikni belgilang.","Этот профиль скрыт от клиентов.":"Bu profil mijozlardan yashirilgan.","Оставьте цену пустой, если её нужно уточнить.":"Narxni aniqlash kerak bo‘lsa, bo‘sh qoldiring.","За этот период выполненных визитов нет.":"Bu davrda yakunlangan tashriflar yo‘q.","За этот период расходов пока нет.":"Bu davrda xarajatlar yo‘q.","Начислено":"Hisoblandi","Выплачено":"To‘landi","К выплате":"To‘lash kerak","Переплата":"Ortiqcha to‘lov","Выручка":"Tushum","Начислено мастерам":"Ustalarga hisoblandi","Расходы":"Xarajatlar","Сохранить процент":"Foizni saqlash","Сейчас":"Hozir","Нет новых заявок.":"Yangi arizalar yo‘q.","Назначить":"Tayinlash","Выполнено":"Bajarildi","Отменено":"Bekor qilindi","Снять назначение":"Tayinlovni bekor qilish","Карточка клиента":"Mijoz kartasi","Визиты":"Tashriflar","Без мастера":"Ustasiz","Заметки":"Eslatmalar","Отменить":"Bekor qilish","Сохранить изменения":"O‘zgarishlarni saqlash","Для имеющихся запасов или уже учтённых покупок оставьте поле без отметки.":"Mavjud zaxiralar yoki hisobga olingan xaridlar uchun belgini qo‘ymang.","Маникюр":"Manikyur","Педикюр":"Pedikyur","Наращивание ногтей":"Tirnoq uzaytirish","Покрытие гель-лаком":"Gel-lak bilan qoplash","Загружаем настройки…":"Sozlamalar yuklanmoqda…","Загружаем отчёт…":"Hisobot yuklanmoqda…","Загружаем расходы…":"Xarajatlar yuklanmoqda…","Загружаем начисления…":"Hisoblar yuklanmoqda…","Расход сохранён.":"Xarajat saqlandi.","Отменить расход":"Xarajatni bekor qilish","Недостаточно данных":"Ma’lumot yetarli emas","По внесённым данным. Укажите налоги в расходах. Начисления мастерам уже вычтены.":"Kiritilgan ma’lumotlar bo‘yicha. Soliqlarni xarajatlarga kiriting. Ustalar haqi allaqachon ayrilgan.","Отменить заявку":"Arizani bekor qilish","Отметить визит как выполненный":"Tashrifni yakunlangan deb belgilash","Запись":"Yozuv","Завершить визит":"Tashrifni yakunlash","Клиент":"Mijoz","Оказанная услуга":"Ko‘rsatilgan xizmat","Введите услугу":"Xizmatni kiriting","Оплачено, сум":"To‘langan, so‘m","Подарок выдан клиенту":"Sovg‘a mijozga berildi","Загружаем данные…":"Ma’lumotlar yuklanmoqda…","Сохранить и завершить":"Saqlash va yakunlash","Укажите услугу.":"Xizmatni kiriting.","Данные клиента":"Mijoz ma’lumotlari","Имя не указано":"Ism kiritilmagan","Подарок выдан":"Sovg‘a berildi","Телефон не указан":"Telefon kiritilmagan","Услуги":"Xizmatlar","Услуга":"Xizmat","При записи":"Yozilish paytida","По прайсу":"Narxnoma bo‘yicha","Дата":"Sana","Время":"Vaqt","Вы":"Siz","Не назначен":"Tayinlanmagan","Пожелание":"Istak","Позвонить":"Qo‘ng‘iroq qilish","Написать в Telegram":"Telegramda yozish","Мастер для записи":"Yozuv uchun usta","Выберите мастера выше.":"Yuqoridan ustani tanlang.","Мастер назначен.":"Usta tayinlandi.","Выберите дату.":"Sanani tanlang.","Загружаем заявки…":"Arizalar yuklanmoqda…","Запланировано":"Rejalashtirilgan","Мастер назначен":"Usta tayinlandi","Новая заявка":"Yangi ariza","Открыть карточку клиента":"Mijoz kartasini ochish","В этом разделе пока нет заявок.":"Bu bo‘limda hozircha arizalar yo‘q.","Войдите снова.":"Qayta kiring.","Введите имя.":"Ismni kiriting.","Проверяем доступ…":"Kirish tekshirilmoqda…","Проверьте почту и пароль.":"Pochta va parolni tekshiring.","Работа":"Ish","↑ Выше":"↑ Yuqoriga","↓ Ниже":"↓ Pastga","Удалить эту работу с сайта?":"Bu ish saytdan o‘chirilsinmi?","Фото удалено.":"Rasm o‘chirildi.","Порядок сохранён.":"Tartib saqlandi.","Аватар сохранён.":"Avatar saqlandi.","Подождите…":"Kutib turing…","Профиль мастера":"Usta profili","Создать новую карточку":"Yangi karta yaratish","Выберите карточку":"Kartani tanlang","Доступ закрыт":"Kirish yopilgan","Активен":"Faol","Новая ссылка":"Yangi havola","Закрыть доступ":"Kirishni yopish","Включить доступ":"Kirishga ruxsat berish","Ссылка скопирована.":"Havola nusxalandi.","Изменения сохранены.":"O‘zgarishlar saqlandi.","Первый вход":"Birinchi kirish","Пароли не совпадают.":"Parollar mos emas.","Часы":"Soat","Минуты":"Daqiqa","Предыдущий месяц":"Oldingi oy","Следующий месяц":"Keyingi oy","До первого визита":"Birinchi tashrifgacha","Новичок":"Yangi","Искра":"Uchqun","Сияние":"Yog‘du","Жемчуг":"Marvarid","Серебро":"Kumush","Золото":"Oltin","Сапфир":"Yoqut","Рубин":"Qizil yoqut","Бриллиант":"Olmos","Легенда MIRA":"MIRA afsonasi","Связать с карточкой клиента":"Mijoz kartasiga bog‘lash","Найти карточку":"Kartani topish","Имя или телефон":"Ism yoki telefon","Сохранить связь":"Bog‘lanishni saqlash","Без телефона":"Telefonsiz","Загружаем историю…":"Tarix yuklanmoqda…","Повторить":"Qayta urinish","Есть невыданный сюрприз":"Berilmagan sovg‘a bor","Нет подходящих напоминаний.":"Mos eslatmalar yo‘q.","Сумма не указана":"Summa kiritilmagan","‹ К списку":"‹ Ro‘yxatga","Ваших визитов":"Sizdagi tashriflar","Всего визитов":"Jami tashriflar","Всего визитов в MIRA":"MIRA’dagi jami tashriflar","Уровень MIRA":"MIRA darajasi","До следующего сюрприза":"Keyingi sovg‘agacha","Оплачено":"To‘langan","Не указано":"Ko‘rsatilmagan","Последний визит":"Oxirgi tashrif","Сведения о клиенте":"Mijoz haqida","История посещений":"Tashriflar tarixi","Посмотреть фото":"Rasmni ko‘rish","Скрыть фото":"Rasmni yashirish","Заметки мастера":"Usta izohlari","Название услуги":"Xizmat nomi","Например, дизайн ногтей":"Masalan, tirnoq dizayni","Новая услуга":"Yangi xizmat","Не задана":"Belgilanmagan","Убрать строку":"Qatorni olib tashlash","скрыт от клиентов":"mijozlardan yashirilgan","Загружаем прайс…":"Narxlar yuklanmoqda…","Изменения ещё не сохранены.":"O‘zgarishlar hali saqlanmagan.","Цена уточняется":"Narx aniqlashtiriladi","Считаем…":"Hisoblanmoqda…","Убыток студии":"Studiya zarari","Прочие расходы":"Boshqa xarajatlar","Не полностью":"To‘liq emas","Нет данных":"Ma’lumot yo‘q","Всего начислено мастерам":"Ustalarga jami hisoblandi","Процент сохранён.":"Foiz saqlandi.","Когда выдали деньги":"To‘lov sanasi","Выдано, сум":"Berildi, so‘m","Записать выплату":"To‘lovni saqlash","Отметить выплату":"To‘lovni belgilash","Добавление":"Qo‘shish","Списание":"Hisobdan chiqarish","Удаление":"O‘chirish","Восстановление":"Tiklash","Изменение":"O‘zgartirish","Нет удалённых позиций.":"O‘chirilgan mahsulotlar yo‘q.","Запасов достаточно.":"Zaxira yetarli.","В этой категории пока пусто.":"Bu toifa hozircha bo‘sh.","Операций пока нет.":"Amallar yo‘q.","Позиция восстановлена.":"Mahsulot tiklandi.","Ничего не найдено.":"Hech narsa topilmadi.","Позиция перемещена в «Удалённые».":"Mahsulot «O‘chirilgan» bo‘limiga o‘tkazildi.","Сохранено. Покупка учтена в расходах.":"Saqlandi. Xarid xarajatlarga kiritildi."};
 const uiLocale=get('uiLocale'),localeOriginal=new WeakMap();
 function translateView(node){
  if(node.nodeType===3){
