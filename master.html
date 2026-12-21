@@ -3300,6 +3300,7 @@ async function rosterFetch(save=null){
   get('rosterWho').hidden=who.role!=='admin'||!rows.length;
   if(save&&who.role==='admin'&&!editing&&!saving)refresh({background:true});
   if(save&&rows.some(r=>r.id===id)){
+   try{localStorage.setItem('mira-roster-updated',String(Date.now()))}catch{}
    rosterTarget=rows.find(r=>r.id===id);rosterDirty=false;
   }else renderRoster();
   rn.textContent=!rows.length?'Нет активных мастеров.':save?'График сохранён.':'';
