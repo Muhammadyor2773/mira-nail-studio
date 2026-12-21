@@ -43,6 +43,10 @@ details{margin:20px 0;padding:15px;border-radius:18px;background:var(--mira-surf
 summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
 h1{font-size:clamp(26px,6vw,34px);overflow-wrap:anywhere}
 [hidden]{display:none!important}
+#liveVisits:not([hidden]){display:grid;gap:6px;margin:10px 0}
+.liveRow{display:flex;gap:6px}
+.liveRow button:first-child{flex:1;text-align:left;white-space:normal}
+.liveRow button:last-child{min-width:44px;font-size:20px}
 #pending{margin:14px 0 0;width:100%;background:var(--mira-soft,#f1e0e6);color:var(--mira-accent,#652b42)}
 #pending[aria-pressed=true]{background:var(--mira-accent,#713449);color:white}
 .assign{display:flex;flex-wrap:wrap;gap:10px;border-top:1px solid var(--mira-line,#eadfe2);padding-top:15px;margin-top:15px}
@@ -609,6 +613,7 @@ button,summary{touch-action:manipulation}
 <p id="bookNotice" role="status"></p><div id="bookList"></div>
 </section>
 <section id="schedule" hidden>
+<div id="liveVisits" role="status" aria-live="polite" hidden></div>
 <nav id="visitNav" hidden aria-label="Работа с записями">
 <button type="button" id="calendarView" aria-pressed="true">Расписание</button>
 <button type="button" id="pending" aria-pressed="false">Заявки <span id="newTotal" aria-label="Новые заявки">…</span></button>
@@ -1022,6 +1027,7 @@ async function request(path,token,body){
     return response.status===204 ? null : response.json();
 }
 function signOut(message){
+    stopVisits();
     clearRoster();stClear();resetPay();clearRates();clearFinance();clearPreferences();resetBook();get('showClients').hidden=true;
     if(miraBox.open)miraBox.close("no");
     get('retryLogin').hidden=true;
@@ -1282,11 +1288,99 @@ function endRefresh(){
 function discardEvents(){
  endRefresh();get('events').hidden=false;shownView='';lastSnapshot=null;get('events').replaceChildren();get('pager').hidden=true;
 }
-async function refresh({background=false,navigate=false}={}){
+const visitAlert=get('liveVisits');
+let visitWatch=null;
+function stopVisits(){
+ visitWatch=null;
+ visitAlert.replaceChildren();visitAlert.hidden=true;
+}
+function lockedVisits(){
+ return editing||saving||miraBox.open||mySettings.open||!bookScreen.hidden||
+  !!get('events').querySelector('details[open],input:focus,textarea:focus,select:focus,.saveMaster[data-changed="true"]');
+}
+function showIncoming(w){
+ visitAlert.replaceChildren();
+ visitAlert.hidden=!w.incoming.size;
+ if(visitAlert.hidden)return;
+ const uz=uiLocale.value==='uz';
+ const grouped=new Map();
+ for(const item of w.incoming.values()){
+  const key=item.day;
+  if(!grouped.has(key))grouped.set(key,[]);
+  grouped.get(key).push(item);
+ }
+ for(const [day,items] of grouped){
+  const row=miraNode(visitAlert,'div','','liveRow');
+  const label=(uz?'Yangi ariza':'Новая заявка')+' · '+localDay(day)+(items.length===1?' · '+items[0].at:' × '+items.length);
+  miraBtn(row,label,()=>{
+   if(visitWatch!==w||session!==w.owner)return;
+   if(lockedVisits()){
+    get('noticeAssign').textContent=uz?'Avval tahrirlashni yakunlang.':'Сначала завершите редактирование.';return;
+   }
+   moveDay(day,0);
+   get('dateControls').scrollIntoView({block:'start'});
+   for(const item of items)w.incoming.delete(item.id);
+   showIncoming(w);
+  },'soft');
+  const close=miraBtn(row,'×',()=>{
+   for(const item of items)w.incoming.delete(item.id);
+   showIncoming(w);
+  },'soft');
+  close.setAttribute('aria-label',uz?'Yopish':'Скрыть уведомление');
+ }
+}
+function startVisits(owner){
+ stopVisits();
+ visitWatch={owner,previous:null,busy:false,dirty:false,incoming:new Map()};
+ pollVisits();
+}
+async function pollVisits(){
+ const w=visitWatch,who=session;
+ if(!w||w.busy||!who||who!==w.owner||who.renewing||document.hidden)return;
+ w.busy=true;
+ try{
+  const admin=who.role==='admin';
+  const own=admin?'':'&data->>master_id=eq.'+encodeURIComponent(who.user.id);
+  const path='/rest/v1/mira_calendar?select=id,updated_at,day:data->>date,at:data->>start,owner:data->>master_id,phase:data->>state&data->>source=eq.website'+own+'&order=updated_at.desc,id.desc&limit=30';
+  const rows=await request(path,who.access_token);
+  if(w!==visitWatch||who!==session||who.renewing)return;
+  const recent=rows.filter(r=>admin||r.owner===who.user.id);
+  const before=w.previous;
+  w.previous=new Map(recent.map(r=>[r.id,r]));
+  if(before){
+   let notices=false;
+   for(const [id,item] of w.incoming){
+    const r=w.previous.get(id);
+    if(!r||['done','cancelled'].includes(r.phase)){w.incoming.delete(id);notices=true}
+    else if(item.day!==r.day||item.at!==r.at){w.incoming.set(id,r);notices=true}
+   }
+   for(const r of recent){
+    const old=before.get(r.id);
+    if(!old||old.updated_at!==r.updated_at||old.phase!==r.phase||old.owner!==r.owner||old.day!==r.day||old.at!==r.at)w.dirty=true;
+    if(!old&&!['done','cancelled'].includes(r.phase)&&/^\d{4}-\d{2}-\d{2}$/.test(r.day)){
+     w.incoming.set(r.id,r);notices=true;
+    }
+   }
+   if(before.size!==recent.length)w.dirty=true;
+   if(notices)showIncoming(w);
+  }else w.dirty=true;
+  if(w.dirty&&!lockedVisits()&&!refreshing){
+   const result=await refresh({background:true,live:true});
+   if(result===true)w.dirty=false;
+  }
+ }catch(error){
+  if(w===visitWatch&&session===who&&!who.renewing&&['401','403'].includes(error.message))refresh({background:true});
+ }finally{w.busy=false}
+}
+setInterval(pollVisits,2000);
+window.addEventListener('online',pollVisits);
+window.addEventListener('pageshow',e=>{if(e.persisted)pollVisits()});
+document.addEventListener('visibilitychange',pollVisits);
+async function refresh({background=false,navigate=false,live=false}={}){
     if(!bookScreen.hidden)return;
     const current=session;
     if(!current || !['master','admin'].includes(current.role)) return;
-    if(background&&(refreshing||saving||editing||miraBox.open||mySettings.open))return;
+    if(background&&(refreshing||lockedVisits()))return;
     if(!background)editing=false;
     const attempt=++generation;
     const list=get('events');
@@ -1305,7 +1399,7 @@ async function refresh({background=false,navigate=false}={}){
         if(!staff || staff.role!==current.role || staff.artist_slug!==current.slug){
             signOut('Доступ изменился. Войдите снова.');return;
         }
-        if(!navigate&&get('financePanel').open&&(!background||(!get('financeReload').disabled&&!financePanel.contains(document.activeElement))))loadFinance(current);
+        if(!live&&!navigate&&get('financePanel').open&&(!background||(!get('financeReload').disabled&&!financePanel.contains(document.activeElement))))loadFinance(current);
         const admin=current.role==='admin';
         const filter=admin?'':'&data->>master_id=eq.'+encodeURIComponent(current.user.id);
         const queue=admin && pending;
@@ -1326,9 +1420,9 @@ async function refresh({background=false,navigate=false}={}){
           needAssignments?assignmentInfo(current).catch(()=>null):null
          ]);
          if(attempt!==generation || session!==current)return;
-        if(background&&(editing||saving||miraBox.open)&&!switched)return;
+        if(background&&lockedVisits())return;
         const signature=JSON.stringify([view,rows,masters,visitTotals,assignInfo,queue&&summary.counts[kind]]);
-        if(background&&!switched&&signature===lastSnapshot)return;
+        if(background&&!switched&&signature===lastSnapshot)return true;
         if(queue){
           const pages=Math.max(1,Math.ceil((summary.counts[kind]||0)/20));
           if(pageNo>=pages){pageNo=pages-1;return refresh()}
@@ -1366,6 +1460,7 @@ async function refresh({background=false,navigate=false}={}){
         list.replaceChildren(nextCards);
         shownView=view;lastSnapshot=signature;
         get('status').textContent=queue?(list.childElementCount?'Заявок в разделе — '+summary.counts[kind]:'В этом разделе пока нет заявок.'):list.childElementCount?'Записей за день — '+list.childElementCount:'На этот день записей нет.';
+        return true;
     } catch(error){
         if(attempt!==generation) return;
         if(['401','403'].includes(error.message)) signOut('Войдите снова.');
@@ -1538,6 +1633,7 @@ async function openAccount(data,person){
         get('logout').hidden=get('schedule').hidden=false;
         get('title').textContent=(data.role==='admin'?'Вся студия · ':'Моё расписание · ')+person.display_name;
         scheduleExpiry(data);
+        startVisits(data);
         await refresh();
 }
 async function resume(old=null){
