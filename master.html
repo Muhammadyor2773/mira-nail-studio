@@ -577,6 +577,14 @@ button,summary{touch-action:manipulation}
  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:16px!important}
  button,summary{touch-action:manipulation}
 }
+
+#teamTelegram .tgOptions{display:grid;gap:8px}
+#teamTelegram .tgOptions button,#teamTelegram .tgOptions a{display:flex;align-items:center;justify-content:center;min-height:45px;padding:10px 14px;width:100%;text-decoration:none;border:1px solid var(--line);border-radius:16px;font:600 15px/1.35 system-ui}
+#teamTelegram .tgOptions .primary{background:var(--berry);color:#fff}
+#teamTelegram [role=status]{display:block;text-align:center;margin:10px 0;color:var(--berry);font:14px/1.4 system-ui}
+#teamTelegram p{font-size:15px;line-height:1.5}
+#teamTelegram input{letter-spacing:5px;text-align:center}
+#teamTelegram .tgOptions[inert]{opacity:.6}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><select id="uiLocale" aria-label="Язык / Til"><option value="ru">RU</option><option value="uz">UZ</option></select><div id="guestActions"><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></div>
@@ -586,6 +594,7 @@ button,summary{touch-action:manipulation}
 <strong id="profileName"></strong><small id="profileRole"></small>
 <button type="button" id="goInfo">О себе</button>
 <button type="button" id="goPortfolio" hidden>Контакты и портфолио</button>
+<button type="button" id="goTelegram">Telegram</button>
 <button type="button" id="goPrefs">Персонализация</button>
 <button type="button" id="goPassword">Сменить пароль</button>
 </div></details></header>
@@ -823,6 +832,7 @@ button,summary{touch-action:manipulation}
 <button type="button" id="portfolioMore" class="galleryMore" hidden>Показать ещё</button>
 </div>
 </details>
+<dialog id="teamTelegram" class="miraSheet" aria-labelledby="tgHeading" data-verbatim></dialog>
 <dialog id="mySettings" aria-labelledby="settingsHeading">
 <div class="settingsTop"><h2 id="settingsHeading">Профиль</h2><button type="button" id="dismissSettings" aria-label="Закрыть профиль">×</button></div>
 <form id="ownInfo" hidden>
@@ -1040,6 +1050,7 @@ async function request(path,token,body){
     return response.status===204 ? null : response.json();
 }
 function signOut(message){
+    if(tgDialog.open)tgDialog.close();clearTgDialog();
     stopVisits();
     bellBar.hidden=true;
     if(bellAudio){const ctx=bellAudio;bellAudio=null;ctx.onstatechange=null;try{ctx.close().catch(()=>{})}catch{}}
@@ -1418,7 +1429,7 @@ function stopVisits(){
  visitAlert.replaceChildren();visitAlert.hidden=true;
 }
 function lockedVisits(){
- return editing||saving||miraBox.open||mySettings.open||!bookScreen.hidden||
+ return tgDialog.open||editing||saving||miraBox.open||mySettings.open||!bookScreen.hidden||
   !!get('events').querySelector('details[open],input:focus,textarea:focus,select:focus,.saveMaster[data-changed="true"]');
 }
 function showIncoming(w){
@@ -1646,6 +1657,93 @@ function showProfileMenu(data){
  get('profilePopup').append(accountLinks);
  profileMenu.hidden=false;
 }
+const tgDialog=get('teamTelegram');
+let tgRun=0;
+function clearTgDialog(){
+ ++tgRun;
+ tgDialog.replaceChildren();
+}
+tgDialog.onclose=clearTgDialog;
+get('goTelegram').onclick=()=>{
+ const who=session;
+ if(!who||tgDialog.open)return;
+ profileMenu.open=false;
+ clearTgDialog();
+ const run=++tgRun;
+ const valid=()=>run===tgRun&&session===who&&tgDialog.open;
+ const lang=(ru,uz)=>get('uiLocale').value==='uz'?uz:ru;
+ miraNode(tgDialog,'h2','Telegram').id='tgHeading';
+ const detail=miraNode(tgDialog,'p','');
+ const box=miraNode(tgDialog,'div','','tgOptions');
+ const note=miraNode(tgDialog,'small','');note.setAttribute('role','status');
+ const footer=miraNode(tgDialog,'div','','foot');
+ miraBtn(footer,lang('Закрыть','Yopish'),()=>tgDialog.close());
+ const begin=()=>call('begin');
+ function retry(){
+  miraBtn(box,lang('Получить новую ссылку','Yangi havola olish'),begin);
+ }
+ function promptPin(ticket){
+  detail.textContent=lang('В Telegram нажмите «Старт» и введите полученный код здесь. Ссылка и код действуют 5 минут.','Telegramda «Start» tugmasini bosing va kelgan kodni shu yerga kiriting. Havola va kod 5 daqiqa amal qiladi.');
+  if(ticket&&/^[A-Za-z0-9_-]{43}$/.test(ticket)){
+   const link=miraNode(box,'a',lang('Открыть бота','Botni ochish'),'primary');
+   link.href='https://t.me/MiraNailsTashkentBot?start='+ticket;
+   link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
+  }
+  const form=miraNode(box,'form','','finishForm');
+  const label=miraNode(form,'label',lang('Код из Telegram','Telegram kodi'));
+  const input=miraNode(label,'input');
+  input.required=true;input.type='text';input.inputMode='numeric';input.autocomplete='one-time-code';
+  input.pattern='[0-9]{6}';input.maxLength=6;input.placeholder='000000';
+  const button=miraNode(form,'button',lang('Подтвердить','Tasdiqlash'),ticket?'':'primary');
+  button.type='submit';
+  form.onsubmit=e=>{e.preventDefault();if(/^[0-9]{6}$/.test(input.value))call('confirm',input.value)};
+  retry();
+ }
+ function display(reply,op){
+  const state=reply?.state;
+  if(state==='slow'||state==='waiting'&&op==='confirm'){
+   note.textContent=state==='slow'?lang('Подождите 10 секунд и повторите.','10 soniya kutib, qayta urining.'):lang('Сначала нажмите «Старт» в боте.','Avval botda «Start» tugmasini bosing.');
+   return;
+  }
+  box.replaceChildren();note.textContent='';
+  if(state==='linked'){
+   detail.textContent=lang('Telegram подключён к вашему кабинету.','Telegram kabinetingizga ulandi.');
+   miraBtn(box,lang('Отключить Telegram','Telegramni uzish'),()=>{
+    box.replaceChildren();
+    detail.textContent=lang('Отключить Telegram от вашего кабинета?','Telegramni kabinetingizdan uzasizmi?');
+    miraBtn(box,lang('Отключить','Uzish'),()=>call('disconnect'),'primary');
+    miraBtn(box,lang('Отмена','Bekor qilish'),()=>display({state:'linked'}));
+   });
+  }else if(['ready','challenge','incorrect','waiting'].includes(state)){
+   promptPin(reply.ticket);
+   if(state==='incorrect')note.textContent=lang('Неправильный код. Проверьте сообщение в Telegram.','Kod noto‘g‘ri. Telegramdagi xabarni tekshiring.');
+  }else if(state==='denied'||state==='offline'){
+   detail.textContent=lang('Подключение сейчас недоступно. Обратитесь к администратору.','Hozir ulab bo‘lmaydi. Administratorga murojaat qiling.');
+  }else{
+   detail.textContent=lang('Подключите свой Telegram через @MiraNailsTashkentBot. Не пересылайте ссылку или код другим людям.','Telegramni @MiraNailsTashkentBot orqali ulang. Havola va kodni hech kimga bermang.');
+   if(state==='conflict')note.textContent=lang('Этот Telegram уже связан с другим кабинетом.','Bu Telegram boshqa kabinetga ulangan.');
+   else if(op==='confirm')note.textContent=lang('Получите новую ссылку для подключения.','Ulanish uchun yangi havola oling.');
+   else if(op==='disconnect')note.textContent=lang('Telegram отключён.','Telegram uzildi.');
+   miraBtn(box,lang('Получить ссылку','Havola olish'),begin,'primary');
+  }
+ }
+ async function call(op,pin=null){
+  if(!valid()||box.inert)return;
+  box.inert=true;note.textContent=lang('Проверяем…','Tekshirilmoqda…');
+  try{
+   const result=await request('/rest/v1/rpc/mira_tg_staff',who.access_token,{op,pin});
+   if(valid())display(result,op);
+  }catch{
+   if(valid()){
+    note.textContent=lang('Нет ответа от сервера. Попробуйте ещё раз.','Server javob bermadi. Qayta urinib ko‘ring.');
+    if(!box.childElementCount)miraBtn(box,lang('Повторить','Qayta urinish'),()=>call('status'));
+   }
+  }finally{if(valid())box.inert=false}
+ }
+ tgDialog.showModal();
+ call('status');
+};
+
 function revealProfileSection(section){
  if(!session)return;
  if(section===get('portfolio')){
