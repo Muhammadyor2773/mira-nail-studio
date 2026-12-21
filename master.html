@@ -595,6 +595,26 @@ button,summary{touch-action:manipulation}
 #teamTelegram .tgOptions .tgRetry{border:none;min-height:44px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
 #teamTelegram .finishForm label{margin:6px 0 12px}
 #teamTelegram .tgOptions .finishForm{min-width:0}
+#inspiration{margin:14px 0;padding:12px 18px 16px;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(112deg,var(--mira-surface,#fffafa),var(--petal));border:1px solid var(--line);border-radius:20px}
+#inspiration .spark{width:18px;height:18px;flex:none}
+#inspiration h2{display:flex;align-items:center;gap:7px;color:var(--berry);font:600 14px/1.35 system-ui;margin:0}
+#inspiration .insTop{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#inspiration p{margin:3px 0 0;font:19px/1.42 Georgia,serif;text-wrap:pretty;overflow-wrap:anywhere}
+#insNext{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;min-width:44px;justify-content:center;font:550 14px system-ui;color:var(--berry);padding:7px 9px;margin-right:-7px;background:transparent}
+#insNext:hover,#insNext:focus-visible{background:var(--mira-surface,#fff9fa)}
+#insNext svg{width:18px;height:18px}
+#insNext:focus-visible,#insToggle:focus-visible{outline:2px solid var(--berry);outline-offset:2px}
+#insToggle{display:flex;align-items:center;gap:14px;justify-content:space-between;width:100%;text-align:left;padding:10px 0;min-height:52px;color:var(--mira-ink,#33242a);background:none;border-top:1px solid var(--line);border-radius:0;font:600 15px/1.4 system-ui}
+#insToggle i{flex:none;display:flex;align-items:center;width:46px;height:27px;padding:3px;background:var(--mira-muted,#78636c);border-radius:16px}
+#insToggle i:before{content:"";height:21px;width:21px;border-radius:50%;background:white;box-shadow:0 1px 3px #0002}
+#insToggle[aria-checked=true] i{background:var(--berry)}
+#insToggle[aria-checked=true] i:before{transform:translateX(19px)}
+#insHint{display:block;color:var(--mira-muted,#73584d);font:14px/1.35 system-ui;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){#insToggle i:before{transition:transform .18s ease}}
+:root[data-mira-density=compact] #inspiration{padding:4px 14px 12px;margin-block:10px}
+:root[data-mira-density=compact] #inspiration p{font-size:16px}
+@media(max-width:450px){#inspiration{padding:6px 14px 14px}#inspiration p{font-size:17px}#insNext{font-size:13px}}
+@media(max-width:374px){#insNext span{display:none}}
 </style>
 <main>
 <header><div class="brand">MIRA <small>NAILS</small></div><select id="uiLocale" aria-label="Язык / Til"><option value="ru">RU</option><option value="uz">UZ</option></select><div id="guestActions"><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></div>
@@ -650,6 +670,13 @@ button,summary{touch-action:manipulation}
 <button type="button" id="calendarView" aria-pressed="true">Расписание</button>
 <button type="button" id="pending" aria-pressed="false">Заявки <span id="newTotal" aria-label="Новые заявки">…</span></button>
 </nav>
+<section id="inspiration" hidden aria-labelledby="insTitle" data-verbatim>
+<div class="insTop">
+<h2><svg aria-hidden="true" viewBox="0 0 24 24" class="spark" fill="currentColor"><path d="M9 2C10.4 9.7 11.3 11 18 13 11.3 15 10.4 16.3 9 24 7.6 16.3 6.7 15 0 13 6.7 11 7.6 9.7 9 2ZM19 0C19.8 3.8 20.5 4.4 24 5.4 20.5 6.3 19.8 7 19 11 18.2 7 17.5 6.3 14 5.4 17.5 4.4 18.2 3.8 19 0Z"/></svg><span id="insTitle">Вдохновение дня</span></h2>
+<button type="button" id="insNext" aria-label="Новая фраза"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M20 10a8.2 8.2 0 1 0-.7 6M20 4v6h-6"/></svg><span>Новая фраза</span></button>
+</div>
+<p id="insPhrase" aria-live="polite" aria-atomic="true"></p>
+</section>
 <section id="inbox" hidden aria-label="Заявки с сайта">
 <div id="visitFilters" role="group" aria-label="Статус заявки">
 <button data-kind="new">Новые <b>…</b></button>
@@ -866,6 +893,10 @@ button,summary{touch-action:manipulation}
 <div class="prefFields">
 <fieldset class="miraOptions" id="prefThemeOptions"><legend>Цветовая тема</legend><select hidden id="prefTheme"><option value="mira">MIRA · розовая</option><option value="sage">Шалфей · зелёная</option><option value="lavender">Лаванда · сиреневая</option><option value="sand">Песочная · бежевая</option></select><div><label><input type="radio" name="prefThemePick" value="mira" checked><span>MIRA</span></label><label><input type="radio" name="prefThemePick" value="sage"><span>Шалфей</span></label><label><input type="radio" name="prefThemePick" value="lavender"><span>Лаванда</span></label><label><input type="radio" name="prefThemePick" value="sand"><span>Песочная</span></label></div></fieldset>
 <fieldset class="miraOptions" id="prefDensityOptions"><legend>Размер интерфейса</legend><select hidden id="prefDensity"><option value="normal">Обычный</option><option value="compact">Компактный</option></select><div><label><input type="radio" name="prefDensityPick" value="normal" checked><span>Обычный</span></label><label><input type="radio" name="prefDensityPick" value="compact"><span>Компактный</span></label></div></fieldset>
+<div data-verbatim>
+<button type="button" id="insToggle" role="switch" aria-checked="true" aria-describedby="insHint"><span>Вдохновение дня</span><i aria-hidden="true"></i></button>
+<small id="insHint" role="status"></small>
+</div>
 </div>
 <div class="prefActions"><button type="button" id="prefSave" disabled>Сохранить</button><button type="button" id="prefReset">По умолчанию</button><button type="button" id="prefRetry" hidden>Загрузить заново</button></div>
 <p id="prefStatus" role="status"></p>
@@ -909,7 +940,9 @@ function keepCalendarPosition(){
 }
 function setPending(value,tab='new'){
     if(session)keepCalendarPosition();
+    const wasPending=pending;
     pending=!!value && session?.role==='admin';
+    if(wasPending!==pending)insDraw();
     kind=tab;pageNo=0;
     get('pending').setAttribute('aria-pressed',String(pending));
     get('calendarView').setAttribute('aria-pressed',String(!pending));
@@ -1074,6 +1107,7 @@ function signOut(message){
     forget(old?.deviceId);
     get("deviceNote").textContent="";
     session=null;
+    insStart(null);
     setPending(false);
     get('visitNav').hidden=true;updateCounts(null);
     masterForm.reset();masterForm.hidden=true;get('createMaster').disabled=false;get('manual').open=false;outcome.textContent='';cardChoice.replaceChildren();
@@ -1908,7 +1942,7 @@ async function updateOwn(e){
    ownResult.textContent=res.status===429?'Слишком много попыток. Повторите позже.':res.status===401||user.code==='reauthentication_needed'?'Войдите заново и повторите.':password?'Не удалось сменить пароль. Проверьте текущий пароль и требования к новому.':'Не удалось сохранить данные. Попробуйте снова.';
    return;
   }
-  who.user=user;
+  who.user=user;insPaint();
   get('profileName').textContent=personalName(who);
   ownResult.textContent=password?'Пароль изменён.':'Данные сохранены.';
  }catch{if(who===session)ownResult.textContent='Нет подтверждения от сервера. Проверьте соединение и войдите заново.'}
@@ -1926,6 +1960,7 @@ async function openAccount(data,person){
         data.display=person.display_name;
         get('showClients').hidden=false;
         data.role=person.role;
+        insStart(data);
         loadPreferences(data);
         panel.hidden=data.role!=='admin';
         rp.hidden=false;
@@ -2690,7 +2725,7 @@ function resetBook(){
 }
 function closeBook(){
  if(bookSaving)return;
- resetBook();if(!session)return;
+ resetBook();if(!session)return;insDraw();
  get('events').hidden=false;get('schedule').hidden=false;get('portfolio').hidden=!session.artist;
  get('title').textContent=session.role==='admin'?'Вся студия · '+session.display:'Моё расписание · '+session.display;
  refresh();
@@ -2705,7 +2740,7 @@ function openBook(key){
  get('showClients').setAttribute('aria-expanded','true');
  get('title').textContent='MIRA · '+session.display;
  get('clientScope').textContent=session.role==='admin'?'Все клиенты студии. Суммы считаются по выполненным визитам.':'Ваши записи и суммы. Статус MIRA учитывает все посещения студии.';
- bookScreen.hidden=false;loadBook(key);
+ bookScreen.hidden=false;insPaint();loadBook(key);
 }
 get('showClients').onclick=()=>openBook();
 async function loadBook(key){
@@ -3337,6 +3372,277 @@ async function loadCommissionRates(who,force=false){
  }catch{if(commissionAllowed(who)&&epoch===commissionRateEpoch){get('commissionRateNotice').textContent='Не удалось загрузить список мастеров. Обновите отчёт.';}}
 }
 
+const inspirationText={
+ "ru": [
+  [
+   "Сегодня прекрасный день для новых достижений.",
+   "Каждый новый день открывает новые возможности.",
+   "Твои идеи способны менять будущее.",
+   "Красота начинается с вдохновения.",
+   "Большие победы начинаются с маленьких шагов.",
+   "Твой труд обязательно имеет значение.",
+   "Сегодня можно создать что-то прекрасное.",
+   "У каждого успеха есть своя история.",
+   "Твоя студия — отражение твоих стремлений.",
+   "Не забывай радоваться своим достижениям.",
+   "Каждый довольный клиент — повод для улыбки.",
+   "Твоё внимание к деталям создаёт качество.",
+   "Смелые идеи помогают бизнесу расти.",
+   "Успех складывается из ежедневных решений.",
+   "Ты создаёшь пространство красоты.",
+   "Вдохновение помогает находить новые решения.",
+   "Сегодня начинается новая страница.",
+   "Даже небольшой прогресс достоин уважения.",
+   "Твоя энергия помогает двигаться вперёд.",
+   "Хорошее настроение делает день ярче.",
+   "Твоя работа может подарить людям радость.",
+   "Каждая задача — возможность чему-то научиться.",
+   "Уверенность растёт вместе с опытом.",
+   "Мечты становятся ближе благодаря действиям.",
+   "Твоя индивидуальность делает бренд особенным.",
+   "Твоя внимательность помогает создавать доверие.",
+   "Любое улучшение начинается с наблюдения.",
+   "Спокойствие помогает принимать взвешенные решения.",
+   "Хороший сервис начинается с заботы.",
+   "Твои знания растут с каждым рабочим днём.",
+   "Порядок в делах освобождает время для творчества.",
+   "Сильная команда строится на уважении.",
+   "Качество важнее спешки.",
+   "Новые привычки помогают достигать целей.",
+   "У каждого дня свой ритм.",
+   "Отдых тоже часть продуктивной работы.",
+   "Честная обратная связь помогает развиваться.",
+   "Удачные решения рождаются из любопытства.",
+   "Терпение помогает справляться со сложностями.",
+   "Твоя забота о клиентах имеет значение.",
+   "Умение слушать делает сервис лучше.",
+   "Последовательность помогает укреплять бизнес.",
+   "Творчество начинается с простых идей.",
+   "У каждого проекта есть пространство для роста.",
+   "Внимание к команде укрепляет сотрудничество.",
+   "Планирование помогает уменьшить суету.",
+   "Небольшие улучшения меняют повседневную работу.",
+   "Ты вправе выбирать комфортный темп.",
+   "Новые навыки открывают новые пути.",
+   "Даже обычный день может принести вдохновение."
+  ],
+  [
+   "Пусть сегодня всё получается!",
+   "Желаю вдохновения и прекрасного настроения!",
+   "Продолжай двигаться к своим целям.",
+   "Пусть клиенты уходят с улыбкой.",
+   "Верь в свои идеи и возможности.",
+   "Пусть день принесёт приятные новости.",
+   "Не забывай находить время для отдыха.",
+   "Пусть новые идеи превращаются в результаты.",
+   "Желаю продуктивного и спокойного дня.",
+   "Пусть твоя работа приносит удовольствие.",
+   "Сегодня есть место для маленьких побед.",
+   "Сохраняй уверенность и позитивный настрой.",
+   "Пусть в студии царит прекрасная атмосфера.",
+   "Желаю интересных задач и удачных решений.",
+   "Цени каждый шаг своего развития.",
+   "Пусть сегодняшний день приятно удивит тебя.",
+   "Создавай красоту с удовольствием!",
+   "Пусть усилия приносят достойные результаты.",
+   "Наслаждайся процессом создания нового.",
+   "Желаю энергии для воплощения твоих планов.",
+   "Пусть найдётся время для любимых занятий.",
+   "Желаю ясности в важных решениях.",
+   "Пусть рабочий день пройдёт без лишней суеты.",
+   "Отмечай даже небольшие успехи.",
+   "Пусть общение с командой приносит радость.",
+   "Желаю приятных встреч и добрых слов.",
+   "Оставляй место для творчества.",
+   "Пусть планы становятся понятнее с каждым шагом.",
+   "Желаю гармонии между работой и отдыхом.",
+   "Пусть сегодня появится повод гордиться собой.",
+   "Выбирай качество и заботу.",
+   "Пусть новые знакомства будут приятными.",
+   "Желаю терпения в сложных задачах.",
+   "Пусть рабочее пространство радует тебя.",
+   "Сохраняй любопытство к новому.",
+   "Желаю уверенности в разговоре с клиентами.",
+   "Пусть день завершится с чувством удовлетворения.",
+   "Находи радость в простых вещах.",
+   "Пусть твои планы оставляют время для себя.",
+   "Желаю лёгкости и вдохновения в работе."
+  ]
+ ],
+ "uz": [
+  [
+   "Bugun yangi yutuqlar uchun ajoyib kun.",
+   "Har bir kun yangi imkoniyatlar olib keladi.",
+   "G‘oyalaring kelajakni o‘zgartirishi mumkin.",
+   "Go‘zallik ilhomdan boshlanadi.",
+   "Katta g‘alabalar kichik qadamlardan boshlanadi.",
+   "Mehnating doim qadrli.",
+   "Bugun ajoyib bir ish yaratishing mumkin.",
+   "Har bir muvaffaqiyatning o‘z tarixi bor.",
+   "Studiyangda orzularing aks etadi.",
+   "Yutuqlaringdan quvonishni unutma.",
+   "Har bir mamnun mijoz tabassum uchun sabab.",
+   "Mayda detallarga e’tiboring ish sifatini oshiradi.",
+   "Dadil g‘oyalar biznesni rivojlantiradi.",
+   "Muvaffaqiyat kundalik qarorlardan boshlanadi.",
+   "Sen go‘zallik maskanini yaratyapsan.",
+   "Ilhom yangi yechimlar topishga yordam beradi.",
+   "Bugun yangi sahifa ochiladi.",
+   "Kichik yutuq ham e’tirofga loyiq.",
+   "G‘ayrating seni olg‘a yetaklaydi.",
+   "Yaxshi kayfiyat kunni yanada yorqin qiladi.",
+   "Ishing insonlarga quvonch ulashadi.",
+   "Har bir vazifa yangi narsani o‘rganish imkonidir.",
+   "Tajriba ortgan sari ishonch ham oshadi.",
+   "Harakat qilgan sari orzularingga yaqinlashasan.",
+   "O‘z uslubing brendingni boshqalardan ajratib turadi.",
+   "E’tiboring mijozlar ishonchini oshiradi.",
+   "Har bir yaxshi o‘zgarish kuzatuvdan boshlanadi.",
+   "Xotirjamlik puxta qaror qabul qilishga yordam beradi.",
+   "Yaxshi xizmat g‘amxo‘rlikdan boshlanadi.",
+   "Har ish kuni bilimingni boyitadi.",
+   "Tartib ijod uchun vaqt ochadi.",
+   "Kuchli jamoa o‘zaro hurmatga tayanadi.",
+   "Sifat tezlikdan muhimroq.",
+   "Yangi odatlar maqsadga yetishga yordam beradi.",
+   "Har kunning o‘z maromi bor.",
+   "Dam olish ham unumli mehnatning bir qismi.",
+   "Samimiy fikr rivojlanishga yordam beradi.",
+   "Qiziquvchanlik yaxshi yechimlarga olib keladi.",
+   "Sabr qiyinchiliklarni yengishga yordam beradi.",
+   "Mijozlarga ko‘rsatgan g‘amxo‘rliging qadrli.",
+   "Tinglay bilish xizmat sifatini oshiradi.",
+   "Izchillik biznesni mustahkamlaydi.",
+   "Ijod oddiy g‘oyalardan boshlanadi.",
+   "Har bir loyihada rivojlanish uchun imkon bor.",
+   "Jamoaga e’tibor hamkorlikni mustahkamlaydi.",
+   "Reja ortiqcha shoshilishning oldini oladi.",
+   "Kichik o‘zgarishlar kundalik ishni yengillashtiradi.",
+   "O‘zingga qulay sur’atda ishlashga haqqing bor.",
+   "Yangi ko‘nikmalar yangi yo‘llar ochadi.",
+   "Oddiy kun ham ilhom olib kelishi mumkin."
+  ],
+  [
+   "Bugun hamma ishing o‘ngidan kelsin!",
+   "Senga ilhom va ajoyib kayfiyat tilayman!",
+   "Maqsadlaring sari intilishda davom et.",
+   "Mijozlar tabassum bilan ketishsin.",
+   "G‘oyalaring va imkoniyatlaringga ishon.",
+   "Bugun xushxabarlar eshitgin.",
+   "Dam olishga vaqt ajratishni unutma.",
+   "Yangi g‘oyalaring amalga oshsin.",
+   "Kuning unumli va xotirjam o‘tsin.",
+   "Ishing senga zavq bersin.",
+   "Bugun kichik g‘alabalar uchun ham imkon bor.",
+   "O‘zingga ishon va kayfiyatingni asra.",
+   "Studiyada doim yoqimli muhit bo‘lsin.",
+   "Senga qiziqarli vazifalar va yaxshi yechimlar tilayman.",
+   "O‘sish yo‘lidagi har bir qadamingni qadrla.",
+   "Bugun seni yoqimli syurpriz kutib tursin.",
+   "Zavq bilan go‘zallik yarat!",
+   "Mehnating munosib samara bersin.",
+   "Yangi narsa yaratishdan zavq ol.",
+   "Rejalaringni amalga oshirish uchun kuch-g‘ayrat tilayman.",
+   "Sevimli mashg‘ulotlaring uchun vaqt topilsin.",
+   "Muhim qarorlarda fikring ravshan bo‘lsin.",
+   "Ish kuning ortiqcha shoshilishsiz o‘tsin.",
+   "Kichik yutuqlaringni ham nishonla.",
+   "Jamoa bilan muloqot senga quvonch keltirsin.",
+   "Senga yoqimli uchrashuvlar va iliq so‘zlar tilayman.",
+   "Ijod uchun ham vaqt ajrat.",
+   "Har bir qadam bilan rejalaring aniqlashib borsin.",
+   "Ish va dam olish o‘rtasida muvozanat topishingni tilayman.",
+   "Bugun o‘zing bilan faxrlanishga sabab topilsin.",
+   "Sifat va g‘amxo‘rlikni tanla.",
+   "Yangi tanishuvlar yoqimli bo‘lsin.",
+   "Murakkab vazifalarda senga sabr tilayman.",
+   "Ish joying seni quvontirsin.",
+   "Yangilikka qiziqishing so‘nmasin.",
+   "Mijozlar bilan dadil suhbatlashishingni tilayman.",
+   "Kun yakunida ishingdan mamnun bo‘lgin.",
+   "Oddiy narsalardan quvonch top.",
+   "Rejalaring orasida o‘zingga ham vaqt ajrat.",
+   "Ishingda yengillik va ilhom tilayman."
+  ]
+ ]
+};
+const insPanel=get('inspiration'),insToggle=get('insToggle'),insNext=get('insNext');
+let insRevision=0;
+let insOwner=null,insOn=true,insIndex=-1,insBusy=false,insError=false;
+function insKey(who){return 'mira-inspiration-v1:'+who.user.id}
+function insPaint(){
+ const uz=get('uiLocale').value==='uz';
+ const label=uz?'Kun ilhomi':'Вдохновение дня';
+ const next=uz?'Yangi ibora':'Новая фраза';
+ get('insTitle').textContent=insToggle.querySelector('span').textContent=label;
+ insNext.querySelector('span').textContent=next;
+ insNext.setAttribute('aria-label',next);
+ insToggle.setAttribute('aria-checked',String(insOn));
+ insToggle.disabled=insBusy;
+ get('insHint').textContent=insBusy?(uz?'Saqlanmoqda…':'Сохраняем…'):insError?(uz?'Saqlanmadi. Qayta urinib ko‘ring.':'Не удалось сохранить. Попробуйте ещё раз.'):insOn?(uz?'Yoqilgan. Jadvalga qaytganda yangi ibora chiqadi.':'Включено. При возврате в расписание фраза меняется.'):(uz?'O‘chirilgan. Iboralar jadvalda ko‘rinmaydi.':'Выключено. Фразы скрыты в расписании.');
+ insPanel.hidden=!session||session!==insOwner||!insOn||pending||!bookScreen.hidden||insIndex<0;
+ if(insPanel.hidden){get('insPhrase').textContent='';return}
+ const [a,b]=inspirationText[uz?'uz':'ru'];
+ const first=a[Math.floor(insIndex/b.length)];
+ const name=personalName(session);
+ get('insPhrase').textContent=(name?name+', '+first[0].toLowerCase()+first.slice(1):first)+' '+b[insIndex%b.length];
+}
+function insDraw(){
+ if(!session||session!==insOwner||!insOn||pending||!bookScreen.hidden){insPaint();return}
+ const n=inspirationText.ru[0].length*inspirationText.ru[1].length;
+ let used=[];
+ try{used=JSON.parse(localStorage.getItem(insKey(session))||'[]')}catch{}
+ const seen=new Set(Array.isArray(used)?used.filter(x=>Number.isInteger(x)&&x>=0&&x<n):[]);
+ const last=seen.size?[...seen].at(-1):insIndex;
+ if(seen.size>=n)seen.clear();
+ const available=Array.from({length:n},(_,i)=>i).filter(i=>!seen.has(i)&&(seen.size||i!==last));
+ insIndex=available[Math.floor(Math.random()*available.length)];
+ seen.add(insIndex);
+ try{localStorage.setItem(insKey(session),JSON.stringify([...seen]))}catch{}
+ insPaint();
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)get('insPhrase').animate?.([{opacity:.25},{opacity:1}],{duration:190});
+}
+function insStart(who){
+ ++insRevision;insOwner=who;insIndex=-1;insBusy=false;insError=false;
+ insOn=who?.user?.user_metadata?.mira_inspiration!==false;
+ if(who&&insOn)insDraw();else insPaint();
+}
+async function insSet(on){
+ const who=insOwner;
+ if(!who||session!==who||insBusy||insOn===on)return;
+ ++insRevision;const previous=insOn;
+ insOn=on;insBusy=true;insError=false;
+ if(insOn&&insIndex<0)insDraw();else insPaint();
+ try{
+  const res=await fetch(base+'/auth/v1/user',{method:'PUT',headers:{apikey,Authorization:'Bearer '+who.access_token,'Content-Type':'application/json'},body:JSON.stringify({data:{mira_inspiration:on}}),cache:'no-store',signal:AbortSignal.timeout(12000)});
+  const user=await res.json();
+  if(!res.ok||user.id!==who.user.id||user.user_metadata?.mira_inspiration!==on)throw Error();
+  if(who===insOwner&&who===session)who.user.user_metadata={...who.user.user_metadata,mira_inspiration:on};
+ }catch{
+  if(who===insOwner&&who===session){insOn=previous;insError=true}
+ }finally{
+  if(who===insOwner&&who===session){insBusy=false;insPaint()}
+ }
+}
+insNext.onclick=insDraw;
+insToggle.onclick=()=>insSet(!insOn);
+
+async function insSync(){
+ const who=insOwner;
+ if(!who||who!==session||insBusy||document.hidden||who.renewing)return;
+ const rev=++insRevision;
+ try{
+  const remote=await request('/auth/v1/user',who.access_token);
+  if(who!==session||who!==insOwner||rev!==insRevision||remote?.id!==who.user.id)return;
+  const next=remote.user_metadata?.mira_inspiration!==false;
+  if(next===insOn)return;
+  who.user.user_metadata={...who.user.user_metadata,mira_inspiration:next};
+  insOn=next;insError=false;
+  if(insOn&&insIndex<0)insDraw();else insPaint();
+ }catch{}
+}
+document.addEventListener('visibilitychange',insSync);
+
 const prefPanel=get('personalPrefs'),prefTheme=get('prefTheme'),prefDensity=get('prefDensity'),prefStatus=get('prefStatus');
 const prefDefault={theme:'mira',density:'normal'},prefThemes=new Set(['mira','sage','lavender','sand']),prefDensities=new Set(['normal','compact']);
 let prefEpoch=0,prefSaved={...prefDefault},prefReady=false,prefBusy=false;
@@ -3386,7 +3692,7 @@ function previewPreferences(){
  applyPreferences(chosenPrefs());syncPreferenceButtons();prefStatus.textContent='';
 }
 prefTheme.onchange=prefDensity.onchange=previewPreferences;
-get('prefReset').onclick=()=>{if(prefReady&&!prefBusy){putPreferences(prefDefault);prefStatus.textContent='';}};
+get('prefReset').onclick=()=>{if(prefReady&&!prefBusy){putPreferences(prefDefault);insSet(true);prefStatus.textContent='';}};
 get('prefRetry').onclick=()=>{if(session)loadPreferences(session);};
 get('prefSave').onclick=async()=>{
  const who=session;if(!who||!prefReady||prefBusy||get('prefSave').disabled)return;
@@ -3778,7 +4084,7 @@ function translateLabel(raw){
  return raw.split(/( · |\. (?=[А-Я]))/).map((v,i,a)=>a[i+1]==='. '?one(v+'.').replace(/\.$/,''):one(v)).join('').replace(/(\d) сум\b/gu,'$1 so‘m').replace(/(\d) сум(?=$|\s)/g,'$1 so‘m');
 }
 function changeUI(){
- paintBell();
+ insPaint();paintBell();
  document.documentElement.lang=uiLocale.value;
  for(const el of document.querySelectorAll('[data-stock-ru]'))el.textContent=uiLocale.value==='uz'?el.dataset.stockUz:el.dataset.stockRu;
  try{localStorage.setItem('mira-team-language',uiLocale.value)}catch{}
