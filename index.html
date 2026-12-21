@@ -761,11 +761,26 @@ function syncShifts(){
  for(const card of document.querySelectorAll('#profiles article[data-slug]'))card.hidden=!onDuty(card.dataset.slug);
  for(const opt of Array.from(field.options).slice(1))opt.hidden=!onDuty(opt.value);
 }
-async function readHours(force=false){
+let hoursBusy=false,profilesVisible=false,hoursTimer;
+function scheduleHours(){
+ clearTimeout(hoursTimer);
+ if(document.hidden||(!dialog.open&&!profilesVisible))return;
+ hoursTimer=setTimeout(()=>checkHours(),dialog.open?2000:10000);
+}
+function checkHours(immediate=false){
+ if(document.hidden||(!dialog.open&&!profilesVisible)||submitButton.disabled||feedback.dataset.message==='received'||(hoursBusy&&!immediate)){
+  scheduleHours();return;
+ }
+ readHours(true,true);
+}
+async function readHours(force=false,background=false){
  const d=dayKey();if(!force&&d===workDay&&!workFailed)return;
+ clearTimeout(hoursTimer);
+ hoursBusy=true;
  const seq=++workSeq;
  const previous=workHours,previousDay=workDay;
- workDay=d;workFailed=false;shiftNotice=false;
+ workDay=d;workFailed=false;
+ if(!background||previousDay!==d)shiftNotice=false;
  const picker=document.getElementById('artistList');
  const changing=previousDay!==d||!previous;
  if(changing){
@@ -778,10 +793,22 @@ async function readHours(force=false){
  if(!res.ok)throw Error();
  const h=await res.json();if(seq!==workSeq)return;
  workHours=h;
- }catch{if(seq!==workSeq)return;workFailed=true;workHours=null}
+ }catch{
+  if(seq!==workSeq)return;
+  workFailed=true;workHours=null;
+ }finally{
+  if(seq===workSeq){hoursBusy=false;scheduleHours()}
+ }
  picker.inert=false;picker.removeAttribute('aria-busy');
  if(!changing&&!workFailed&&JSON.stringify(previous)===JSON.stringify(workHours))return;
- syncShifts();if(dialog.open)refreshTiles();
+ syncShifts();
+ if(dialog.open){
+  refreshTiles();
+  if(background&&!contactStep.hidden&&!submitButton.disabled&&feedback.dataset.message!=='received'&&
+    (shiftNotice||!shiftAvailable(time.value)||!time.validity.valid||!priceSummary(selectedServices,form.elements.artist.value))){
+   stage(false);
+  }
+ }
 }
 function artistTiles(field,box){
     const any=document.getElementById('anyArtist');
@@ -1343,7 +1370,17 @@ async function loadArtists(){
 }
 const artistRequest = new AbortController();
 const artistTimer = setTimeout(()=>artistRequest.abort(),8000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dialog.open)readHours(true)});
+document.addEventListener('visibilitychange',()=>checkHours());
+window.addEventListener('pageshow',e=>{if(e.persisted)checkHours(true)});
+window.addEventListener('online',()=>checkHours(true));
+window.addEventListener('storage',e=>{if(e.key==='mira-roster-updated')checkHours(true)});
+dialog.addEventListener('close',scheduleHours);
+if('IntersectionObserver' in window){
+ new IntersectionObserver(([entry])=>{
+  profilesVisible=entry.isIntersecting;
+  if(!dialog.open)checkHours();
+ }).observe(document.getElementById('profiles'));
+}
 readHours();
 readContacts();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)readContacts()});
