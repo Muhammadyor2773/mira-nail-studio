@@ -235,7 +235,7 @@ a.btn,.artist .btn,.mobile-book{border-radius:40px;text-align:center}
  #booking .choices button{min-height:44px}
  #booking .when input{width:100%;max-width:100%;padding:7px 3px}
  #booking .when{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
- #booking #nextStep{position:sticky;bottom:0;box-shadow:0 12px 0 12px #fffdfb}
+ #booking #nextStep{position:static;box-shadow:none}
 }
 @media(max-width:390px){
  nav a{font-size:12px}
@@ -293,7 +293,13 @@ body:has(#viewer[open]){overflow:hidden}
 :focus-visible{outline:2px solid var(--berry);outline-offset:3px}
 input:focus{border-color:#a6667d;box-shadow:0 0 0 4px #91345310}
 input:autofill{-webkit-text-fill-color:#38232c;box-shadow:inset 0 0 0 100px #fff7fa}
-input.miraDate{cursor:pointer;color:var(--berry)}
+input.miraDate{display:none!important}
+body button.miraTrigger,body #rosterPanel button.miraTrigger{box-sizing:border-box;min-width:0;width:100%;min-height:46px;height:auto;display:flex;align-items:center;justify-content:space-between;gap:5px;border-radius:13px;border:1px solid var(--line,#e5d3d8);padding:10px 12px;background:var(--mira-background,#fffbfa);color:var(--mira-ink,#582d40);font:500 16px/1.25 system-ui;letter-spacing:normal;cursor:pointer;text-transform:none;box-shadow:none;margin:0}
+#booking .when button.miraTrigger{padding:9px 6px}body button.miraTrigger svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+body button.miraTrigger[aria-invalid=true]{outline:2px solid #b44a5e}
+body #rosterPanel .clockPair button.miraTrigger{padding:8px 5px}
+body #financePanel button.miraTrigger{padding:9px 5px;font-size:14px}
+@media(max-width:430px){body #financePanel button.miraTrigger svg,body .clockPair button.miraTrigger svg,body .dates button.miraTrigger svg{display:none}}
 input.miraDate::-webkit-calendar-picker-indicator{filter:invert(24%) sepia(24%) saturate(1450%) hue-rotate(285deg);cursor:pointer}
 .miraSheet{width:min(390px,94vw);box-sizing:border-box;max-height:90dvh;padding:clamp(12px,4vw,22px);border:1px solid var(--line);border-radius:24px;background:#fffbfa;color:#422832;box-shadow:0 20px 70px #36102138;font:15px/1.45 system-ui;overscroll-behavior:contain;margin:auto}
 .miraSheet::backdrop{background:#32162666;backdrop-filter:blur(4px)}
@@ -429,7 +435,7 @@ input.miraDate::-webkit-calendar-picker-indicator{display:none}
 <label><span data-ru="Дата" data-uz="Sana" data-en="Date" data-tr="Tarih">Дата</span><input type="date" name="requested_day" required></label>
 <label><span data-ru="Желаемое время" data-uz="Qulay vaqt" data-en="Preferred time" data-tr="Tercih edilen saat">Желаемое время</span><input type="time" name="requested_time" max="23:58" required></label>
 </div>
-<div class="note" data-ru="Выберите желаемое время или введите своё. Студия подтвердит запись." data-en="Choose a time or enter your own. The studio will confirm." data-uz="Vaqtni tanlang yoki kiriting. Studiya tasdiqlaydi." data-tr="Saat seçin veya girin. Stüdyo onaylayacak.">Выберите желаемое время или введите своё. Студия подтвердит запись.</div><div class="choices times"></div><div role="alert" class="timeAlert"></div>
+<div class="note" data-ru="Выберите время из списка или нажмите на часы. Студия подтвердит запись." data-en="Choose a time from the list or tap the clock. The studio will confirm." data-uz="Vaqtni ro‘yxatdan tanlang yoki soatni bosing. Studiya tasdiqlaydi." data-tr="Listeden saat seçin veya saate dokunun. Stüdyo onaylayacak.">Выберите время из списка или нажмите на часы. Студия подтвердит запись.</div><div class="choices times"></div><div role="alert" class="timeAlert"></div>
 <button type="button" id="nextStep" class="btn"><span data-ru="Продолжить" data-uz="Davom etish" data-en="Continue" data-tr="Devam et">Продолжить</span>  →</button>
 </div>
 <div id="contactStep" hidden>
@@ -1451,8 +1457,30 @@ function miraStart(title){
  miraBox.replaceChildren();miraNode(miraBox,'h2',title).id='miraHeadline';
 }
 function miraPicker(input){
- if(!miraBox.showModal)return;
- input.classList.add('miraDate');
+ if(input.classList.contains('miraDate'))return;
+ const trigger=document.createElement('button'), caption=document.createElement('span');
+ trigger.type='button';trigger.className='miraTrigger';trigger.setAttribute('aria-haspopup','dialog');
+ const isDate=input.type==='date';
+ trigger.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(isDate?'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2')+'"/></svg>';
+ trigger.prepend(caption);input.before(trigger);
+ input.classList.add('miraDate');input.tabIndex=-1;
+ function sync(){
+  const v=input.value;
+  caption.textContent=v?(isDate?v.split('-').reverse().join('.'):v):isDate?'––.––.––––':'––:––';
+  trigger.disabled=input.disabled;
+  const name=input.getAttribute('aria-label')||input.closest('label')?.querySelector('span[data-ru]')?.textContent;
+  if(name)trigger.setAttribute('aria-label',name+' '+caption.textContent);
+  if(input.validity.valid){trigger.removeAttribute('aria-invalid');trigger.removeAttribute('title')}
+ }
+ for(const prop of ['value','disabled']){
+  const native=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,prop);
+  Object.defineProperty(input,prop,{configurable:true,get(){return native.get.call(this)},set(v){native.set.call(this,v);sync()}});
+ }
+ input.addEventListener('input',sync);
+ input.addEventListener('invalid',e=>{e.preventDefault();trigger.setAttribute('aria-invalid','true');trigger.title=input.validationMessage;trigger.focus()});
+ input.focus=opts=>trigger.focus(opts);
+ if(input.form&&!input.closest('.shiftLine'))input.form.addEventListener('reset',()=>queueMicrotask(sync));
+ sync();
  function show(e){
   if(e.type==='keydown'&&!(e.altKey&&e.key==='ArrowDown'||e.key==='F4'||e.key===' '))return;
   e.preventDefault();
@@ -1510,11 +1538,13 @@ function miraPicker(input){
    const d=new Date((input.value||input.min||new Date().toISOString().slice(0,10))+'T12:00:00');
    month(d.getFullYear(),d.getMonth());
   }
-  miraBox.showModal();
+  if(miraBox.showModal)miraBox.showModal();
+  else {miraBox.setAttribute('open','');miraBox.style.cssText='position:fixed;inset:0;z-index:2147483647;overflow:auto;max-height:90vh';miraBox.close=()=>miraBox.removeAttribute('open')}
   (miraBox.querySelector('[aria-pressed=true]:enabled')||miraBox.querySelector('.miraGrid button:enabled'))?.focus({preventScroll:true});
  }
  input.addEventListener('click',show);
- input.addEventListener('keydown',show);
+ trigger.addEventListener('click',show);
+ trigger.addEventListener('keydown',e=>{if(e.key!==' ')show(e)});
 }
 document.querySelectorAll('input[type=date],input[type=time]').forEach(miraPicker);
 
