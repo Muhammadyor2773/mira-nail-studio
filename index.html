@@ -394,6 +394,41 @@ footer p{margin:8px 0}
 @media(max-width:355px){header .lang{width:42px}header{padding-inline:4%}#booking .times{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #viewer .round[hidden],#profiles .btn[hidden]{display:none!important}
 @media(max-width:700px){html{scroll-padding-bottom:calc(78px + env(safe-area-inset-bottom))}}
+</style><style>html{scroll-padding-top:var(--topBar,118px);scroll-padding-bottom:0}
+header{position:sticky;z-index:20;top:0;gap:12px;flex-wrap:nowrap;padding:9px 5%;box-shadow:0 4px 20px #47243008}
+header nav{display:flex;align-items:center;gap:clamp(13px,2vw,30px);min-width:0}
+header nav a{white-space:nowrap;position:relative}
+header nav a[aria-current]{color:var(--accent)}
+header nav a[aria-current]:after{position:absolute;bottom:3px;height:2px;background:currentColor;content:'';left:0;right:0}
+header .miraSign{width:94px}
+header a.btn#fastBook{font-size:14px;min-height:44px;padding:9px 20px;margin:0;white-space:nowrap}
+header #smallLang{display:none}
+#aboutStudio{background:white}
+#aboutStudio h2{margin:0 0 16px}
+#aboutStudio p{max-width:56ch;margin-bottom:0}
+#aboutStudio .studioViews:not(:empty){margin-top:26px}
+#aboutStudio:has(img){display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:5%}
+#aboutStudio:has(img) .studioViews{margin:0}
+#booking .note{line-height:1.55}
+@media(max-width:1120px){
+ header{display:grid;grid-template-columns:1fr auto auto;gap:3px 16px;padding:8px 5% 2px}
+ header nav{grid-column:1/-1;order:4;flex-wrap:nowrap;width:100%;gap:18px;overflow-x:auto;scrollbar-width:none;justify-content:space-between}
+ header nav::-webkit-scrollbar{display:none}
+ header .miraSign{width:78px}
+ header nav a{font-size:14px;min-height:42px}
+}
+@media(max-width:520px){
+ header{padding-inline:4%;column-gap:9px}
+ header>div:last-child{display:none}
+ header .miraSign{width:72px}
+ header #smallLang{display:block;grid-column:2;grid-row:1;background:#eee6e2;color:var(--accent);font:600 16px Arial;min-height:44px;border:0;border-radius:22px;padding:0 8px}
+ header #fastBook{grid-column:3;grid-row:1}
+ header nav{gap:13px}
+ header nav a{font-size:13px;padding-inline:0}
+ #aboutStudio:has(img){grid-template-columns:1fr;gap:20px}
+}
+@media(max-height:480px){header{position:static}html{scroll-padding-top:5px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head>
 <body>
 
@@ -402,9 +437,12 @@ footer p{margin:8px 0}
 <nav>
 <a href="#services" data-ru="Услуги" data-uz="Xizmatlar">Услуги</a>
 <a href="#gallery" data-ru="Идеи" data-uz="G‘oyalar" data-en="Ideas" data-tr="Fikirler">Идеи</a>
+<a href="#aboutStudio" data-ru="О нас" data-uz="Biz haqimizda" data-en="About" data-tr="Hakkımızda">О нас</a>
 <a href="#artists" data-ru="Мастера" data-uz="Ustalar" data-en="Artists" data-tr="Uzmanlar">Мастера</a>
 <a href="#contact" data-ru="Контакты" data-uz="Aloqa">Контакты</a>
 </nav>
+<select id="smallLang" aria-label="Язык / Til / Language / Dil"><option value="ru">RU</option><option value="uz">UZ</option><option value="en">EN</option><option value="tr">TR</option></select>
+<a id="fastBook" href="#booking" class="btn" data-ru="Записаться" data-uz="Yozilish" data-en="Book" data-tr="Randevu al">Записаться</a>
 <div>
 <button class="lang" onclick="language('ru')">RU</button>
     <button class="lang" onclick="language('uz')">UZ</button>
@@ -421,7 +459,7 @@ footer p{margin:8px 0}
 <a class="btn" href="#booking" data-ru="Записаться онлайн" data-uz="Onlayn yozilish">Записаться онлайн</a>
 </div>
 <div class="hero-image">
-<img src="https://images.unsplash.com/photo-1604654894610-df63bc536371?w=1200&auto=format&fit=crop" alt="Маникюр">
+<img onerror="this.onerror=null;this.src='mira-idea-2.webp'" src="https://images.unsplash.com/photo-1604654894610-df63bc536371?w=1200&auto=format&fit=crop" alt="Маникюр">
 </div>
 </div>
 
@@ -504,13 +542,38 @@ footer p{margin:8px 0}
 #ideas [hidden]{display:none!important}
 #masterWish{display:block;width:100%;box-sizing:border-box;padding:12px;border:1px solid #dbc7bf;border-radius:14px;font:16px system-ui;resize:vertical;margin:8px 0}
 @media(prefers-reduced-motion:reduce){#ideas #disc{transition:none}}
+#ideas #disc button{font-size:clamp(10px,3.05vw,13px);margin:0}
+#ideas #disc button:nth-child(6){font-size:clamp(9px,2.7vw,12px)}
+#disc{cursor:pointer;user-select:none;-webkit-user-select:none}
+#ideas #disc:after{pointer-events:none}
+#ideas #disc button span{display:block;transition:transform 1.7s cubic-bezier(.12,.65,.18,1)}
+#ideas #disc button{width:34%;line-height:1.15}
+#ideas #lookResult:not(:empty){margin:9px auto 3px;font-size:15px;font-weight:600}
+#ideas #lookPhoto{margin:8px auto 0}
+#ideas #refs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}
+#refs button{margin:0;padding:0;min-width:0;border-radius:12px;background:none;color:#532638;font:500 12px/1.3 system-ui;align-self:start;overflow-wrap:anywhere}
+#refs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;margin-bottom:6px}
+#refs [aria-pressed=true] img{outline:2px solid #722942;outline-offset:1px}
+#ideas #refHeading{margin:13px auto 2px;border-top:1px solid #eacfc8;padding-top:12px;font-size:15px;font-weight:600}
+#ideas #lookHelp,#ideas #refNote,#ideas #origin{font-size:13px;color:#75545b;line-height:1.4;margin:5px 0 9px}
+#ideas #chooseLook{min-width:50%}
+#ideas #lookPhoto[hidden]+#origin:empty{display:none}
+#ideas #skipLook{font-size:13px}
+@media(prefers-reduced-motion:reduce){#ideas #disc button span{transition:none}}
+#ideas #disc:after{content:none}
+#ideas #dial:after{content:'M';position:absolute;inset:39%;border-radius:50%;display:grid;place-items:center;background:white;font:24px Georgia;pointer-events:none}
+#ideas #dial:before{z-index:3;pointer-events:none;transform:translateZ(0)}
+#booking .close{position:sticky;top:0;margin:-6px -6px -38px auto;z-index:8;box-shadow:0 2px 10px #54203115;background:#fffaf7}
+#booking .close:focus-visible{outline-offset:-3px}
+#booking input,#booking textarea{scroll-margin-top:55px}
 </style>
 <label><span data-ru="Комментарий для мастера · необязательно" data-uz="Ustaga izoh · ixtiyoriy" data-en="Note for your artist · optional" data-tr="Uzmana not · isteğe bağlı">Комментарий для мастера · необязательно</span><textarea id="masterWish" maxlength="400" rows="2"></textarea></label>
 <div id="ideas"><strong id="lookTitle"></strong>
-<div id="dial"><div id="disc"></div></div>
+<p id="lookHelp"></p><div id="dial"><div id="disc"></div></div>
 <button type="button" id="spinLook"></button><button type="button" id="skipLook"></button>
 <div aria-live="polite" id="lookResult"></div><img id="lookPhoto" hidden alt="">
-<button type="button" id="chooseLook" hidden></button></div>
+<p id="origin"></p><button type="button" id="chooseLook" hidden></button>
+<div id="refHeading"></div><p id="refNote"></p><div id="refs" role="group" aria-labelledby="refHeading"></div></div>
 <p class="note"><span data-ru="Студия свяжется с вами для подтверждения времени." data-uz="Vaqtni tasdiqlash uchun siz bilan bog‘lanamiz." data-en="We’ll contact you to confirm the time." data-tr="Saati onaylamak için sizinle iletişime geçeceğiz.">Студия свяжется с вами для подтверждения времени.</span></p><button class="btn" type="submit" data-ru="Отправить заявку" data-uz="So‘rov yuborish" data-en="Send request" data-tr="Talep gönder">Отправить заявку</button>
 </div>
 </div><div role="status" tabindex="-1" aria-atomic="true" id="statusText"></div>
@@ -551,7 +614,9 @@ footer p{margin:8px 0}
 .studioViews{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
 .studioViews img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px}
 </style>
-<section id="aboutStudio" hidden><h2 data-ru="О нас" data-uz="Biz haqimizda" data-en="About us" data-tr="Hakkımızda">О нас</h2><div class="studioViews"></div></section>
+<section id="aboutStudio"><article><h2 data-ru="О нас" data-uz="Biz haqimizda" data-en="About us" data-tr="Hakkımızda">О нас</h2>
+<p data-ru="MIRA NAILS — студия маникюра и педикюра в Ташкенте. Выберите мастера и время, а в заявке покажите, какой дизайн вам нравится." data-uz="MIRA NAILS — Toshkentdagi manikyur va pedikyur studiyasi. Usta va vaqtni tanlang, so‘ng arizada sizga yoqqan dizaynni ko‘rsating." data-en="MIRA NAILS is a manicure and pedicure studio in Tashkent. Choose an artist and a time, then share a design you like when booking." data-tr="MIRA NAILS, Taşkent’te bir manikür ve pedikür stüdyosudur. Uzmanınızı ve saati seçin, ardından beğendiğiniz tasarımı randevu formunda paylaşın."></p>
+<a href="#booking" class="btn" data-ru="Записаться" data-uz="Yozilish" data-en="Book" data-tr="Randevu al">Записаться</a></article><div class="studioViews"></div></section>
 <section id="studioRoom" hidden><h2 data-ru="Атмосфера" data-uz="Muhit" data-en="Studio atmosphere" data-tr="Atmosfer">Атмосфера</h2><div class="studioViews"></div></section>
 <section id="artists">
 <h2 data-ru="Наши мастера" data-uz="Ustalarimiz" data-en="Our nail artists" data-tr="Uzmanlarımız">Наши мастера</h2>
@@ -573,7 +638,7 @@ footer p{margin:8px 0}
 <p><a href="master.html" data-ru="Кабинет команды" data-uz="Jamoa kabineti" data-en="Staff login" data-tr="Ekip girişi">Кабинет команды</a></p>
 <p>© 2026 MIRA NAILS</p>
 </footer>
-<a hidden class="btn mobile-book" href="#booking" data-ru="Записаться онлайн" data-uz="Onlayn yozilish">Записаться онлайн</a>
+
 
 <script>
 const translations = {
@@ -668,6 +733,7 @@ document.querySelectorAll('[data-ru]').forEach(el => {
 
 function language(lang) {
     document.documentElement.lang = lang;
+    document.getElementById('smallLang').value=lang;
     translateGallery(lang);
     if (feedback.dataset.message) showMessage(feedback.dataset.message);
 
@@ -990,6 +1056,9 @@ function syncServiceMenu(){
  for(const a of artists)a.services=priceList.rows.filter(r=>r.artist===a.slug).map(r=>r.service);
 }
 function servicePriceLines(){
+ const menuPrice=document.querySelector('header a[href="#services"]');
+ const both=priceList?.visible&&priceList.rows.some(r=>r.cost!=null);
+ menuPrice.textContent=both?({ru:'Услуги и цены',uz:'Xizmatlar va narxlar',en:'Services & prices',tr:'Hizmetler ve fiyatlar'}[document.documentElement.lang]):menuPrice.dataset[document.documentElement.lang]||menuPrice.dataset.ru;
  for(const item of document.querySelectorAll('a[data-service]')){
   item.querySelector('.rateLine')?.remove();
   const q=priceSummary([item.dataset.service],'');
@@ -1065,45 +1134,107 @@ const looks=(()=>{
  uz:['Uslublar g‘ildiragi','Tasodifiy','O‘tkazish','Shuni xohlayman','Tanlandi','Nyud','Sutrang','Olcha','French','Jilo','Minimalizm'],
  en:['Style wheel','Surprise me','Skip','Choose this','Selected','Nude','Milky','Cherry','French','Shimmer','Minimal'],
  tr:['Stil çarkı','Şaşırt beni','Atla','Bunu seç','Seçildi','Nude','Süt','Vişne','French','Işıltı','Minimal']};
- let angle=0,timer=0,owner='',picked=null,candidate=null,down=null,swiped=false;
+ const refs=[
+   {id:3,names:['Вишня','Olcha','Cherry','Vişne']},
+   {id:4,names:['Микрофренч','Mikro-french','Micro French','Mikro French']},
+   {id:5,names:['Жемчуг','Marvarid','Pearl','İnci']}
+ ];
+ const locale=()=>Math.max(0,['ru','uz','en','tr'].indexOf(document.documentElement.lang));
+ const lang=a=>a[locale()];
+ const refLabel=['Идея для вдохновения','Ilhom uchun g‘oya','Inspiration','İlham'];
  const w=()=>words[document.documentElement.lang]||words.ru;
- function clear(){clearTimeout(timer);candidate=picked=null;choose.hidden=photo.hidden=true;photo.removeAttribute('src');result.textContent='';disc.inert=false;$('spinLook').disabled=false}
- function spin(i){
-  clear();disc.inert=true;$('spinLook').disabled=true;
-  angle+=1080+((360-i*60-angle%360)%360);
-  disc.style.transform='rotate('+angle+'deg)';
-  timer=setTimeout(()=>{
+ const wish=$('masterWish'),origin=$('origin');
+ let angle=0,timer=0,owner='',picked=null,candidate=null,down=null,swiped=false;
+ function mark(ref){
+   [...$('refs').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===ref)));
+ }
+ function clear(){
+   clearTimeout(timer);timer=0;candidate=picked=null;
+   choose.hidden=photo.hidden=true;photo.removeAttribute('src');origin.textContent=result.textContent='';
+   disc.inert=false;$('spinLook').disabled=false;mark(-1);
+   wish.setCustomValidity('');
+ }
+ function display(){
+   if(!candidate)return;
+   const {look_id:id,ref,src}=candidate;
+   const name=ref==null?w()[id+4]:lang(refs[ref].names);
+   result.textContent=(picked?w()[4]+' · ':'')+name;
+   if(src){photo.src=src;photo.alt=name;photo.hidden=false}
+   origin.textContent=ref!=null?lang(refLabel):src?lang(['Работа мастера','Usta ishi','Artist’s work','Uzmanın çalışması']):lang(['Мастер увидит название стиля','Usta uslub nomini ko‘radi','Your artist will see the style name','Uzman stilin adını görecek']);
+   choose.hidden=!!picked;mark(ref)
+ }
+ function propose(i,ref=null){
    const list=artists.find(a=>a.slug===owner)?.photos.filter(p=>p.slot>0&&p.mira_style===i+1)||[];
-   const item=list[Math.floor(Math.random()*list.length)];
-   candidate={look_id:i+1,photo_slot:item?.slot||null};
-   if(item){photo.src=item.photo;photo.alt=w()[i+5];photo.hidden=false}
-   result.textContent=w()[i+5];choose.hidden=false;disc.inert=false;$('spinLook').disabled=false
-  },matchMedia('(prefers-reduced-motion:reduce)').matches?0:1720)
+   const work=ref==null?list[Math.floor(Math.random()*list.length)]:null;
+   if(!work&&ref==null){const fallback=refs.findIndex(r=>r.id===i+1);if(fallback>=0)ref=fallback}
+   candidate={look_id:i+1,photo_slot:work?.slot||null,ref,src:work?.photo||(ref==null?'':'mira-idea-'+(ref+1)+'.webp')};
+   display();
+ }
+ function spin(i,ref=null){
+   clear();disc.inert=true;$('spinLook').disabled=true;
+   const instant=matchMedia('(prefers-reduced-motion:reduce)').matches||ref!=null;
+   angle+=(instant?0:1080)+((360-i*60-angle%360)%360);
+   disc.style.transitionDuration=instant?'0s':'';
+   disc.style.transform='rotate('+angle+'deg)';
+   [...disc.children].forEach(b=>{
+     b.firstChild.style.transitionDuration=instant?'0s':'';
+     b.firstChild.style.transform='rotate('+(-angle)+'deg)';
+   });
+   timer=setTimeout(()=>{
+     timer=0;disc.inert=false;$('spinLook').disabled=false;
+     propose(i,ref);
+     if(ref!=null)result.scrollIntoView({block:'center',behavior:'instant'})
+   },instant?0:1720)
  }
  function render(){
-  if(owner!==form.elements.artist.value){clear();owner=form.elements.artist.value}
-  const labels=w();['lookTitle','spinLook','skipLook','chooseLook'].forEach((id,i)=>$(id).textContent=labels[i]);
-  disc.replaceChildren();
-  labels.slice(5).forEach((name,i)=>{
-   const b=document.createElement('button');b.type='button';b.textContent=name;
-   b.style.left=50+32*Math.sin(i*Math.PI/3)+'%';b.style.top=50-32*Math.cos(i*Math.PI/3)+'%';
-   b.style.transform='translate(-50%,-50%) rotate('+(i===0?0:i<3?i*60-90:i===3?0:i*60-270)+'deg)';
-   b.onclick=()=>{if(!swiped)spin(i);swiped=false};disc.append(b)
-  })
+   if(owner!==form.elements.artist.value){clear();owner=form.elements.artist.value}
+   const labels=w();['lookTitle','spinLook','skipLook','chooseLook'].forEach((id,i)=>$(id).textContent=labels[i]);
+   $('lookHelp').textContent=lang(['Нажмите на сектор или смахните в сторону','Sektorni bosing yoki yon tomonga suring','Tap a section or swipe sideways','Bir dilime dokunun veya yana kaydırın']);
+   $('refHeading').textContent=lang(['Идеи для вдохновения','Ilhom uchun g‘oyalar','Inspiration','İlham fikirleri']);
+   $('refNote').textContent=lang(['Примеры из подборки, отдельно от работ мастера','Usta portfelidan tashqari namunalar','Examples outside the artist’s portfolio','Uzmanın portföyü dışından örnekler']);
+   disc.replaceChildren();$('refs').replaceChildren();
+   labels.slice(5).forEach((name,i)=>{
+     const b=document.createElement('button');b.type='button';
+     const span=document.createElement('span');span.textContent=name;span.style.transform='rotate('+(-angle)+'deg)';b.append(span);
+     b.style.left=50+32*Math.sin(i*Math.PI/3)+'%';b.style.top=50-32*Math.cos(i*Math.PI/3)+'%';
+     b.style.transform='translate(-50%,-50%)';
+     b.onclick=e=>{if(!swiped||e.detail===0)spin(i);swiped=false};disc.append(b);
+   });
+   refs.forEach((r,i)=>{
+     const b=document.createElement('button');b.type='button';
+     const img=new Image();img.src='mira-idea-'+(i+1)+'.webp';img.alt='';
+     b.append(img,lang(r.names));b.onclick=()=>spin(r.id-1,i);$('refs').append(b);
+   });
+   mark(-1);display()
  }
  $('spinLook').onclick=()=>spin(Math.floor(Math.random()*6));
  $('skipLook').onclick=clear;
- choose.onclick=()=>{picked=candidate;choose.hidden=true;result.textContent=w()[4]+' · '+w()[picked.look_id+4]};
- disc.onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);down=e.clientX;swiped=false};
+ choose.onclick=()=>{if(!candidate)return;picked=candidate;display();validate()};
+ disc.onpointerdown=e=>{if(e.isPrimary){e.target.setPointerCapture(e.pointerId);down=e.clientX;swiped=false}};
  disc.onpointercancel=()=>down=null;
  disc.onpointerup=e=>{if(down!==null&&Math.abs(e.clientX-down)>28){swiped=true;$('spinLook').click()}down=null};
+ disc.onclick=e=>{
+   if(e.target!==disc||swiped||timer)return;
+   const r=disc.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+   if(Math.hypot(x,y)<r.width*.11){$('spinLook').click();return}
+   spin((Math.round(Math.atan2(x,-y)*3/Math.PI)-angle/60%6+12)%6)
+ };
+ function marker(){
+   return picked?.ref==null?'':'MIRA #'+(picked.ref+1)+' · '+lang(refs[picked.ref].names)
+ }
+ function validate(){
+   const text=[marker(),wish.value.trim()].filter(Boolean).join('\n');
+   wish.setCustomValidity(text.length>400?lang(['Сократите комментарий на ','Izohni qisqartiring · ','Shorten your note by ','Notu kısaltın · '])+(text.length-400):/[<>]/.test(text)?lang(['Уберите знаки < и >','< va > ni olib tashlang','Remove < and >','< ve > işaretlerini kaldırın']):'');
+   return text
+ }
+ wish.oninput=validate;
  form.addEventListener('reset',clear);
- return {render,apply(values){
- const wish=$('masterWish').value.trim();
- if(wish||picked&&owner===form.elements.artist.value)Object.assign(values,{wish,look_id:null,photo_slot:null},owner===form.elements.artist.value?picked:null)
+ return {render,validate,apply(values){
+   if(owner!==form.elements.artist.value)clear();
+   const text=validate();
+   if(text||picked)Object.assign(values,{wish:text,look_id:picked?.look_id||null,photo_slot:picked?.photo_slot||null})
  }}
 })();
-
 function stage(second){if(second)looks.render();
     plan.hidden=second;
     contactStep.hidden=!second;
@@ -1243,7 +1374,7 @@ form.addEventListener('submit', async event => {
         stage(false);showMessage('date');
         (day.validity.valid?time:day).focus();return;
     }
-    if(!form.reportValidity())return;
+    looks.validate();if(!form.reportValidity())return;
     const values = Object.fromEntries(new FormData(form));
     looks.apply(values);delete values.service; values.chosen=[...selectedServices];values.expected=priceList.version;
     values.customer = values.customer.trim();
@@ -1271,7 +1402,7 @@ form.addEventListener('submit', async event => {
     }[lang];
     const details = [
         fullServiceLabel()+' · '+form.elements.artist.selectedOptions[0].textContent,quoteText(),
-        dateLabel+' · '+values.requested_time,values.wish,note
+        dateLabel+' · '+values.requested_time,values.look_id?document.querySelector('#lookResult').textContent:null,values.wish?.replace(/^MIRA #[1-3] · [^\n]+\n?/,'').trim(),note
     ].filter(Boolean).join('\n');
     const payload = JSON.stringify(values);
     if (previousPayload !== payload) {
@@ -1734,14 +1865,30 @@ document.querySelectorAll('input[type=date],input[type=time]').forEach(miraPicke
 
 
 ;(()=>{
-const floating=document.querySelector('.mobile-book'),first=document.querySelector('.hero .btn'),end=document.querySelector('#artists'),mq=matchMedia('(max-width:700px)');
-function updateCTA(){
-const show=mq.matches&&innerHeight>=480&&first.getBoundingClientRect().bottom<0&&end.getBoundingClientRect().top>innerHeight;
-if(floating.hidden===show) floating.hidden=!show;
-}
-addEventListener('scroll',updateCTA,{passive:true});addEventListener('resize',updateCTA);addEventListener('pageshow',updateCTA);
-if(window.ResizeObserver)new ResizeObserver(updateCTA).observe(document.body);
-updateCTA();
+ const bar=document.querySelector('header'),nav=bar.querySelector('nav'),links=[...nav.querySelectorAll('a')];
+ const items=links.map(a=>document.querySelector(a.hash));
+ const mobile=document.getElementById('smallLang');
+ mobile.value=document.documentElement.lang;
+ mobile.onchange=()=>language(mobile.value);
+ let current=-2,busy=false;
+ function paint(){
+   busy=false;
+   const edge=Math.max(0,bar.getBoundingClientRect().bottom)+innerHeight*.18;
+   let i=items.findLastIndex(s=>s&&!s.hidden&&s.getBoundingClientRect().top<=edge);
+   if(scrollY+innerHeight>=document.documentElement.scrollHeight-3)i=items.length-1;
+   if(i===current)return;
+   current=i;
+   links.forEach((a,n)=>{if(i===n)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+   if(i>=0&&nav.scrollWidth>nav.clientWidth){
+     const a=links[i].getBoundingClientRect(),r=nav.getBoundingClientRect();
+     if(a.right>r.right||a.left<r.left)nav.scrollLeft+=(a.left+a.right-r.left-r.right)/2;
+   }
+ }
+ function scroll(){if(!busy){busy=true;requestAnimationFrame(paint)}}
+ function fit(){document.documentElement.style.setProperty('--topBar',(bar.offsetHeight+4)+'px');current=-2;scroll()}
+ addEventListener('scroll',scroll,{passive:true});addEventListener('resize',fit);
+ if(window.ResizeObserver)new ResizeObserver(fit).observe(bar);
+ fit();
 })();
 </script>
 <script>
