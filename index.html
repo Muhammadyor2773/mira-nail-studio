@@ -330,7 +330,7 @@ input.miraDate::-webkit-calendar-picker-indicator{display:none}
 #booking #serviceHint:not(:empty){font-size:14px;color:#842141;margin:8px 0}
 
 .service[hidden]{display:none!important}
-.service span:first-child{min-width:0;overflow-wrap:anywhere}
+.service span:first-of-type{min-width:0;overflow-wrap:anywhere}
 .service .rateLine,#booking #servicesList small,#booking #bundleTotal{white-space:pre-line;line-height:1.55}
 #profiles .artistContacts{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:-12px 0 22px}
 #profiles .artistContacts a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:26px;padding:7px 16px;background:#f8ecef;border:1px solid #e8d1d8;color:#71364c;text-decoration:none;font:600 14px/1.3 system-ui}
@@ -544,6 +544,15 @@ footer p{margin:8px 0}
 <button class="bookPhoto" type="button"></button>
 </div>
 </dialog>
+<style>
+.serviceThumb{width:clamp(40px,9vw,74px);aspect-ratio:1;object-fit:cover;border-radius:15px;flex:none}
+.service:has(.serviceThumb){gap:10px}
+.service:has(.serviceThumb) span:first-of-type{margin-right:auto}
+.studioViews{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.studioViews img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px}
+</style>
+<section id="aboutStudio" hidden><h2 data-ru="О нас" data-uz="Biz haqimizda" data-en="About us" data-tr="Hakkımızda">О нас</h2><div class="studioViews"></div></section>
+<section id="studioRoom" hidden><h2 data-ru="Атмосфера" data-uz="Muhit" data-en="Studio atmosphere" data-tr="Atmosfer">Атмосфера</h2><div class="studioViews"></div></section>
 <section id="artists">
 <h2 data-ru="Наши мастера" data-uz="Ustalarimiz" data-en="Our nail artists" data-tr="Uzmanlarımız">Наши мастера</h2>
 <div id="profiles"></div>
@@ -984,7 +993,7 @@ function servicePriceLines(){
  for(const item of document.querySelectorAll('a[data-service]')){
   item.querySelector('.rateLine')?.remove();
   const q=priceSummary([item.dataset.service],'');
-  if(q)miraNode(item.firstElementChild,'small',q.label,'rateLine');
+  if(q)miraNode(item.querySelector('span'),'small',q.label,'rateLine');
  }
 }
 function updatePriceLabels(){
@@ -1549,12 +1558,12 @@ function translateGallery(lang){
     const words=photoWords[lang];
     [dismiss,prev,nextPhoto].forEach((b,i)=>b.setAttribute('aria-label',words[i+1]));
     document.querySelectorAll('.gallery img').forEach((img,i)=>{
-        img.alt=i<3 ? words[i+5] : {
+        img.alt=img.dataset.studioCaption||(i<3 ? words[i+5] : {
             ru:['Молочный микрофренч','Эспрессо с золотой нитью','Розовый жемчуг'],
             uz:['Sutrang mikro-french','Oltin chiziqli espresso','Pushti marvarid'],
             en:['Milky micro French','Espresso with gold accents','Pink pearl glaze'],
             tr:['Süt beyazı mikro Fransız','Altın çizgili espresso','Pembe inci']
-        }[lang][i-3];
+        }[lang][i-3]);
         img.parentElement.setAttribute('aria-label',words[0]+' · '+img.alt);
     });
 }
@@ -1733,6 +1742,33 @@ if(floating.hidden===show) floating.hidden=!show;
 addEventListener('scroll',updateCTA,{passive:true});addEventListener('resize',updateCTA);addEventListener('pageshow',updateCTA);
 if(window.ResizeObserver)new ResizeObserver(updateCTA).observe(document.body);
 updateCTA();
+})();
+</script>
+<script>
+(async()=>{
+ try{
+ const res=await fetch(apiBase+'mira_site_photos?select=slot,photo,caption&order=slot',{headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB'},signal:AbortSignal.timeout(12000)});
+ if(!res.ok)return;
+ const gallery=[...document.querySelectorAll('.gallery img')],services=['Маникюр','Покрытие гель-лаком','Наращивание ногтей','Педикюр'];
+ for(const {slot,photo,caption} of await res.json()){
+  const i=Number(slot.slice(-1))-1;
+  if(slot==='hero'||slot.startsWith('work')){
+   const img=slot==='hero'?document.querySelector('.hero-image img'):gallery[i];
+   if(!img)continue;
+   img.src=photo;img.style.objectPosition='center';img.alt=img.dataset.studioCaption=caption||'MIRA NAILS';
+   if(slot!=='hero')img.parentElement.setAttribute('aria-label',photoWords[document.documentElement.lang][0]+' · '+img.alt);
+   continue
+  }
+  const img=new Image();img.src=photo;img.alt=caption||'MIRA NAILS';img.loading='lazy';
+  if(slot.startsWith('service')){
+   const link=document.querySelector('a[data-service="'+services[i]+'"]');
+   if(link){img.alt=caption||'';img.className='serviceThumb';link.prepend(img)}
+  }else{
+   const area=document.getElementById(slot==='about'?'aboutStudio':'studioRoom');
+   area.hidden=false;area.querySelector('div').append(zoomButton(img,''))
+  }
+ }
+ }catch{}
 })();
 </script>
 </body>

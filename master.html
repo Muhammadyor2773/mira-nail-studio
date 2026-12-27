@@ -737,6 +737,15 @@ main input:not([type=checkbox]),main textarea,main select{font-size:16px}
 </div>
 <p class="inboxHint">Заявки с сайта за все даты. В «Новых» видны все заявки без мастера, в том числе за прошлые дни.</p>
 </section>
+<details id="siteImages" hidden><summary>Фото сайта / Sayt rasmlari</summary>
+<p>Фото сразу появится на сайте. Загружайте только работы, разрешённые к публикации.</p>
+<label>Раздел / Bo‘lim<select id="imagePlace"></select></label>
+<img id="imageSample" hidden alt="MIRA" style="width:100%;max-height:260px;object-fit:contain;margin:14px auto">
+<label>Фото / Rasm<input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<label>Подпись / Izoh<input id="imageLabel" maxlength="90"></label>
+<button type="button" id="imageSave">Опубликовать / Joylash</button>
+<button type="button" id="imageRemove">Вернуть исходное / Qaytarish</button>
+<p role="status" id="imageFeedback"></p></details>
 <details hidden id="studioTags"><summary>Стили работ / Ish uslublari</summary><div id="studioWorks"></div></details><details id="rosterPanel" hidden>
 <summary>График работы</summary>
 <p class="hoursHelp">Время Ташкента. Изменения касаются новых заявок. Существующие записи сохранятся.</p>
@@ -1122,6 +1131,52 @@ function tagField(card,row,artist,who){
  finally{select.disabled=false}
  }
 }
+function clearSiteImages(){
+ get('siteImages').open=false;get('siteImages').hidden=true;
+ get('imageInput').value=get('imageLabel').value=get('imageFeedback').textContent='';
+ get('imageSample').removeAttribute('src');get('imageSample').hidden=true
+}
+(()=>{
+ const el=get('siteImages'),place=get('imagePlace'),file=get('imageInput'),label=get('imageLabel'),photo=get('imageSample'),save=get('imageSave'),remove=get('imageRemove'),status=get('imageFeedback');
+ const names={hero:'Главная · Bosh sahifa',about:'О нас · Biz haqimizda',service1:'Маникюр · Manikyur',service2:'Гель-лак · Gel-lak',service3:'Наращивание · Uzaytirish',service4:'Педикюр · Pedikyur'};
+ for(let i=1;i<=6;i++)names['work'+i]='Работа · Ish '+i;
+ for(let i=1;i<=3;i++)names['room'+i]='Атмосфера · Muhit '+i;
+ Object.entries(names).forEach(([id,name])=>place.add(new Option(name,id)));
+ let epoch=0,current=null;
+ const lock=b=>{for(const input of [save,remove,place,file,label])input.disabled=b;remove.disabled=b||!current};
+ function paint(src){photo.hidden=!src;if(src)photo.src=src;else photo.removeAttribute('src')}
+ async function refresh(){
+  const who=session,t=++epoch;if(!el.open||who?.role!=='admin')return;
+  current=null;paint(null);lock(true);status.textContent='…';label.value=file.value='';
+  try{
+   const rows=await request('/rest/v1/mira_site_photos?select=photo,caption&slot=eq.'+place.value,who.access_token);
+   if(who!==session||t!==epoch)return;
+   current=rows[0];paint(current?.photo);label.value=current?.caption||'';status.textContent=current?'':'Исходный вид · Asl holat'
+  }catch{if(t===epoch)status.textContent='Ошибка загрузки · Xato'}
+  finally{if(t===epoch)lock(false)}
+ }
+ el.ontoggle=place.onchange=refresh;
+ file.onchange=async()=>{
+  const t=epoch,src=file.files[0];if(!src){paint(current?.photo);return}
+  lock(true);
+  try{const data=await compressPhoto(src);if(t===epoch){paint(data);status.textContent='Предпросмотр · Ko‘rinish'}}
+  catch{if(t===epoch){status.textContent='Выберите JPEG, WebP или PNG до 15 МБ';file.value='';paint(current?.photo)}}
+  finally{if(t===epoch)lock(false)}
+ };
+ async function write(reset){
+  const who=session,t=epoch,k=place.value;
+  if(who?.role!=='admin'||!el.open)return;
+  if(!reset&&!photo.hasAttribute('src')){status.textContent='Выберите фото · Rasm tanlang';return}
+  if(!await miraConfirm((reset?'Вернуть исходный вид? ':'Опубликовать фото? ')+names[k])||who!==session||t!==epoch)return;
+  lock(true);
+  try{
+   await request('/rest/v1/rpc/mira_save_site_photo',who.access_token,{k,img:reset?null:photo.src,label:label.value});
+   if(t===epoch&&session===who){await refresh();if(session===who)status.textContent='Сохранено · Saqlandi'}
+  }catch{if(t===epoch){status.textContent='Не сохранено · Saqlanmadi';lock(false)}}
+ }
+ save.onclick=()=>write(false);remove.onclick=()=>write(true)
+})();
+
 const tagsPanel=get('studioTags');
 tagsPanel.ontoggle=async()=>{
  const who=session;if(!tagsPanel.open||who?.role!=='admin')return;
@@ -1820,7 +1875,7 @@ const profileMenu=get('profileMenu'),accountLinks=document.querySelector('header
 function resetProfileMenu(){
  if(get('mySettings').open)get('mySettings').close();
  clearOwnFields();
- profileMenu.open=false;profileMenu.hidden=true;get('studioTags').hidden=true;get('studioTags').open=false;get('studioWorks').replaceChildren();
+ profileMenu.open=false;profileMenu.hidden=true;clearSiteImages();get('studioTags').hidden=true;get('studioTags').open=false;get('studioWorks').replaceChildren();
  get('guestActions').append(accountLinks);
  get('profileName').textContent=get('profileRole').textContent='';
  get('goPortfolio').hidden=true;
@@ -1830,7 +1885,7 @@ function showProfileMenu(data){get('goMfa').hidden=data.role!=='admin';
  get('profileRole').textContent=data.role==='admin'?'Администратор':'Мастер';
  get('goPortfolio').hidden=!data.artist;
  get('profilePopup').append(accountLinks);
- get('studioTags').hidden=data.role!=='admin';profileMenu.hidden=false;
+ get('studioTags').hidden=data.role!=='admin';get('siteImages').hidden=data.role!=='admin';profileMenu.hidden=false;
 }
 const tgDialog=get('teamTelegram');
 let tgRun=0,tgPending=null,tgExpiry=0,tgWatch=null;
@@ -4380,7 +4435,7 @@ refreshSecText();if(authCode&&!inviteToken)recoverMira(authCode);else if(!invite
 (()=>{
 const el=id=>document.getElementById(id),nav=el('teamNav'),side=el('teamSide'),trigger=el('teamOpen'),close=el('teamClose'),shade=el('teamShade'),main=document.querySelector('main'),wide=matchMedia('(min-width:1100px)');
 const entries=[
-['calendarView','Расписание','Jadval'],['pending','Заявки','Arizalar'],['showClients','Клиенты','Mijozlar'],['rosterPanel','График работы','Ish jadvali'],['financePanel','Финансы и статистика','Moliya va statistika'],['stockPanel','Склад','Ombor'],['payPanel','Выплаты','To‘lovlar'],['ratePanel','Услуги и цены','Xizmatlar va narxlar'],['studioTags','Стили работ','Ish uslublari'],['people','Сотрудники','Xodimlar'],['portfolio','Портфолио','Portfolio'],['goInfo','О себе','Men haqimda'],['goTelegram','Telegram','Telegram'],['goPrefs','Персонализация','Sozlamalar'],['goPassword','Сменить пароль','Parolni almashtirish']];
+['calendarView','Расписание','Jadval'],['pending','Заявки','Arizalar'],['showClients','Клиенты','Mijozlar'],['rosterPanel','График работы','Ish jadvali'],['financePanel','Финансы и статистика','Moliya va statistika'],['stockPanel','Склад','Ombor'],['payPanel','Выплаты','To‘lovlar'],['ratePanel','Услуги и цены','Xizmatlar va narxlar'],['siteImages','Фото сайта','Sayt rasmlari'],['studioTags','Стили работ','Ish uslublari'],['people','Сотрудники','Xodimlar'],['portfolio','Портфолио','Portfolio'],['goInfo','О себе','Men haqimda'],['goTelegram','Telegram','Telegram'],['goPrefs','Персонализация','Sozlamalar'],['goPassword','Сменить пароль','Parolni almashtirish']];
 function toggle(on){
  side.classList.toggle('shown',on);shade.hidden=!on;trigger.setAttribute('aria-expanded',String(on));
  for(const child of main.children)if(child!==nav&&child.tagName!=='DIALOG'){if(on&&!child.inert){child.inert=true;child.dataset.teamInert=''}else if(!on&&child.hasAttribute('data-team-inert')){child.inert=false;delete child.dataset.teamInert}}
