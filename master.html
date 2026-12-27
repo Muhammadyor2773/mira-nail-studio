@@ -671,7 +671,21 @@ header #guestActions:not(:empty){flex-basis:100%}
 main input:not([type=checkbox]),main textarea,main select{font-size:16px}
 }
 </style>
-<div id="teamNav" hidden data-verbatim>
+<style>#studioInfo{overflow-wrap:anywhere}
+#studioInfo fieldset{border:1px solid #b58a7960;min-width:0;padding:14px;border-radius:16px;margin:16px 0}
+#studioInfo legend{color:var(--mira-accent,#713449);font-weight:600;padding:0 6px}
+#studioInfo textarea{box-sizing:border-box;width:100%;display:block;font:16px/1.4 system-ui;border-radius:12px;resize:vertical;padding:11px;color:inherit;background:transparent;border:1px solid #b58a7980}
+#studioInfo input,#studioInfo select,#studioInfo button{max-width:100%;font-size:16px;min-height:44px;white-space:normal}
+#siLinks{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+#siLinks>*{padding:9px 12px;margin:0;flex:1 0 115px;text-align:center;font:500 14px system-ui!important;border-radius:15px;color:var(--mira-accent,#713449);background:var(--mira-soft,#f5e8ec)}
+#siLinks a{display:grid;min-height:44px;align-items:center}
+#siLogo{object-fit:contain;max-height:100px}
+#siStatus{white-space:pre-line;font-weight:600}
+#studioInfo [hidden]{display:none!important}
+#studioInfo #siForm{margin:10px 0;padding:0;border:0;box-shadow:none;background:transparent}
+#studioInfo input,#studioInfo textarea{padding:10px}
+@media(max-width:420px){#studioInfo fieldset{padding:10px}#studioInfo legend{padding:0 4px}#studioInfo #siLinks>*{flex-basis:104px}}
+</style><div id="teamNav" hidden data-verbatim>
 <button id="teamOpen" type="button" aria-controls="teamSide" aria-expanded="false">☰ Меню</button>
 <div id="teamShade" hidden></div>
 <nav id="teamSide" aria-label="MIRA NAILS"><button id="teamClose" type="button">× Закрыть</button><strong>MIRA NAILS</strong></nav>
@@ -698,8 +712,8 @@ main input:not([type=checkbox]),main textarea,main select{font-size:16px}
 <dialog id="securityBox" data-verbatim style="box-sizing:border-box;width:min(410px,92vw);max-height:90vh;max-height:90dvh;overflow:auto;border:0;border-radius:20px;padding:20px"><form id="securityForm" autocomplete="off"><h2 id="secTitle"></h2><p id="secHint"></p><code id="secSecret" style="overflow-wrap:anywhere;user-select:all"></code>
 <label hidden><span></span><input disabled required id="secMail" type="email" autocomplete="email"></label><label hidden><span></span><input disabled required id="secPin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code"></label><label hidden><span></span><input disabled required id="secTotp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label><label hidden><span></span><input disabled required id="secPass" type="password" minlength="10" maxlength="72" autocomplete="new-password"></label><label hidden><span></span><input disabled required id="secAgain" type="password" autocomplete="new-password"></label><p role="alert" id="secError"></p><div class="row"><button id="secSubmit"></button><button id="secCancel" type="button" class="soft"></button></div></form></dialog>
 <form id="login" method="post" autocomplete="on">
-<p>Мастерам доступны свои записи, администратору — расписание всей студии.</p>
-<label>Электронная почта<input id="email" name="username" type="email" autocomplete="username" required></label>
+<p id="staffHint" data-verbatim>Введите почту и пароль, которые вы получили от администратора студии. Если вы создали пароль по приглашению, используйте его.</p>
+<label>Электронная почта<input id="email" name="username" autocapitalize="none" spellcheck="false" type="email" autocomplete="username" required></label>
 <label>Пароль<input id="password" name="password" type="password" autocomplete="current-password" required></label>
 <label class="remember"><input type="checkbox" id="remember" aria-describedby="rememberHelp">Запомнить меня на этом устройстве</label>
 <small id="separateHelp" hidden>Отдельный вход: сохранённый аккаунт в других вкладках не изменится.</small><small id="rememberHelp">Вход сохранится без ограничения по времени. Используйте только на личном устройстве.</small>
@@ -737,6 +751,30 @@ main input:not([type=checkbox]),main textarea,main select{font-size:16px}
 </div>
 <p class="inboxHint">Заявки с сайта за все даты. В «Новых» видны все заявки без мастера, в том числе за прошлые дни.</p>
 </section>
+<details id="studioInfo" hidden data-verbatim>
+ <summary id="siTitle">Управление сайтом</summary>
+ <div id="siLinks">
+ <button type="button" id="siPhotos"></button><button type="button" id="siRates"></button><a href="/" id="siVisit" target="_blank" rel="noopener"></a>
+ </div>
+ <p id="siTip" class="hint"></p>
+ <form id="siForm" hidden autocomplete="off">
+ <fieldset><legend id="siCommon"></legend>
+ <div id="siFields"></div>
+ <p class="hint" id="siLinkHint"></p>
+ <label><span id="siLogoLabel"></span><input type="file" accept="image/png,image/jpeg,image/webp" id="siFile"></label>
+ <img hidden id="siLogo" alt="MIRA NAILS" width="120">
+ <button type="button" class="soft" id="siDefault"></button>
+ </fieldset>
+ <fieldset><legend id="siText"></legend>
+ <label><span id="siLangLabel"></span><select id="siLang"><option value="ru">Русский</option><option value="uz">O‘zbekcha</option><option value="en">English</option><option value="tr">Türkçe</option></select></label>
+ <p class="hint" id="siFallback"></p>
+ <div id="siLocalized"></div>
+ <p id="siHoursHint" class="hint"></p>
+ </fieldset>
+ <button id="siSave" type="submit"></button>
+ </form>
+ <p role="status" id="siStatus"></p><button id="siReload" type="button" class="soft"></button>
+</details>
 <details id="siteImages" hidden><summary>Фото сайта / Sayt rasmlari</summary>
 <p>Фото сразу появится на сайте. Загружайте только работы, разрешённые к публикации.</p>
 <label>Раздел / Bo‘lim<select id="imagePlace"></select></label>
@@ -1883,7 +1921,7 @@ const profileMenu=get('profileMenu'),accountLinks=document.querySelector('header
 function resetProfileMenu(){
  if(get('mySettings').open)get('mySettings').close();
  clearOwnFields();
- profileMenu.open=false;profileMenu.hidden=true;clearSiteImages();get('studioTags').hidden=true;get('studioTags').open=false;get('studioWorks').replaceChildren();
+ profileMenu.open=false;profileMenu.hidden=true;studioSettings.wipe();clearSiteImages();get('studioTags').hidden=true;get('studioTags').open=false;get('studioWorks').replaceChildren();
  get('guestActions').append(accountLinks);
  get('profileName').textContent=get('profileRole').textContent='';
  get('goPortfolio').hidden=true;
@@ -1893,7 +1931,7 @@ function showProfileMenu(data){get('goMfa').hidden=data.role!=='admin';
  get('profileRole').textContent=data.role==='admin'?'Администратор':'Мастер';
  get('goPortfolio').hidden=!data.artist;
  get('profilePopup').append(accountLinks);
- get('studioTags').hidden=data.role!=='admin';get('siteImages').hidden=data.role!=='admin';profileMenu.hidden=false;
+ get('studioTags').hidden=data.role!=='admin';get('siteImages').hidden=data.role!=='admin';get('studioInfo').hidden=data.role!=='admin';profileMenu.hidden=false;
 }
 const tgDialog=get('teamTelegram');
 let tgRun=0,tgPending=null,tgExpiry=0,tgWatch=null;
@@ -4299,7 +4337,7 @@ function changeUI(){
  try{localStorage.setItem('mira-team-language',uiLocale.value)}catch{}
  translateView(document.body);
 }
-try{if(localStorage.getItem('mira-team-language')==='uz')uiLocale.value='uz'}catch{}
+try{if((localStorage.getItem('mira-team-language')||localStorage.getItem('miraLanguage'))==='uz')uiLocale.value='uz'}catch{}
 uiLocale.onchange=changeUI;changeUI();
 new MutationObserver(events=>{
  if(uiLocale.value!=='uz')return;
@@ -4313,6 +4351,7 @@ const accessDialog=get('securityBox'), accessForm=get('securityForm');
 let accessBusy=false;
 const trSec=(ru,uz)=>get('uiLocale').value==='uz'?uz:ru;
 function refreshSecText(){
+ get('staffHint').textContent=trSec('Введите почту и пароль, которые вам выдал администратор студии. Если задали пароль по приглашению, используйте его.','Studiya administratori bergan elektron pochta va parolni kiriting. Taklif orqali parol yaratgan bo‘lsangiz, o‘sha parolni ishlating.');
  get('forgotMira').textContent=trSec('Забыли пароль?','Parolni unutdingizmi?');
  get('goMfa').textContent=trSec('Двухэтапный вход','Ikki bosqichli kirish');
  get('secCancel').textContent=trSec('Отмена','Bekor qilish');
@@ -4437,13 +4476,152 @@ async function recoverMira(code){
  finally{if(recovery?.access_token)await request('/auth/v1/logout?scope=local',recovery.access_token,{}).catch(()=>{});get('login').hidden=false}
 };
 
+const studioSettings=(()=>{
+ const el=get('studioInfo'),form=get('siForm'),locale=get('siLang'),status=get('siStatus'),reload=get('siReload'),file=get('siFile'),logo=get('siLogo');
+ const t=(r,u)=>get('uiLocale').value==='uz'?u:r;
+ const defs={
+ phone:['Телефон с кодом страны','Telefon (davlat kodi bilan)',28,'+998'],
+ instagram:['Instagram студии','Studiya Instagram sahifasi',180,'@username'],
+ telegram:['Telegram студии','Studiya Telegram sahifasi',180,'@username'],
+ map:['Ссылка на карту','Xarita havolasi',1200,'https://maps.app.goo.gl/…'],
+ headline:['Заголовок на главной','Bosh sahifa sarlavhasi',90],
+ intro:['Текст на главной','Bosh sahifa matni',320],
+ aboutTitle:['Заголовок «О нас»','«Biz haqimizda» sarlavhasi',80],
+ about:['О студии','Studiya haqida',1600],
+ address:['Адрес','Manzil',320],
+ directions:['Ориентир и как пройти','Mo‘ljal va yo‘nalish',320],
+ hours:['Режим работы','Ish vaqti',320],
+ offer:['Акция или спецпредложение','Aksiya yoki maxsus taklif',600]
+ };
+ const common=['phone','map','instagram','telegram'],inputs={},labels={};
+ let epoch=0,row=null,lang='ru',dirty=false,busy=false;
+ for(const [key,def] of Object.entries(defs)){
+   const shared=common.includes(key);
+   const container=get(shared?'siFields':'siLocalized');
+   const label=miraNode(container,'label');
+   labels[key]=miraNode(label,'span');
+   const field=inputs[key]=miraNode(label,!shared&&def[2]>=320?'textarea':'input');
+   field.id='studio-'+key;field.maxLength=def[2];field.placeholder=def[3]||'';
+   if(field.tagName==='TEXTAREA')field.rows=key==='about'?6:3;
+   if(shared){field.autocapitalize='none';field.spellcheck=false}
+   if(key==='phone')field.type='tel';
+   field.oninput=()=>{dirty=true;status.textContent='';field.setCustomValidity('')}
+ }
+ function translate(){
+   const words={
+    Title:['Управление сайтом','Saytni boshqarish'],Photos:['Фото сайта','Sayt rasmlari'],Rates:['Услуги и цены','Xizmatlar va narxlar'],Visit:['Открыть сайт ↗','Saytni ochish ↗'],
+    Tip:['После сохранения эти сведения увидят посетители сайта. Указывайте только публичные контакты.','Saqlangandan so‘ng ma’lumotlar saytda ko‘rinadi. Faqat ochiq aloqa ma’lumotlarini yozing.'],
+    Common:['Контакты и логотип','Aloqa va logotip'],Text:['Тексты сайта','Sayt matnlari'],LangLabel:['Язык текста','Matn tili'],
+    LinkHint:['Для соцсетей подойдёт @имя или ссылка на профиль. Для карты вставьте ссылку из Google, Яндекс, 2ГИС или Apple Maps. Пустые контакты скроются.','Ijtimoiy tarmoq uchun @nom yoki profil havolasini kiriting. Google, Yandex, 2GIS yoki Apple Maps havolasini qo‘ying. Bo‘sh joylar yashiriladi.'],
+    Fallback:['Можно заполнить все четыре языка перед сохранением. Если перевода нет, покажем русский текст. Чтобы убрать акцию, очистите её на всех языках.','Saqlashdan oldin to‘rt tilda yozish mumkin. Tarjima bo‘lmasa, ruscha matn ko‘rinadi. Aksiyani olib tashlash uchun barcha tillarda o‘chiring.'],
+    HoursHint:['Здесь меняется текст на сайте. Доступное время записи задаётся в разделе «График работы».','Bu yerda faqat saytdagi matn o‘zgaradi. Bo‘sh vaqtlar «Ish jadvali» bo‘limida belgilanadi.'],
+    LogoLabel:['Логотип · PNG, JPEG или WebP','Logotip · PNG, JPEG yoki WebP'],Default:['Вернуть исходный логотип','Asl logotipni qaytarish'],
+    Save:['Сохранить на сайте','Saytda saqlash'],Reload:['Загрузить заново','Qayta yuklash']};
+   for(const [key,v] of Object.entries(words))get('si'+key).textContent=t(...v);
+   for(const [key,d] of Object.entries(defs))labels[key].textContent=t(d[0],d[1]);
+ }
+ function lock(v){busy=v;form.inert=v;reload.disabled=v;get('siSave').disabled=v;form.setAttribute('aria-busy',String(v))}
+ function paintLogo(){logo.hidden=!row?.logo;get('siDefault').hidden=logo.hidden;if(logo.hidden)logo.removeAttribute('src');else logo.src=row.logo}
+ function draw(){
+   locale.value=lang;
+   for(const [key,f] of Object.entries(inputs)){
+    f.value=(common.includes(key)?row.info:row.info[lang])[key]||'';
+    f.setCustomValidity('')
+   }
+   paintLogo()
+ }
+ function capture(){
+  for(const [k,f] of Object.entries(inputs))(common.includes(k)?row.info:row.info[lang])[k]=f.value.trim()
+ }
+ locale.onchange=()=>{if(!row)return;capture();lang=locale.value;draw()};
+ function wipe(){
+   epoch++;row=null;dirty=false;form.reset();form.hidden=true;el.open=false;el.hidden=true;status.textContent='';paintLogo();lock(false);
+ }
+ async function load(){
+   const user=session;if(user?.role!=='admin'||busy)return;
+   if(dirty&&!await miraConfirm(t('Отменить несохранённые изменения?','Saqlanmagan o‘zgarishlar bekor qilinsinmi?')))return;
+   if(session!==user)return;
+   const seq=++epoch;lock(true);status.textContent=t('Загружаем…','Yuklanmoqda…');
+   try{
+    const [record]=await request('/rest/v1/mira_site_info?select=info,revision,logo&id=eq.1',user.access_token);
+    if(user!==session||seq!==epoch)return;
+    if(!record?.info?.ru)throw Error();
+    row=record;lang=get('uiLocale').value==='uz'?'uz':'ru';dirty=false;file.value='';draw();form.hidden=false;status.textContent=''
+   }catch{if(seq===epoch)status.textContent=t('Не удалось загрузить данные. Попробуйте снова.','Yuklashda xato. Qayta urinib ko‘ring.')}
+   finally{if(seq===epoch)lock(false)}
+ }
+ function social(value,ig){
+    if(!value)return '';
+    const re=ig?/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([a-z0-9._]+)\/?(?:[?#].*)?$/i:/^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\/([a-z0-9_]+)\/?(?:[?#].*)?$/i;
+    const v=value.match(re)?.[1]||value.replace(/^@/,'');
+    if(ig)return /^[a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?$/i.test(v)&&!v.includes('..')?v:null;
+    return /^[a-z][a-z0-9_]{4,31}$/i.test(v)?v:null
+ }
+ function fail(k,message,l=lang){
+   lang=l;draw();const f=inputs[k];f.setCustomValidity(message);status.textContent=message;f.focus();f.reportValidity()
+ }
+ const allowedMap=/^https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.(?:com|uz)\/|(?:www\.)?google\.(?:com|uz)\/maps(?:\/|\?)|(?:www\.)?yandex\.(?:uz|ru|com)\/(?:maps|navi|profile)\/|yandex\.by\/maps\/|ya\.ru\/maps\/|(?:www\.)?2gis\.(?:uz|ru|com)\/|go\.2gis\.com\/|2gis\.page\.link\/|maps\.apple\.com\/)[^\s<>]+$/;
+ form.onsubmit=async e=>{
+   e.preventDefault();const user=session;
+   if(!row||user?.role!=='admin'||busy)return;
+   capture();const v=row.info;
+   for(const k of ['instagram','telegram']){
+     const name=social(v[k],k==='instagram');if(name===null)return fail(k,t('Проверьте имя профиля.','Profil nomini tekshiring.'));v[k]=name
+   }
+   v.phone=v.phone.replace(/[\s()–-]/g,'');
+   if(v.phone&&!/^\+[1-9]\d{7,14}$/.test(v.phone))return fail('phone',t('Укажите номер с плюсом и кодом страны.','+ va davlat kodi bilan kiriting.'));
+   if(v.map&&!allowedMap.test(v.map))return fail('map',t('Вставьте ссылку на карту с https://','Xarita havolasini https:// bilan kiriting.'));
+   for(const code of ['ru','uz','en','tr'])for(const [k,val] of Object.entries(v[code])){
+    if(code==='ru'&&['headline','intro','aboutTitle','about'].includes(k)&&!val)return fail(k,t('Заполните основной текст на русском.','Rus tilida asosiy matnni kiriting.'),code);
+    if(/[<>]/.test(val))return fail(k,t('Уберите символы < и >.','< va > belgilarini olib tashlang.'),code)
+   }
+   const seq=epoch;
+   if(!await miraConfirm(t('Опубликовать изменения для всех посетителей сайта?','O‘zgarishlar barcha tashrif buyuruvchilar uchun e’lon qilinsinmi?'))||user!==session||seq!==epoch)return;
+   lock(true);status.textContent=t('Сохраняем…','Saqlanmoqda…');
+   try{
+    const rev=await request('/rest/v1/rpc/mira_publish_studio',user.access_token,{expected_revision:row.revision,content:v,mark:row.logo});
+    if(user!==session||seq!==epoch)return;
+    if(rev===0){status.textContent=t('Сайт уже изменён в другой вкладке. Скопируйте свой текст и загрузите свежие данные.','Boshqa oynada ma’lumotlar o‘zgargan. Matningizni nusxalang va qayta yuklang.');return}
+    if(rev!==row.revision+1)throw Error();
+    row.revision=rev;dirty=false;draw();status.textContent=t('Сохранено. Изменения опубликованы на сайте.','Saqlandi. O‘zgarishlar saytda e’lon qilindi.');
+    try{localStorage.setItem('mira-site-updated',String(rev))}catch{}
+   }catch{if(seq===epoch)status.textContent=t('Не удалось подтвердить сохранение. Проверьте подключение и данные.','Saqlash tasdiqlanmadi. Aloqa va ma’lumotlarni tekshiring.')}
+   finally{if(seq===epoch)lock(false)}
+ };
+ file.onchange=async()=>{
+   const src=file.files[0];if(!src||!row||busy)return;
+   const seq=epoch;lock(true);
+   try{
+     if(src.size>10000000)throw Error();
+     const img=await createImageBitmap(src);
+     try{
+       for(const max of [640,460,320,200]){
+         const canvas=document.createElement('canvas'),r=Math.min(1,max/Math.max(img.width,img.height));
+         canvas.width=Math.max(1,Math.round(img.width*r));canvas.height=Math.max(1,Math.round(img.height*r));
+         canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+         const src=canvas.toDataURL('image/png');
+         if(src.length<=240000){if(seq===epoch){row.logo=src;dirty=true;paintLogo();status.textContent=''}return}
+       }
+       throw Error()
+     }finally{img.close()}
+   }catch{if(seq===epoch)status.textContent=t('Выберите PNG, JPEG или WebP до 10 МБ.','10 MB gacha PNG, JPEG yoki WebP tanlang.')}
+   finally{if(seq===epoch){file.value='';lock(false)}}
+ };
+ get('siDefault').onclick=()=>{if(row){row.logo=null;dirty=true;paintLogo()}};
+ get('siPhotos').onclick=()=>get('teamSide').querySelector('[data-dest=siteImages]').click();
+ get('siRates').onclick=()=>get('teamSide').querySelector('[data-dest=ratePanel]').click();
+ el.ontoggle=()=>{if(el.open&&!dirty&&!busy)load()};reload.onclick=load;
+ get('uiLocale').addEventListener('change',translate);translate();
+ return {wipe}
+})();
+
 refreshSecText();if(authCode&&!inviteToken)recoverMira(authCode);else if(!inviteToken&&!separateLogin)resume();
 </script>
 <script>
 (()=>{
 const el=id=>document.getElementById(id),nav=el('teamNav'),side=el('teamSide'),trigger=el('teamOpen'),close=el('teamClose'),shade=el('teamShade'),main=document.querySelector('main'),wide=matchMedia('(min-width:1100px)');
 const entries=[
-['calendarView','Расписание','Jadval'],['pending','Заявки','Arizalar'],['showClients','Клиенты','Mijozlar'],['rosterPanel','График работы','Ish jadvali'],['financePanel','Финансы и статистика','Moliya va statistika'],['stockPanel','Склад','Ombor'],['payPanel','Выплаты','To‘lovlar'],['ratePanel','Услуги и цены','Xizmatlar va narxlar'],['siteImages','Фото сайта','Sayt rasmlari'],['studioTags','Стили работ','Ish uslublari'],['people','Сотрудники','Xodimlar'],['portfolio','Портфолио','Portfolio'],['goInfo','О себе','Men haqimda'],['goTelegram','Telegram','Telegram'],['goPrefs','Персонализация','Sozlamalar'],['goMfa','Двухэтапный вход','Ikki bosqichli kirish'],['goPassword','Сменить пароль','Parolni almashtirish']];
+['calendarView','Расписание','Jadval'],['pending','Заявки','Arizalar'],['showClients','Клиенты','Mijozlar'],['rosterPanel','График работы','Ish jadvali'],['financePanel','Финансы и статистика','Moliya va statistika'],['stockPanel','Склад','Ombor'],['payPanel','Выплаты','To‘lovlar'],['ratePanel','Услуги и цены','Xizmatlar va narxlar'],['studioInfo','Управление сайтом','Saytni boshqarish'],['siteImages','Фото сайта','Sayt rasmlari'],['studioTags','Стили работ','Ish uslublari'],['people','Сотрудники','Xodimlar'],['portfolio','Портфолио','Portfolio'],['goInfo','О себе','Men haqimda'],['goTelegram','Telegram','Telegram'],['goPrefs','Персонализация','Sozlamalar'],['goMfa','Двухэтапный вход','Ikki bosqichli kirish'],['goPassword','Сменить пароль','Parolni almashtirish']];
 function toggle(on){
  side.classList.toggle('shown',on);shade.hidden=!on;trigger.setAttribute('aria-expanded',String(on));
  for(const child of main.children)if(child!==nav&&child.tagName!=='DIALOG'){if(on&&!child.inert){child.inert=true;child.dataset.teamInert=''}else if(!on&&child.hasAttribute('data-team-inert')){child.inert=false;delete child.dataset.teamInert}}
