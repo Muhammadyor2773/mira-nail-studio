@@ -617,8 +617,24 @@ button,summary{touch-action:manipulation}
 @media(max-width:450px){#inspiration{padding:6px 14px 14px}#inspiration p{font-size:17px}#insNext{font-size:13px}}
 @media(max-width:374px){#insNext span{display:none}}
 </style>
-<main>
-<header><div class="brand">MIRA <small>NAILS</small></div><select id="uiLocale" aria-label="Язык / Til"><option value="ru">RU</option><option value="uz">UZ</option></select><div id="guestActions"><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></div>
+<style>
+header .brand{line-height:0;color:var(--mira-accent,#630f24)}
+.brand .miraSign{width:100px;height:auto;display:block}
+header #uiLocale,header #profileMenu summary,header .accountActions a,header .accountActions button{min-height:44px}
+header .accountActions a,#login .row a{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+#login #forgotMira,#login #submit{min-height:46px}
+#login .row{margin-top:12px}
+@media(max-width:600px){
+main:has(#login:not([hidden])){margin:16px auto}
+header .brand .miraSign{width:82px}
+header #guestActions:not(:empty){flex-basis:100%}
+header #guestActions .accountActions{justify-content:space-between}
+#login .row{display:grid;grid-template-columns:1fr;gap:6px}
+#login #forgotMira,#login .row>*{width:100%}
+#login input:not([type=checkbox]){font-size:16px}
+}
+</style><main>
+<header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MIRA NAILS" viewBox="132 252 990 692" class="miraSign"><path fill="currentColor" fill-rule="evenodd" d="M 568.500 266.404 C 545.385 273.745, 515.675 304.121, 483.784 353.018 C 419.170 452.087, 354.011 597.249, 328.541 698.871 C 316.873 745.424, 316.757 755.035, 327.861 754.983 C 343.234 754.912, 409.089 712.532, 453 674.451 C 500.515 633.244, 528.100 585.086, 538.068 525.939 C 541.379 506.290, 541.473 469.149, 538.257 450.829 C 535.602 435.705, 529.396 416.207, 524.336 407.093 C 519.330 398.076, 506.037 384.822, 498.571 381.404 C 495.437 379.969, 493.050 378.617, 493.267 378.400 C 493.837 377.830, 506.819 382.357, 511.579 384.785 C 523.995 391.119, 552.166 417.102, 574.427 442.750 C 579.320 448.387, 583.623 453, 583.990 453 C 584.790 453, 585.196 451.293, 594.105 410.505 C 608.478 344.699, 611.535 315.646, 606.446 293.241 C 601.559 271.726, 586.121 260.808, 568.500 266.404 M 725.500 323.975 C 711.210 327.265, 700.036 346.245, 694.282 377 C 691.825 390.135, 691.880 429.871, 694.380 448.500 C 700.148 491.468, 714.704 551.824, 730.316 597.500 C 756.160 673.116, 794.953 723.302, 839 738.101 L 844.500 739.949 840 739.354 C 807.127 735.013, 766.015 709.283, 724.928 667.335 C 693.424 635.171, 676.933 615.463, 613.540 534.222 C 597.112 513.168, 583.182 496.098, 582.585 496.286 C 580.654 496.897, 564.616 529.989, 557.242 548.577 C 534.561 605.752, 512.466 687.343, 509.439 725.104 C 507.243 752.481, 521.081 750.258, 574.500 714.650 C 622.627 682.570, 648.655 660.490, 663.972 638.750 L 668.761 631.952 680.753 645.726 C 748.963 724.068, 820.628 758.993, 876.253 740.999 C 899.558 733.461, 914.840 720.212, 937.569 687.842 C 969.709 642.070, 982.636 629.699, 1002.775 625.444 L 1009.500 624.023 1001.959 624.419 C 982.558 625.436, 966.126 638.126, 933.738 677.105 C 921.191 692.204, 902.107 712.011, 900.121 711.995 C 899.779 711.993, 899.453 703.780, 899.396 693.745 C 899.126 646.628, 877.416 573.104, 836.725 481.500 C 789.586 375.379, 749.404 318.471, 725.500 323.975 M 643.842 433.389 C 633.461 436.186, 615.379 451.128, 604.038 466.282 L 599.711 472.064 601.687 474.282 C 621.177 496.164, 654.357 535.296, 688.995 577.251 C 696.133 585.897, 696.210 585.687, 696.217 557.500 C 696.231 503.544, 684.908 458.930, 666.484 440.350 C 658.415 432.214, 653.649 430.748, 643.842 433.389 M 908.309 789.295 C 893.426 797.125, 880.291 816.847, 886.517 822.014 C 889.050 824.116, 895.467 823.502, 900.248 820.701 C 905.955 817.356, 917.699 804.875, 920.087 799.616 C 924.969 788.866, 919.024 783.658, 908.309 789.295 M 532.216 832.261 C 531.660 832.942, 525.707 846.775, 518.988 863 C 492.057 928.023, 493.642 924.942, 486.081 926.978 C 478.820 928.933, 482.673 930, 497 930 C 510.672 930, 516.221 928.699, 508.093 927.399 C 499.458 926.018, 499.337 923.521, 506.954 904 C 512.698 889.281, 511.134 890.124, 531.651 890.677 L 544.416 891.022 550.708 905.714 C 558.874 924.783, 558.842 925.505, 549.750 927.450 C 548.237 927.773, 547 928.480, 547 929.019 C 547 929.626, 554.246 930, 566 930 C 578.385 930, 585 929.641, 585 928.969 C 585 928.401, 584.212 927.694, 583.250 927.396 C 574.053 924.549, 575.057 926.286, 553.975 876.770 C 532.893 827.257, 534.169 829.867, 532.216 832.261 M 1070.410 832.067 C 1059.141 834.787, 1050.183 844.042, 1049.231 853.949 C 1047.862 868.193, 1054.966 876.718, 1077 887.271 C 1097.034 896.867, 1102.691 905.366, 1097.119 917.500 C 1089.055 935.061, 1062.269 929.888, 1052.541 908.892 C 1049.396 902.103, 1048.593 902.343, 1048.845 910 C 1049.297 923.763, 1049.607 924.585, 1055.264 927.018 C 1082.856 938.888, 1110.899 927.336, 1110.978 904.066 C 1111.021 891.459, 1105.298 884.867, 1085.630 874.871 C 1066.348 865.072, 1062.706 862.062, 1061.006 854.525 C 1057.974 841.085, 1070.632 831.048, 1085.500 835.102 C 1090.617 836.497, 1098.921 844.862, 1101.562 851.281 C 1102.628 853.872, 1103.838 855.994, 1104.250 855.996 C 1105.332 856.002, 1105.175 841.589, 1104.061 838.660 C 1102.059 833.394, 1081.557 829.378, 1070.410 832.067 M 809.097 834.177 C 808.597 835.455, 801.837 851.800, 794.076 870.500 C 770.833 926.500, 771.662 924.937, 764.111 926.970 C 756.406 929.045, 759.681 930, 774.500 930 C 789.347 930, 792.447 929.105, 784.516 927.108 C 777.178 925.261, 777.523 921.631, 787.236 898.487 L 790.500 890.709 806.500 890.813 L 822.500 890.917 828.775 905.709 C 836.258 923.348, 836.331 924.950, 829.750 926.926 C 827.138 927.711, 825 928.723, 825 929.176 C 825 929.629, 833.587 930, 844.083 930 C 863.867 930, 866.780 929.278, 858.465 926.434 C 851.790 924.151, 851.940 924.448, 823.894 858 C 813.110 832.449, 811.063 829.154, 809.097 834.177 M 153 833.793 C 153 834.229, 155.050 835.133, 157.556 835.804 C 166.287 838.139, 166.270 837.608, 159.436 895.500 C 156.186 923.031, 155.466 924.990, 147.841 927.043 C 140.340 929.063, 143.877 930, 159 930 C 167.250 930, 174 929.598, 174 929.107 C 174 928.017, 171.526 927, 168.873 927 C 167.793 927, 165.805 925.895, 164.455 924.545 C 161.280 921.371, 161.287 918.441, 164.546 887.500 C 165.936 874.300, 167.347 860.688, 167.682 857.250 C 168.016 853.813, 168.602 851, 168.984 851 C 169.365 851, 178.555 869.060, 189.404 891.134 C 200.286 913.274, 209.506 930.872, 209.967 930.384 C 210.427 929.898, 219.240 911.155, 229.551 888.732 C 239.862 866.310, 248.427 848.093, 248.584 848.250 C 249.415 849.082, 255.203 920.056, 254.626 922.353 C 253.948 925.057, 251.979 926.331, 246.750 927.450 C 245.238 927.773, 244 928.480, 244 929.019 C 244 929.625, 251.102 930, 262.583 930 C 276.797 930, 281.071 929.712, 280.759 928.776 C 280.534 928.102, 278.903 927.255, 277.134 926.894 C 269.707 925.375, 269.958 926.299, 266.575 888 C 261.967 835.838, 261.850 837.835, 269.638 835.752 C 277.004 833.782, 274.536 832.924, 262.352 833.218 L 250.703 833.500 237.779 861 C 230.671 876.125, 222.775 893.112, 220.234 898.750 C 217.692 904.388, 215.338 909, 215.003 909 C 214.667 909, 205.915 891.900, 195.552 871 L 176.712 833 164.856 833 C 158.335 833, 153 833.357, 153 833.793 M 308 833.868 C 308 834.346, 309.908 834.993, 312.240 835.305 C 320.273 836.383, 320 834.768, 320 881.156 L 320 922.091 317.545 924.545 C 316.195 925.895, 314.207 927, 313.127 927 C 310.258 927, 307.928 928.075, 308.565 929.105 C 309.287 930.274, 344.713 930.274, 345.435 929.105 C 346.072 928.075, 343.742 927, 340.873 927 C 339.793 927, 337.805 925.895, 336.455 924.545 L 334 922.091 334 881.156 C 334 834.768, 333.727 836.383, 341.760 835.305 C 351.360 834.018, 344.845 833, 327 833 C 316.550 833, 308 833.391, 308 833.868 M 376 833.733 C 376 834.202, 377.942 835.105, 380.315 835.739 C 387.075 837.547, 387 837.028, 387 881.825 C 387 926.276, 387.189 925.064, 379.963 927.010 C 371.713 929.231, 375.926 930.046, 394.250 929.773 C 405.629 929.603, 412.473 929.124, 412.429 928.500 C 412.390 927.950, 411.490 927.370, 410.429 927.211 C 400.872 925.779, 401 926.089, 401 904.429 L 401 886 407.826 886 C 416.108 886, 415.330 885.274, 428.306 905.105 C 442.683 927.075, 446.767 929.984, 463.250 929.994 C 472.912 930.001, 474.402 928.932, 467.447 926.985 C 461.020 925.186, 454.441 918.846, 445.918 906.236 C 441.926 900.331, 436.495 892.746, 433.847 889.379 L 429.034 883.259 433.366 881.604 C 444.190 877.471, 449.942 869.077, 449.978 857.363 C 450.009 847.378, 446.441 841.976, 436.528 837 L 429.556 833.500 402.778 833.190 C 388.050 833.020, 376 833.264, 376 833.733 M 644.010 833.750 C 644.016 834.163, 645.782 835.240, 647.936 836.144 C 655.957 839.512, 656.158 840.703, 655.806 882.820 C 655.450 925.475, 655.634 924.579, 646.750 927.039 C 639.391 929.076, 642.901 930, 658 930 C 672.060 930, 677.307 928.919, 670.250 927.476 C 660.275 925.436, 660.116 924.755, 660.097 884 L 660.081 850.500 662.791 853.606 C 664.281 855.314, 674.778 867.464, 686.117 880.606 C 724.751 925.380, 729.291 930.500, 730.646 930.823 C 731.769 931.091, 732.001 923.833, 732.006 888.323 C 732.009 861.736, 732.406 844.079, 733.052 841.752 C 734.135 837.853, 737.895 835, 741.950 835 C 743.078 835, 744 834.550, 744 834 C 744 833.377, 738.267 833, 728.800 833 C 713.620 833, 711.744 833.595, 719.744 835.870 C 727.119 837.967, 727.436 839.311, 727.818 870 C 727.999 884.575, 728.002 898.749, 727.824 901.498 L 727.500 906.496 710 886.493 C 700.375 875.492, 686.017 858.955, 678.094 849.745 L 663.687 833 653.844 833 C 648.430 833, 644.005 833.337, 644.010 833.750 M 885 834 C 885 834.550, 885.833 835, 886.851 835 C 891.578 835, 894.950 837.159, 895.972 840.840 C 897.340 845.764, 897.327 916.283, 895.957 921.214 C 894.781 925.449, 893.928 926.164, 889.116 926.946 C 887.218 927.255, 885.477 928.068, 885.249 928.754 C 884.927 929.719, 889.023 930, 903.417 930 C 914.898 930, 922 929.625, 922 929.019 C 922 928.480, 920.763 927.785, 919.250 927.476 C 909.793 925.542, 909.838 925.785, 910.205 878.354 C 910.537 835.410, 910.314 836.613, 918.169 835.357 C 926.881 833.964, 920.882 833, 903.500 833 C 891.833 833, 885 833.369, 885 834 M 952 833.872 C 952 834.352, 953.724 835.020, 955.831 835.357 C 963.691 836.614, 963.459 835.353, 963.823 878.854 C 964.205 924.615, 964.205 924.616, 956.500 927.132 C 948.514 929.740, 952.179 930.046, 988.007 929.764 L 1021.500 929.500 1022.686 924.694 C 1023.339 922.051, 1024.143 916.201, 1024.475 911.694 L 1025.078 903.500 1021.716 910.261 C 1015.284 923.195, 1010.247 926.009, 993.572 925.986 C 980.313 925.968, 979.205 925.619, 978.204 921.135 C 977.757 919.136, 977.416 900.111, 977.446 878.857 C 977.507 835.317, 977.276 836.619, 985.169 835.357 C 993.881 833.964, 987.882 833, 970.500 833 C 960.325 833, 952 833.392, 952 833.872 M 401.667 836.667 C 401.300 837.033, 401 847.363, 401 859.621 L 401 881.909 404.513 882.568 C 408.925 883.396, 418.406 882.260, 422.986 880.355 C 440.741 872.970, 439.567 842.681, 421.315 837.213 C 417.038 835.931, 402.798 835.535, 401.667 836.667 M 521.292 867.832 C 517.878 876.450, 514.792 884.288, 514.435 885.250 C 513.836 886.866, 514.896 887, 528.287 887 L 542.789 887 535.802 870.250 C 531.959 861.038, 528.519 853.200, 528.158 852.832 C 527.796 852.465, 524.706 859.215, 521.292 867.832 M 799.114 868.750 C 795.621 877.413, 792.543 885.063, 792.274 885.750 C 791.897 886.715, 795.086 887, 806.254 887 L 820.722 887 813.653 870 C 809.766 860.650, 806.333 853, 806.025 853 C 805.717 853, 802.607 860.087, 799.114 868.750"/></svg></div><select id="uiLocale" aria-label="Язык / Til"><option value="ru">RU</option><option value="uz">UZ</option></select><div id="guestActions"><div class="accountActions"><a id="otherAccount" href="master.html?separate=1" target="_blank" rel="noopener">Другой аккаунт</a><button id="logout" hidden>Выйти</button></div></div>
 <details id="profileMenu" hidden>
 <summary><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>Профиль</summary>
 <div id="profilePopup">
@@ -627,8 +643,40 @@ button,summary{touch-action:manipulation}
 <button type="button" id="goPortfolio" hidden>Контакты и портфолио</button>
 <button type="button" id="goTelegram">Telegram</button>
 <button type="button" id="goPrefs">Персонализация</button>
-<button type="button" id="goPassword">Сменить пароль</button>
-</div></details></header>
+<button type="button" id="goMfa" hidden data-verbatim></button><button type="button" id="goPassword">Сменить пароль</button>
+</div></details></header><style>
+#teamOpen,#teamSide button{font:500 15px/1.3 system-ui;min-height:44px;margin:0;padding:11px 14px;width:auto;border:0;border-radius:13px;background:var(--mira-accent,#713449);color:white;cursor:pointer}
+#teamOpen{position:sticky;top:8px;z-index:30;box-shadow:0 3px 12px #40202720}
+#teamSide{position:fixed;inset:0 auto 0 0;z-index:102;width:min(84vw,264px);background:var(--mira-glow,#faf5f2);padding:max(18px,env(safe-area-inset-top)) 12px 32px;overflow:auto;box-shadow:4px 0 22px #40102212}
+#teamSide button{background:transparent;text-align:left;display:block;width:100%;color:var(--mira-ink,#342722);margin:2px 0}
+#teamSide button:hover,#teamSide button:focus-visible,#teamSide button[aria-current]{background:var(--mira-accent,#713449);color:white}
+#teamSide strong{display:block;padding:14px;font:22px Georgia;letter-spacing:3px}
+#teamShade{position:fixed;inset:0;background:#28131f62;z-index:101}
+#teamNav[hidden],#teamSide [hidden],#teamShade[hidden]{display:none!important}
+@media(max-width:1099px){
+#teamSide:not(.shown){display:none}
+body:has(#teamSide.shown){overflow:hidden}
+main :is(details,#visitNav,#clientScreen){scroll-margin-top:65px}
+}
+@media(min-width:1100px){
+#teamOpen,#teamSide #teamClose,#teamShade{display:none}
+body:has(#teamNav:not([hidden])){padding-left:264px}
+}
+@media(max-width:600px){
+header{flex-wrap:wrap;gap:8px}
+main{max-width:calc(100vw - 24px)}
+header #guestActions:not(:empty){flex-basis:100%}
+#login .row{display:grid;grid-template-columns:1fr;gap:8px}
+#login .row>*{width:100%;min-height:44px}
+main input:not([type=checkbox]),main textarea,main select{font-size:16px}
+}
+</style>
+<div id="teamNav" hidden data-verbatim>
+<button id="teamOpen" type="button" aria-controls="teamSide" aria-expanded="false">☰ Меню</button>
+<div id="teamShade" hidden></div>
+<nav id="teamSide" aria-label="MIRA NAILS"><button id="teamClose" type="button">× Закрыть</button><strong>MIRA NAILS</strong></nav>
+</div>
+
 <h1 id="title">Вход для команды</h1>
 <div id="visitSound" role="group" aria-label="Звук заявок" hidden data-verbatim>
 <button type="button" id="bellSwitch" aria-pressed="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 1 1 12 0c0 6 3 5 3 7H3c0-2 3-1 3-7M10 20q2 3 4 0M12 2v2"/><path class="bellSlash" d="M3 3l18 18"/></svg><span id="bellText">Включить звук</span></button>
@@ -647,13 +695,15 @@ button,summary{touch-action:manipulation}
 <p role="status" id="joinResult"></p>
 <a href="master.html">Вернуться ко входу</a>
 </form>
+<dialog id="securityBox" data-verbatim style="box-sizing:border-box;width:min(410px,92vw);max-height:90vh;max-height:90dvh;overflow:auto;border:0;border-radius:20px;padding:20px"><form id="securityForm" autocomplete="off"><h2 id="secTitle"></h2><p id="secHint"></p><code id="secSecret" style="overflow-wrap:anywhere;user-select:all"></code>
+<label hidden><span></span><input disabled required id="secMail" type="email" autocomplete="email"></label><label hidden><span></span><input disabled required id="secPin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code"></label><label hidden><span></span><input disabled required id="secTotp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label><label hidden><span></span><input disabled required id="secPass" type="password" minlength="10" maxlength="72" autocomplete="new-password"></label><label hidden><span></span><input disabled required id="secAgain" type="password" autocomplete="new-password"></label><p role="alert" id="secError"></p><div class="row"><button id="secSubmit"></button><button id="secCancel" type="button" class="soft"></button></div></form></dialog>
 <form id="login" method="post" autocomplete="on">
 <p>Мастерам доступны свои записи, администратору — расписание всей студии.</p>
 <label>Электронная почта<input id="email" name="username" type="email" autocomplete="username" required></label>
 <label>Пароль<input id="password" name="password" type="password" autocomplete="current-password" required></label>
 <label class="remember"><input type="checkbox" id="remember" aria-describedby="rememberHelp">Запомнить меня на этом устройстве</label>
 <small id="separateHelp" hidden>Отдельный вход: сохранённый аккаунт в других вкладках не изменится.</small><small id="rememberHelp">Вход сохранится без ограничения по времени. Используйте только на личном устройстве.</small>
-<div class="row"><button id="submit" type="submit">Войти</button><a href="index.html">На сайт студии</a></div>
+<button id="forgotMira" type="button" class="soft" data-verbatim></button><div class="row"><button id="submit" type="submit">Войти</button><a href="index.html">На сайт студии</a></div>
 </form>
 <button type="button" id="showClients" hidden aria-expanded="false">Клиенты <span aria-hidden="true">›</span></button>
 <section id="clientScreen" hidden>
@@ -687,7 +737,7 @@ button,summary{touch-action:manipulation}
 </div>
 <p class="inboxHint">Заявки с сайта за все даты. В «Новых» видны все заявки без мастера, в том числе за прошлые дни.</p>
 </section>
-<details id="rosterPanel" hidden>
+<details hidden id="studioTags"><summary>Стили работ / Ish uslublari</summary><div id="studioWorks"></div></details><details id="rosterPanel" hidden>
 <summary>График работы</summary>
 <p class="hoursHelp">Время Ташкента. Изменения касаются новых заявок. Существующие записи сохранятся.</p>
 <label id="rosterWho">Мастер<select id="rosterSelect"></select></label>
@@ -908,6 +958,8 @@ button,summary{touch-action:manipulation}
 const base='https://djjzdhmgfwspkszlhcgu.supabase.co';
 const apikey='sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB';
 const get=id=>document.getElementById(id);
+const authCode=new URLSearchParams(location.search).get('code');
+if(authCode)history.replaceState(null,'',location.pathname);
 const separateLogin=new URLSearchParams(location.search).get('separate')==='1';
 if(separateLogin){get('remember').closest('label').hidden=true;get('remember').disabled=true;get('rememberHelp').hidden=true;get('separateHelp').hidden=false;get('otherAccount').hidden=true;}
 const date=get('date');
@@ -1054,7 +1106,85 @@ async function openFinishVisit(card,row,current){
   save.disabled=false;amount.focus();
  }catch{if(alive())msg.textContent='Не удалось загрузить данные. Закройте окно и попробуйте снова.'}
 }
-function giftAction(card,row,current,key){
+const lookLabels=()=>document.documentElement.lang==='uz'?['Uslubsiz','Nyud','Sutrang','Olcha','French','Jilo','Minimalizm']:['Без стиля','Нюд','Молочный','Вишня','Френч','Сияние','Минимализм'];
+function tagField(card,row,artist,who){
+ const select=miraNode(card,'select');select.setAttribute('aria-label','Стиль / Uslub');
+ lookLabels().forEach((name,i)=>select.add(new Option(name,String(i))));
+ select.value=String(row.mira_style||0);
+ const status=miraNode(card,'small');status.setAttribute('role','status');
+ select.onchange=async()=>{
+ if(who!==session||who.saving){select.value=String(row.mira_style||0);return}
+ select.disabled=true;status.textContent='…';
+ try{
+ await request('/rest/v1/rpc/mira_tag_work',who.access_token,{a:artist,s:row.slot,style_id:Number(select.value)||null});
+ row.mira_style=Number(select.value)||null;status.textContent='✓'
+ }catch{select.value=String(row.mira_style||0);status.textContent='Ошибка / Xato'}
+ finally{select.disabled=false}
+ }
+}
+const tagsPanel=get('studioTags');
+tagsPanel.ontoggle=async()=>{
+ const who=session;if(!tagsPanel.open||who?.role!=='admin')return;
+ const box=get('studioWorks');box.replaceChildren();
+ try{
+ const users=await request('/rest/v1/mira_artists?select=slug,name&order=name',who.access_token);
+ if(session!==who)return;
+ const artist=miraNode(box,'select');artist.setAttribute('aria-label','Мастер / Usta');
+ users.forEach(u=>artist.add(new Option(u.name,u.slug)));
+ const works=miraNode(box,'div');let n=0;
+ async function load(cursor){
+ const token=++n,a=artist.value;
+ if(!cursor)works.replaceChildren();
+ const msg=miraNode(works,'p','…');
+ try{
+ const rows=await request('/rest/v1/mira_portfolio?select=slot,photo,mira_style&artist_slug=eq.'+encodeURIComponent(a)+'&slot=gt.0&order=slot.desc&limit=8'+(cursor?'&slot=lt.'+cursor:''),who.access_token);
+ if(session!==who||token!==n)return;
+ msg.remove();
+ if(!rows.length&&!cursor)miraNode(works,'p','Нет работ / Ishlar yo‘q');
+ for(const row of rows){const card=miraNode(works,'div');const img=miraNode(card,'img');img.alt=artist.selectedOptions[0].textContent;img.src=row.photo;img.width=112;tagField(card,row,a,who)}
+ if(rows.length===8){const next=miraBtn(works,'Ещё / Yana',()=>{next.remove();load(rows.at(-1).slot)})}
+ }catch{msg.textContent='Ошибка загрузки / Yuklashda xato'}
+ }
+ artist.onchange=()=>load();if(users.length)load()
+ }catch{if(session===who)box.textContent='Ошибка загрузки / Yuklashda xato'}
+};
+function visitLook(card,row,who){
+ const d=row.data,uz=document.documentElement.lang==='uz';
+ if(d.client_wish)miraNode(card,'p',(uz?'Izoh · ':'Комментарий · ')+d.client_wish);
+ if(d.look_id)miraNode(card,'strong',(uz?'Uslub · ':'Образ · ')+lookLabels()[d.look_id]);
+ if(d.look_hash){
+ const view=miraBtn(card,uz?'Rasm':'Показать фото',async()=>{
+ if(session!==who)return;view.disabled=true;
+ try{
+ const url=await request('/rest/v1/rpc/mira_work_ref',who.access_token,{a:d.look_artist,h:d.look_hash});
+ if(session!==who||!card.isConnected)return;
+ if(!url)throw Error();
+ const img=miraNode(card,'img');img.src=url;img.alt=lookLabels()[d.look_id];img.style.width='min(100%,240px)';view.remove()
+ }catch{view.textContent=uz?'Rasm mavjud emas':'Фото недоступно';view.disabled=false}
+ })
+ }
+ if(d.state!=='done'||!d.gift_earned||!(d.visit_number>0)||d.visit_number%5)return;
+ if(d.mira_discount){miraNode(card,'strong','MIRA · −'+d.mira_discount+'%');return}
+ if(d.gift_given)return;
+ const spin=miraBtn(card,uz?'MIRA · Omad g‘ildiragi':'Колесо удачи MIRA',async()=>{
+ if(session!==who||saving||bookSaving||!await miraConfirm(uz?'Chegirmani aniqlaysizmi?':'Разыграть скидку? Результат сохранится в истории.')||session!==who||!card.isConnected)return;
+ spin.disabled=true;
+ try{
+ const prize=await request('/rest/v1/rpc/mira_spin_visit',who.access_token,{v:row.id});
+ if(who!==session||!card.isConnected)return;
+ const disc=miraNode(card,'div');disc.style.cssText='position:relative;width:180px;height:180px;margin:20px auto;border-radius:50%;background:repeating-conic-gradient(from -30deg,#f4dbcc 0deg 60deg,#dcaeaa 60deg 120deg);color:#552332';
+ const amounts=[5,10,15,20,30,50];
+ amounts.forEach((v,i)=>{const label=miraNode(disc,'span',v+'%');label.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate('+60*i+'deg) translateY(-58px)'});
+ spin.textContent='▼';spin.style.display='block';spin.style.margin='auto';spin.after(disc);
+ const end='rotate('+(1440-60*amounts.indexOf(prize))+'deg)';
+ disc.style.transform=end;
+ await disc.animate([{transform:'rotate(0deg)'},{transform:end}],{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:2200,easing:'ease-out'}).finished;
+ spin.textContent='MIRA · −'+prize+'% ▼'
+ }catch{spin.disabled=false;spin.textContent=uz?'Qayta urinish':'Повторить розыгрыш'}
+ })
+}
+
+function giftAction(card,row,current,key){visitLook(card,row,current);
  const d=row.data;
  if(d.state!=='done'||!d.gift_earned||d.gift_given||!(current.role==='admin'||d.master_id===current.user.id))return;
  miraBtn(card,'Отметить подарок выданным',async()=>{
@@ -1690,17 +1820,17 @@ const profileMenu=get('profileMenu'),accountLinks=document.querySelector('header
 function resetProfileMenu(){
  if(get('mySettings').open)get('mySettings').close();
  clearOwnFields();
- profileMenu.open=false;profileMenu.hidden=true;
+ profileMenu.open=false;profileMenu.hidden=true;get('studioTags').hidden=true;get('studioTags').open=false;get('studioWorks').replaceChildren();
  get('guestActions').append(accountLinks);
  get('profileName').textContent=get('profileRole').textContent='';
  get('goPortfolio').hidden=true;
 }
-function showProfileMenu(data){
+function showProfileMenu(data){get('goMfa').hidden=data.role!=='admin';
  get('profileName').textContent=personalName(data);
  get('profileRole').textContent=data.role==='admin'?'Администратор':'Мастер';
  get('goPortfolio').hidden=!data.artist;
  get('profilePopup').append(accountLinks);
- profileMenu.hidden=false;
+ get('studioTags').hidden=data.role!=='admin';profileMenu.hidden=false;
 }
 const tgDialog=get('teamTelegram');
 let tgRun=0,tgPending=null,tgExpiry=0,tgWatch=null;
@@ -2002,6 +2132,8 @@ async function resume(old=null){
         if(saved?.id!==id||(saved.until!==undefined&&!(saved.until>Date.now()))||!saved.token)throw Error('expired');
         const data=await request('/auth/v1/token?grant_type=refresh_token',null,{refresh_token:saved.token});
         if(session!==old||savedLogin()?.id!==id)throw Error('expired');
+        if(!old){try{await stepUp(data)}catch(e){forget(id);await request('/auth/v1/logout?scope=local',data.access_token,{}).catch(()=>{});throw e}}
+        if(session!==old||savedLogin()?.id!==id)throw Error('expired');
         if(data.refresh_token){
             localStorage.setItem(deviceKey,JSON.stringify({...saved,token:data.refresh_token}));
         }
@@ -2055,6 +2187,7 @@ get('login').onsubmit=async event=>{
     const email=get('email').value.trim(),password=get('password').value;
     try{
         const data=await request('/auth/v1/token?grant_type=password',null,{email,password});
+        try{await stepUp(data)}catch(e){await request('/auth/v1/logout?scope=local',data.access_token,{}).catch(()=>{});throw e}
         const person=await staffInfo(data);
         if(!person){session=data;signOut('Активный профиль сотрудника не найден.');return;}
         if(remember){
@@ -2111,7 +2244,7 @@ function renderPortfolio(current){
         bar.append(up,down,galleryButton('Удалить',async()=>{
             if(!current.saving&&await miraConfirm('Удалить эту работу с сайта?')) await mutatePortfolio(current,()=>deletePhoto(current,row.slot),'Фото удалено.');
         },'galleryDelete'));
-        card.append(image,bar);list.append(card);
+        card.append(image,bar);tagField(card,row,current.artist,current);list.append(card);
     }
     get('portfolioEmpty').hidden=rows.length>0;
     get('portfolioMore').hidden=!current.hasMoreWorks;
@@ -2167,7 +2300,7 @@ function syncGalleryControls(current){
 async function loadPortfolio(current,more=false){
     if(session!==current||current.loadingPhotos)return;
     current.loadingPhotos=true;syncGalleryControls(current);
-    const filter='/rest/v1/mira_portfolio?select=slot,photo&artist_slug=eq.'+encodeURIComponent(current.artist);
+    const filter='/rest/v1/mira_portfolio?select=slot,photo,mira_style&artist_slug=eq.'+encodeURIComponent(current.artist);
     const cursor=more?current.works?.at(-1)?.slot:null;
     try{
         const [avatar,rows]=await Promise.all([
@@ -2222,7 +2355,7 @@ async function movePhoto(current,slot,direction){
         if(session!==current)return;
         if(!result)throw Error();
         const rows=current.works||[],i=rows.findIndex(r=>r.slot===slot),j=i-direction;
-        if(i>=0&&j>=0&&j<rows.length){[rows[i].photo,rows[j].photo]=[rows[j].photo,rows[i].photo];renderPortfolio(current);}
+        if(i>=0&&j>=0&&j<rows.length){[rows[i].mira_style,rows[j].mira_style]=[rows[j].mira_style,rows[i].mira_style];[rows[i].photo,rows[j].photo]=[rows[j].photo,rows[i].photo];renderPortfolio(current);}
         else{await loadPortfolio(current);}
         get('notice').textContent='Порядок сохранён.';
     }catch{if(session===current){get('notice').textContent='Не удалось изменить порядок.';await loadPortfolio(current);}}
@@ -2470,6 +2603,18 @@ function miraBtn(parent,label,fn,cls=''){
 function miraStart(title){
  miraBox.replaceChildren();miraNode(miraBox,'h2',title).id='miraHeadline';
 }
+function miraDateText(d,lang,options){
+ if(lang!=='uz')return d.toLocaleDateString(lang,options);
+ const utc=options.timeZone==='UTC';
+ const month=utc?d.getUTCMonth():d.getMonth(),dow=utc?d.getUTCDay():d.getDay();
+ const dd=utc?d.getUTCDate():d.getDate(),year=utc?d.getUTCFullYear():d.getFullYear();
+ const name=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'][month];
+ const weekday=['yakshanba','dushanba','seshanba','chorshanba','payshanba','juma','shanba'][dow];
+ if(options.weekday==='short')return ['Ya','Du','Se','Ch','Pa','Ju','Sh'][dow];
+ if(options.dateStyle)return (options.dateStyle==='full'?weekday+', ':'')+dd+'-'+name+', '+year+'-yil';
+ if(options.day)return dd+'-'+name;
+ return name[0].toUpperCase()+name.slice(1)+' '+year;
+}
 function miraPicker(input){
  if(input.classList.contains('miraDate'))return;
  const trigger=document.createElement('button'), caption=document.createElement('span');
@@ -2533,11 +2678,11 @@ function miraPicker(input){
    const bar=miraNode(miraBox,'div','','miraBar');
    const prev=miraBtn(bar,'‹',()=>month(y,m-1,-1));prev.setAttribute('aria-label',words[5]);
    prev.disabled=y<=1&&m===0||!!input.min&&key<=input.min.slice(0,7);
-   miraNode(bar,'strong',first.toLocaleDateString(lang,{month:'long',year:'numeric'}));
+   miraNode(bar,'strong',miraDateText(first,lang,{month:'long',year:'numeric'}));
    const next=miraBtn(bar,'›',()=>month(y,m+1,1));next.setAttribute('aria-label',words[6]);
    next.disabled=y>=9999&&m===11||!!input.max&&key>=input.max.slice(0,7);
    const grid=miraNode(miraBox,'div','','miraGrid');
-   for(let k=0;k<7;k++)miraNode(grid,'small',new Date(2024,0,1+k).toLocaleDateString(lang,{weekday:'short'}));
+   for(let k=0;k<7;k++)miraNode(grid,'small',miraDateText(new Date(2024,0,1+k),lang,{weekday:'short'}));
    for(let d=1;d<=last.getDate();d++){
     const v=key+'-'+pad(d);
     const b=miraBtn(grid,d,()=>finish(v));
@@ -4101,7 +4246,174 @@ new MutationObserver(events=>{
  }
 }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-label','placeholder','title']});
 
-if(!inviteToken&&!separateLogin)resume();
+const accessDialog=get('securityBox'), accessForm=get('securityForm');
+let accessBusy=false;
+const trSec=(ru,uz)=>get('uiLocale').value==='uz'?uz:ru;
+function refreshSecText(){
+ get('forgotMira').textContent=trSec('Забыли пароль?','Parolni unutdingizmi?');
+ get('goMfa').textContent=trSec('Двухэтапный вход','Ikki bosqichli kirish');
+ get('secCancel').textContent=trSec('Отмена','Bekor qilish');
+}
+get('uiLocale').addEventListener('change',refreshSecText);
+refreshSecText();
+function closeAccess(){
+ accessForm.reset();get('secSecret').textContent='';get('secError').textContent='';
+ accessForm.onsubmit=null;
+ if(accessDialog.open)accessDialog.close();
+}
+accessDialog.oncancel=e=>{e.preventDefault();if(!accessBusy)get('secCancel').click()};
+function askAccess(title,hint,fields,submit,secret=''){
+ return new Promise((resolve,reject)=>{
+  if(accessDialog.open){reject(Error('busy'));return}
+  accessForm.reset();get('secTitle').textContent=title;get('secHint').textContent=hint;
+  get('secSecret').textContent=secret;get('secSecret').hidden=!secret;
+  const labels={secMail:trSec('Электронная почта','Elektron pochta'),secPin:trSec('Код из письма','Xatdagi kod'),secTotp:trSec('Код из приложения','Ilovadagi kod'),secPass:trSec('Новый пароль · от 10 символов','Yangi parol · kamida 10 belgi'),secAgain:trSec('Повторите пароль','Parolni takrorlang')};
+  for(const [id,label] of Object.entries(labels)){
+   const x=get(id);x.disabled=!fields.includes(id);x.parentElement.hidden=x.disabled;
+   x.previousElementSibling.textContent=label;
+  }
+  if(fields.includes('secMail'))get('secMail').value=get('email').value.trim();
+  const busy=v=>{accessBusy=v;get('secSubmit').disabled=get('secCancel').disabled=v};
+  busy(false);get('secSubmit').textContent=trSec('Продолжить','Davom etish');
+  get('secCancel').onclick=()=>{if(!accessBusy){closeAccess();reject(Error('cancel'))}};
+  accessForm.onsubmit=async e=>{
+   e.preventDefault();if(accessBusy)return;busy(true);
+   try{const result=await submit();closeAccess();resolve(result)}
+   catch(err){get('secError').textContent=err.message==='429'?trSec('Слишком много попыток. Попробуйте позже.','Keyinroq urinib ko‘ring.'):err.message==='match'?trSec('Пароли не совпадают или длиннее 72 байт.','Parollar mos emas yoki 72 baytdan uzun.'):trSec('Не удалось подтвердить. Проверьте данные или запросите новый код.','Tasdiqlanmadi. Ma’lumotlarni tekshiring yoki yangi kod so‘rang.')}
+   finally{busy(false)}
+  };
+  accessDialog.showModal();get(fields[0]).focus();
+ });
+}
+async function confirmFactor(data,id,secret=''){
+ if(!/^[a-f0-9-]{36}$/i.test(id))throw Error('factor');
+ const path='/auth/v1/factors/'+id;
+ const next=await askAccess(trSec('Двухэтапный вход','Ikki bosqichli kirish'),secret?
+ trSec('Добавьте ключ в приложение-аутентификатор. Никому не показывайте ключ. Введите 6 цифр из приложения.','Kalitni autentifikatorga kiriting. Uni hech kimga bermang. Ilovadagi 6 raqamni kiriting.'):
+ trSec('Введите 6 цифр из приложения-аутентификатора.','Autentifikator ilovasidagi 6 raqamni kiriting.'),['secTotp'],async()=>{
+  const code=get('secTotp').value.trim();
+  const challenge=await request(path+'/challenge',data.access_token,{});
+  const result=await request(path+'/verify',data.access_token,{challenge_id:challenge.id,code});
+  if(!result.access_token||!result.refresh_token||result.user?.id!==data.user.id)throw Error('verification');
+  return result;
+ },secret);
+ Object.assign(data,next);
+}
+async function stepUp(data){
+ const u=await request('/auth/v1/user',data.access_token);
+ if(!u?.id||u.id!==data.user?.id)throw Error('user');
+ const verified=(u.factors||[]).filter(f=>f.status==='verified');
+ if(!verified.length)return;
+ const f=verified.find(f=>f.factor_type==='totp');
+ if(!f)throw Error('unsupported');
+ await confirmFactor(data,f.id);
+}
+get('goMfa').onclick=async()=>{
+ const me=session;if(!me||me.role!=='admin')return;
+ profileMenu.open=false;const btn=get('goMfa');btn.disabled=true;
+ let enrolled;
+ try{
+  const u=await request('/auth/v1/user',me.access_token);
+  if(me!==session||u.id!==me.user.id)return;
+  if(u.factors?.some(f=>f.status==='verified')){get('notice').textContent=trSec('Двухэтапный вход уже подключён.','Ikki bosqichli kirish yoqilgan.');return}
+  enrolled=await request('/auth/v1/factors',me.access_token,{factor_type:'totp',issuer:'MIRA NAILS'});
+  if(!enrolled.totp?.secret||me!==session)throw Error('enrollment');
+  const copy={...me};await confirmFactor(copy,enrolled.id,enrolled.totp.secret);
+  enrolled=null;
+  if(me!==session)return;
+  Object.assign(me,copy);if(me.deviceId)rememberLogin(me,me.deviceId,me.until);
+  scheduleExpiry(me);get('notice').textContent=trSec('Двухэтапный вход включён. Сохраните доступ к приложению.','Ikki bosqichli kirish yoqildi. Ilovani saqlang.');
+ }catch(err){
+  if(enrolled?.id&&session===me){
+   try{const u=await request('/auth/v1/user',me.access_token);
+    if(u.factors?.some(f=>f.id===enrolled.id&&f.status==='unverified'))
+     await fetch(base+'/auth/v1/factors/'+encodeURIComponent(enrolled.id),{method:'DELETE',headers:{apikey,Authorization:'Bearer '+me.access_token},signal:AbortSignal.timeout(9000)});
+   }catch{}
+  }
+  if(me===session)get('notice').textContent=trSec('Подключение не подтверждено. Проверьте настройки входа.','Ulanish tasdiqlanmadi.');
+ }finally{btn.disabled=false}
+};
+const recoveryKey='mira.password.pkce.v1';
+const base64urlM=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+get('forgotMira').onclick=async()=>{
+ const btn=get('forgotMira');btn.disabled=true;
+ try{
+  await askAccess(trSec('Восстановление пароля','Parolni tiklash'),trSec('Укажите рабочую почту. Откройте ссылку из письма в этом же браузере.','Ish pochtangizni kiriting. Xatdagi havolani shu brauzerda oching.'),['secMail'],async()=>{
+   const email=get('secMail').value.trim();
+   const verifier=base64urlM(crypto.getRandomValues(new Uint8Array(48)));
+   const challenge=base64urlM(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+   const entry=JSON.stringify({verifier,created:Date.now()});
+   localStorage.setItem(recoveryKey,entry);
+   try{await request('/auth/v1/recover',null,{email,code_challenge:challenge,code_challenge_method:'s256'})}
+   catch(e){if(localStorage.getItem(recoveryKey)===entry)localStorage.removeItem(recoveryKey);throw e}
+  });
+  get('status').textContent=trSec('Если почта зарегистрирована, проверьте входящие и спам. Откройте последнюю ссылку в этом браузере.','Pochtangiz va spam jildini tekshiring. Oxirgi havolani shu brauzerda oching.');
+ }catch(e){if(e.message!=='cancel')get('status').textContent=trSec('Не удалось отправить письмо.','Xat yuborilmadi.')}
+ finally{btn.disabled=false}
+};
+async function recoverMira(code){
+ let recovery;
+ get('login').hidden=true;
+ try{
+  const saved=localStorage.getItem(recoveryKey),ticket=JSON.parse(saved);
+  if(!ticket||!Number.isFinite(ticket.created)||Date.now()-ticket.created>3600000||!/^[-_A-Za-z0-9]{64}$/.test(ticket.verifier))throw Error('expired');
+  recovery=await request('/auth/v1/token?grant_type=pkce',null,{auth_code:code,code_verifier:ticket.verifier});
+  if(!recovery?.access_token||!recovery.user?.email)throw Error('auth');
+  if(localStorage.getItem(recoveryKey)===saved)localStorage.removeItem(recoveryKey);
+  const email=recovery.user.email;
+  await stepUp(recovery);
+  await askAccess(trSec('Новый пароль','Yangi parol'),trSec('Придумайте уникальный пароль.','Noyob parol yarating.'),['secPass','secAgain'],async()=>{
+   const password=get('secPass').value;
+   if(password!==get('secAgain').value||new TextEncoder().encode(password).length>72)throw Error('match');
+   const r=await fetch(base+'/auth/v1/user',{method:'PUT',headers:{apikey,Authorization:'Bearer '+recovery.access_token,'Content-Type':'application/json'},body:JSON.stringify({password}),signal:AbortSignal.timeout(15000)});
+   if(!r.ok||(await r.json()).id!==recovery.user.id)throw Error('change');
+  });
+  get('password').value='';get('email').value=email;
+  get('status').textContent=trSec('Пароль обновлён. Войдите снова.','Parol yangilandi. Qayta kiring.');
+ }catch(e){if(e.message!=='cancel')get('status').textContent=trSec('Запросите новую ссылку и откройте её в том же браузере.','Keyinroq urinib ko‘ring.')}
+ finally{if(recovery?.access_token)await request('/auth/v1/logout?scope=local',recovery.access_token,{}).catch(()=>{});get('login').hidden=false}
+};
+
+refreshSecText();if(authCode&&!inviteToken)recoverMira(authCode);else if(!inviteToken&&!separateLogin)resume();
+</script>
+<script>
+(()=>{
+const el=id=>document.getElementById(id),nav=el('teamNav'),side=el('teamSide'),trigger=el('teamOpen'),close=el('teamClose'),shade=el('teamShade'),main=document.querySelector('main'),wide=matchMedia('(min-width:1100px)');
+const entries=[
+['calendarView','Расписание','Jadval'],['pending','Заявки','Arizalar'],['showClients','Клиенты','Mijozlar'],['rosterPanel','График работы','Ish jadvali'],['financePanel','Финансы и статистика','Moliya va statistika'],['stockPanel','Склад','Ombor'],['payPanel','Выплаты','To‘lovlar'],['ratePanel','Услуги и цены','Xizmatlar va narxlar'],['studioTags','Стили работ','Ish uslublari'],['people','Сотрудники','Xodimlar'],['portfolio','Портфолио','Portfolio'],['goInfo','О себе','Men haqimda'],['goTelegram','Telegram','Telegram'],['goPrefs','Персонализация','Sozlamalar'],['goPassword','Сменить пароль','Parolni almashtirish']];
+function toggle(on){
+ side.classList.toggle('shown',on);shade.hidden=!on;trigger.setAttribute('aria-expanded',String(on));
+ for(const child of main.children)if(child!==nav&&child.tagName!=='DIALOG'){if(on&&!child.inert){child.inert=true;child.dataset.teamInert=''}else if(!on&&child.hasAttribute('data-team-inert')){child.inert=false;delete child.dataset.teamInert}}
+ if(on)close.focus();else if(!wide.matches&&!nav.hidden)trigger.focus({preventScroll:true})
+}
+trigger.onclick=()=>toggle(true);close.onclick=shade.onclick=()=>toggle(false);
+wide.onchange=()=>toggle(false);
+side.onkeydown=e=>{if(e.key==='Escape')toggle(false);if(e.key==='Tab'&&!wide.matches){const buttons=[...side.querySelectorAll('button:not([hidden])')],last=buttons.at(-1);if(e.shiftKey&&e.target===close||!e.shiftKey&&e.target===last){e.preventDefault();(e.shiftKey?last:close).focus()}}};
+for(const [id] of entries){
+ const b=document.createElement('button');b.type='button';b.dataset.dest=id;side.append(b);
+ b.onclick=()=>{
+ toggle(false);
+ if(!el('clientScreen').hidden&&id!=='showClients'){el('closeClients').click();if(!el('clientScreen').hidden)return}
+ const target=el(id);if(target.hidden||target.disabled)return;
+ side.querySelector('[aria-current]')?.removeAttribute('aria-current');b.setAttribute('aria-current','true');
+ if(target.tagName==='DETAILS')target.open=true;
+ else if(id!=='showClients'||el('clientScreen').hidden)target.click();
+ if(id.startsWith('go'))return;
+ const dest=id==='showClients'?el('closeClients'):target.querySelector('summary')||target;
+ dest.focus({preventScroll:true});dest.scrollIntoView({block:'center'})
+ };
+}
+function sync(){
+ nav.hidden=el('profileMenu').hidden;
+ if(nav.hidden){if(!shade.hidden)toggle(false);side.querySelector('[aria-current]')?.removeAttribute('aria-current');return}
+ const uz=document.documentElement.lang==='uz';
+ trigger.textContent=uz?'☰ Menyu':'☰ Меню';close.textContent=uz?'× Yopish':'× Закрыть';
+ entries.forEach(([id,ru,uzb],i)=>{const b=side.children[i+2];b.textContent=uz?uzb:ru;b.hidden=(id==='pending'&&el('visitNav').hidden)||el(id).hidden&&!(id==='portfolio'&&!el('goPortfolio').hidden)})
+}
+const watch=new MutationObserver(sync);
+for(const id of ['profileMenu','visitNav','goPortfolio',...entries.map(x=>x[0])])watch.observe(el(id),{attributes:true,attributeFilter:['hidden']});
+watch.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});sync()
+})();
 </script>
 </html>
 
