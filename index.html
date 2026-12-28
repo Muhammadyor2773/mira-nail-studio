@@ -117,6 +117,9 @@ body:has(#booking[open]){overflow:hidden}
 #booking [role=status]{font-weight:bold}
 @media(max-width:440px){#booking .when{grid-template-columns:1fr}}
 #artists{background:white}
+#artistLoad{font:14px/1.5 system-ui;color:#704354;text-align:center;margin:0 auto 16px}
+#artistLoad button{color:#713449;border:0;border-radius:16px;background:#f5e3e8;min-height:44px;padding:8px 14px;font:inherit;cursor:pointer}
+#artistLoad[hidden],#artistLoad button[hidden]{display:none}
 #artists h2{margin:0 0 32px}
 .artist{padding:30px 0;border-top:1px solid #e5ded6;display:flex;align-items:center;gap:28px}
 .portrait{display:grid;place-items:center;width:112px;height:112px;flex:none;border-radius:50%;background:#eee3db;color:#775748;font:italic 54px Georgia;overflow:hidden}
@@ -677,6 +680,7 @@ header img.miraSign{aspect-ratio:1.43;max-height:65px}
 <section id="studioRoom" hidden><h2 data-ru="Атмосфера" data-uz="Muhit" data-en="Studio atmosphere" data-tr="Atmosfer">Атмосфера</h2><div class="studioViews"></div></section>
 <section id="artists">
 <h2 data-ru="Наши мастера" data-uz="Ustalarimiz" data-en="Our nail artists" data-tr="Uzmanlarımız">Наши мастера</h2>
+<div id="artistLoad" role="status" hidden><span></span> <button type="button" hidden></button></div>
 <div id="profiles"></div>
 </section>
 <section class="contact" id="contact">
@@ -800,7 +804,7 @@ function language(lang) {
         el.textContent = el.dataset[lang] || el.dataset.ru;
     });
 
-    updatePriceLabels();renderArtists();
+    updatePriceLabels();renderArtists();showProfileStatus();
     document.querySelectorAll('.lang').forEach(btn => {
         btn.setAttribute('aria-pressed',String(btn.textContent.toLowerCase()===lang));
         btn.classList.toggle(
@@ -942,6 +946,7 @@ function withinShift(slug,at,codes){
  return at>=start&&until<=mins(end)&&!(occupied[slug]||[]).some(([a,z])=>mins(a)<until&&z>at);
 }
 function shiftAvailable(at){
+ if(!navigator.onLine)return false;
  const id=form.elements.artist.value;
  return artists.some(a=>(!id||id===a.slug)&&withinShift(a.slug,at,selectedServices));
 }
@@ -951,7 +956,8 @@ shiftHint.style.minHeight='1.45em';day.closest('.when').after(shiftHint);
 function markShift(){
  const id=form.elements.artist.value;
  let note='';
- if(workFailed)note=shiftMsg('График не загрузился. Выберите дату заново.','Jadval yuklanmadi. Sanani qayta tanlang.','Schedule unavailable. Select the date again.','Takvim yüklenemedi. Tarihi yeniden seçin.');
+ if(!navigator.onLine)note=offlineText();
+ else if(workFailed)note=shiftMsg('Не удалось загрузить график. Пробуем снова.','Jadval yuklanmadi. Qayta urinyapmiz.','Could not load the schedule. Retrying…','Takvim yüklenemedi. Tekrar deneniyor…');
  else if(!workHours)note=shiftMsg('Проверяем график…','Jadval tekshirilmoqda…','Checking shifts…','Takvim kontrol ediliyor…');
  else if(!Object.keys(workHours).some(onDuty))note=shiftMsg('В этот день нет мастеров. Выберите другую дату.','Bu kuni ustalar ishlamaydi. Boshqa sanani tanlang.','No artists on this date. Pick another day.','Bugün çalışan yok. Başka bir gün seçin.');
  else if(shiftNotice)note=shiftMsg('Мастер в этот день не работает. Выберите другого мастера или дату.','Usta bu kuni ishlamaydi. Boshqa usta yoki sanani tanlang.','Artist off duty. Choose another artist or date.','Uzman izinli. Başka uzman veya tarih seçin.');
@@ -985,7 +991,7 @@ function syncShifts(){
 let hoursBusy=false,profilesVisible=false,hoursTimer;
 function scheduleHours(){
  clearTimeout(hoursTimer);
- if(document.hidden||(!dialog.open&&!profilesVisible))return;
+ if(!navigator.onLine||document.hidden||(!dialog.open&&!profilesVisible))return;
  hoursTimer=setTimeout(()=>checkHours(),dialog.open?2000:10000);
 }
 function checkHours(immediate=false){
@@ -1026,7 +1032,7 @@ async function readHours(force=false,background=false){
  syncShifts();
  if(dialog.open){
   refreshTiles();
-  if(background&&!contactStep.hidden&&!submitButton.disabled&&feedback.dataset.message!=='received'&&
+  if(background&&!workFailed&&priceList&&!contactStep.hidden&&!submitButton.disabled&&feedback.dataset.message!=='received'&&
     (shiftNotice||!shiftAvailable(time.value)||!time.validity.valid||!priceSummary(selectedServices,form.elements.artist.value))){
    stage(false);
   }
@@ -1152,13 +1158,19 @@ async function fetchPrices(){
  const prevVersion=priceList?.version;
  priceLoading=true;const retry=document.getElementById('retryRates');retry.hidden=true;
  try{
-  const response=await fetch(apiBase+'rpc/mira_price_list',{method:'POST',headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB','Content-Type':'application/json'},body:JSON.stringify({for_admin:false}),cache:'no-store',signal:AbortSignal.timeout(12000)});
-  if(!response.ok)throw Error();
-  const list=await response.json();if(!Array.isArray(list?.rows))throw Error();
+  const list=await catalogRead(apiBase+'rpc/mira_price_list',{method:'POST',headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB','Content-Type':'application/json'},body:JSON.stringify({for_admin:false})},data=>Array.isArray(data?.rows),()=>{
+    retryingRates=true;
+    if(!priceList)qBox.textContent=waitForData();
+  });
   priceList=list;priceReadAt=Date.now();
- }catch{priceList=null;retry.hidden=false;retry.textContent=rw(8)}
- finally{
-  priceLoading=false;if(!prevVersion||prevVersion!==priceList?.version){updatePriceLabels();if(artists.length)renderArtists();else if(dialog.open)refreshTiles()}
+  if(!prevVersion||prevVersion!==list.version)useArtistNames();
+ }catch{
+  priceList=null;priceReadAt=0;retry.hidden=false;retry.textContent=rw(8);
+ }finally{
+  priceLoading=false;retryingRates=false;
+  if(!prevVersion||prevVersion!==priceList?.version){
+   updatePriceLabels();renderArtists();showProfileStatus();
+  }
  }
 }
 document.getElementById('retryRates').onclick=fetchPrices;
@@ -1191,7 +1203,7 @@ function paintServices(){
   else if(sub.textContent!==q.label)sub.textContent=q.label;
  }
  for(const old of [...box.children])if(!keep.has(old))old.remove();
- qBox.textContent=!priceList?(priceLoading?rw(7):''):!selectedServices.length?rw(4):priceSummary(selectedServices,id)?quoteText():rw(5);
+ qBox.textContent=!priceList?(!navigator.onLine?offlineText():retryingRates?waitForData():priceLoading?rw(7):''):!selectedServices.length?rw(4):priceSummary(selectedServices,id)?quoteText():rw(5);
  document.getElementById('nextStep').disabled=!priceSummary(selectedServices,id);
  updateTime();
 }
@@ -1613,6 +1625,57 @@ function finishClosingBooking(){
 dialog.addEventListener('close',finishClosingBooking);
 const apiBase = 'https://djjzdhmgfwspkszlhcgu.supabase.co/rest/v1/';
 const artists = [];
+let profileState='loading', loadingProfiles=false;
+let retryingRates=false;
+const profileNote=document.getElementById('artistLoad');
+const retryProfiles=profileNote.querySelector('button');
+const waitForData=()=>shiftMsg('Связь прервалась. Пробуем снова…','Aloqa uzildi. Qayta urinib ko‘ryapmiz…','Connection interrupted. Retrying…','Bağlantı kesildi. Tekrar deneniyor…');
+const offlineText=()=>shiftMsg('Нет связи. Продолжим после подключения.','Aloqa yo‘q. Ulanish tiklanganda davom etamiz.','Offline. We’ll resume when you reconnect.','Bağlantı yok. Bağlanınca devam edeceğiz.');
+function showProfileStatus(){
+ const failed=profileState==='failed', pending=profileState==='retry';
+ profileNote.hidden=!failed&&!pending;
+ retryProfiles.hidden=!failed;
+ retryProfiles.textContent=shiftMsg('Повторить','Qayta urinish','Retry','Tekrar dene');
+ profileNote.querySelector('span').textContent=!navigator.onLine?offlineText():pending?waitForData():
+   artists.length?shiftMsg('Фото пока недоступны. Можно записаться без них.','Suratlar hozircha ochilmadi. Ularsiz ham yozilish mumkin.','Photos are unavailable. You can still book.','Fotoğraflar yüklenemedi. Yine de randevu alabilirsiniz.'):
+   shiftMsg('Не удалось загрузить мастеров.','Ustalar ro‘yxati yuklanmadi.','Could not load artists.','Uzmanlar yüklenemedi.');
+}
+// The public price list already identifies bookable artists. Never wait for portfolio images.
+function useArtistNames(){
+ if(profileState==='ready'||!priceList)return;
+ const names=new Map();
+ for(const r of priceList.rows)if(r.artist&&typeof r.name==='string'&&r.name)names.set(r.artist,r.name);
+ const rows=Array.from(names,([slug,name])=>({slug,name,photos:[],services:[]}));
+ if(rows.length)shuffleArtists(rows);
+ artists.splice(0,artists.length,...rows);
+}
+// Only read-only catalog requests are replayed. Submissions always require a user action.
+async function catalogRead(url,options,valid,onRetry){
+ for(let attempt=0;attempt<3;attempt++){
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),[12000,18000,25000][attempt]);
+   const disconnected=()=>controller.abort();
+   window.addEventListener('offline',disconnected,{once:true});
+   let terminal=false;
+   try{
+     if(!navigator.onLine)throw Error('offline');
+     const response=await fetch(url,{...options,cache:'no-store',signal:controller.signal});
+     if(!response.ok){
+       terminal=response.status<500&&![408,429].includes(response.status);
+       throw Error('catalog');
+     }
+     const data=await response.json();
+     if(!valid(data))throw Error('format');
+     return data;
+   }catch(error){
+     if(terminal||attempt===2||!navigator.onLine)throw error;
+   }finally{
+     clearTimeout(timeout);window.removeEventListener('offline',disconnected);
+   }
+   onRetry();
+   await new Promise(resolve=>setTimeout(resolve,attempt?3000:1000));
+ }
+}
 let publishedContacts=new Map();
 function drawContacts(article){
  const info=publishedContacts.get(article.dataset.slug);
@@ -1717,7 +1780,7 @@ function renderArtists(){
         }
         const heading = {ru:'Работы мастера',uz:'Ustaning ishlari',en:'Portfolio',tr:'Çalışmalar'};
         const pending = {ru:'Скоро здесь появятся работы',uz:'Tez orada ishlar joylanadi',en:'Portfolio coming soon',tr:'Çalışmalar yakında burada'};
-        article.querySelector('p').textContent = portfolio.childElementCount ? heading[lang] : pending[lang];
+        article.querySelector('p').textContent = portfolio.childElementCount ? heading[lang] : profileState==='ready'?pending[lang]:'';
         if(person.services?.length){
             const serviceLine=document.createElement('p');
             serviceLine.className='artistMenu';
@@ -1746,25 +1809,44 @@ function renderArtists(){
     if(dialog.open)refreshTiles();
 }
 async function loadArtists(){
-    const response = await fetch(apiBase+'mira_artists?select=slug,name,services,avatar:mira_portfolio(slot,photo),works:mira_portfolio(slot,photo,mira_style)&order=slug&avatar.slot=eq.0&works.slot=gt.0&works.order=slot.desc&works.limit=7',{
-        headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB'},
-        signal:artistRequest.signal
+ if(loadingProfiles||profileState==='ready')return;
+ loadingProfiles=true;
+ profileState='loading';showProfileStatus();
+ try{
+    const rows=await catalogRead(apiBase+'mira_artists?select=slug,name,services,avatar:mira_portfolio(slot,photo),works:mira_portfolio(slot,photo,mira_style)&order=slug&avatar.slot=eq.0&works.slot=gt.0&works.order=slot.desc&works.limit=7',{
+        headers:{apikey:'sb_publishable_vNMLXdOVIpM-08Hwr0n3kw_anXEGOYB'}
+    },data=>Array.isArray(data)&&data.every(p=>p?.slug&&typeof p.name==='string'&&Array.isArray(p.avatar)&&Array.isArray(p.works)),()=>{
+       profileState='retry';showProfileStatus();
     });
-    if(!response.ok) throw Error();
-    const rows = await response.json();
-    if(!Array.isArray(rows))throw Error();
     for(const person of rows){
         person.hasMoreWorks=person.works.length>PUBLIC_WORK_PAGE;
         person.photos=person.avatar.concat(person.works.slice(0,PUBLIC_WORK_PAGE));
         delete person.avatar;delete person.works;
     }
-    if(rows.length)shuffleArtists(rows);
+    // Keep tile positions stable when the photos arrive after the names.
+    if(artists.length){
+      const order=new Map(artists.map((p,i)=>[p.slug,i]));
+      rows.sort((a,b)=>(order.get(a.slug)??rows.length)-(order.get(b.slug)??rows.length));
+    }else if(rows.length)shuffleArtists(rows);
     artists.splice(0,artists.length,...rows);
+    profileState='ready';
     if(priceList)syncServiceMenu();
     renderArtists();
+ }catch{profileState='failed'}
+ finally{loadingProfiles=false;showProfileStatus()}
 }
-const artistRequest = new AbortController();
-const artistTimer = setTimeout(()=>artistRequest.abort(),8000);
+function recoverCatalog(){
+ if(!priceList&&!priceLoading)fetchPrices();
+ if(profileState==='failed')loadArtists();
+ if(dialog.open)refreshTiles();
+}
+retryProfiles.onclick=recoverCatalog;
+window.addEventListener('online',recoverCatalog);
+window.addEventListener('offline',()=>{
+ clearTimeout(hoursTimer);workSeq++;hoursBusy=false;workHours=null;workFailed=true;
+ showProfileStatus();
+ if(dialog.open)refreshTiles();
+});
 document.addEventListener('visibilitychange',()=>checkHours());
 window.addEventListener('pageshow',e=>{if(e.persisted)checkHours(true)});
 window.addEventListener('online',()=>checkHours(true));
@@ -1779,9 +1861,7 @@ if('IntersectionObserver' in window){
 readHours();
 readContacts();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)readContacts()});
-loadArtists().catch(()=>{
-    document.getElementById('profiles').textContent={ru:'Список мастеров временно недоступен. Можно оставить заявку без выбора мастера.',uz:'Ustalar ro‘yxati vaqtincha mavjud emas.',en:'The artist list is temporarily unavailable.',tr:'Uzman listesi şu anda yüklenemiyor.'}[document.documentElement.lang];
-}).finally(()=>clearTimeout(artistTimer));
+loadArtists();
 const viewer=document.getElementById('viewer');
 const frame=viewer.querySelector('.frame');
 const preview=frame.querySelector('img');
