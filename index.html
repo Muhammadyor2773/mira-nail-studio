@@ -83,6 +83,12 @@ body:has(#booking[open]){overflow:hidden}
 #booking .days strong{display:block;font:21px Georgia,serif;margin-top:4px}
 #booking .days [aria-pressed=true]{background:#48362d;color:white}
 #booking [role=status]:empty{display:none}
+#contactError,#statusText:not(:empty):not([data-message=received]){color:#782640;font:600 14px/1.45 system-ui;background:#f9e9ed;border-radius:12px;padding:10px 12px;margin:10px 0;overflow-wrap:anywhere}
+#booking input[aria-invalid=true]{border-color:#91374e;box-shadow:0 0 0 1px #91374e}
+#booking .receipt{white-space:pre-line}
+#booking #statusText[data-message=received]{padding:18px 0 6px}
+#booking #statusText[data-message=received]::before{margin-bottom:12px}
+#booking .done{min-height:46px}
 #booking [data-message=received]{white-space:pre-line;text-align:center;font:22px/1.5 Georgia,serif;outline:0;padding:18px 0;animation:enter .4s ease-out}
 #booking [data-message=received]::before{content:"✓";display:block;margin:0 auto 18px;background:#e0e8dc;color:#36563a;width:54px;border-radius:50%;font:26px/54px Arial}
 #booking .btn,.mobile-book{border-radius:10px}
@@ -551,8 +557,9 @@ header img.miraSign{aspect-ratio:1.43;max-height:65px}
 <div id="contactStep" hidden>
 <div class="review"></div>
 <button class="back" type="button">← <span data-ru="Изменить выбор" data-uz="Tanlovni o‘zgartirish" data-en="Change selection" data-tr="Seçimi değiştir">Изменить выбор</span></button>
-<label><span data-ru="Ваше имя" data-uz="Ismingiz" data-en="Your name" data-tr="Adınız">Ваше имя</span><input name="customer" autocomplete="given-name" maxlength="70" aria-describedby="statusText" required></label>
-<label><span data-ru="Телефон" data-uz="Telefon" data-en="Phone" data-tr="Telefon">Телефон</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="28" aria-describedby="statusText" placeholder="+998 90 123 45 67" required></label>
+<label><span data-ru="Ваше имя" data-uz="Ismingiz" data-en="Your name" data-tr="Adınız">Ваше имя</span><input name="customer" autocomplete="given-name" maxlength="70" aria-describedby="contactError" required></label>
+<label><span data-ru="Телефон" data-uz="Telefon" data-en="Phone" data-tr="Telefon">Телефон</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="28" aria-describedby="contactError" placeholder="+998 90 123 45 67" required></label>
+<p id="contactError" hidden role="alert"></p>
 <details class="moreName"><summary><span data-ru="Фамилия и отчество · необязательно" data-uz="Familiya va otasining ismi · ixtiyoriy" data-en="Last and middle names · optional" data-tr="Soyadı ve baba adı · isteğe bağlı">Фамилия и отчество · необязательно</span></summary>
 <label><span data-ru="Фамилия" data-uz="Familiya" data-en="Last name" data-tr="Soyadı">Фамилия</span><input name="surname" autocomplete="family-name" maxlength="60"></label>
 <label><span data-ru="Отчество" data-uz="Otasining ismi" data-en="Middle name" data-tr="Baba adı">Отчество</span><input name="patronymic" autocomplete="additional-name" maxlength="60"></label>
@@ -808,7 +815,8 @@ function language(lang) {
 
 const form = document.getElementById('appointment');
 const submitButton = form.querySelector('[type=submit]');
-const feedback = form.querySelector('[role=status]');
+const feedback = document.getElementById('statusText');
+const contactError=document.getElementById('contactError');
 const wishes = [
     ['Пусть сегодня найдётся минутка для себя.', 'Bugun o‘zingizga ham vaqt ajrating.', 'May you find a moment for yourself today.', 'Umarız bugün kendinize de zaman ayırırsınız.'],
     ['Пусть день будет лёгким и полным улыбок.', 'Kuningiz yengil va tabassumlarga boy bo‘lsin.', 'Wishing you an easy day full of smiles.', 'Gününüz rahat ve gülümsemelerle dolu geçsin.'],
@@ -828,7 +836,10 @@ const messages = {
 function showMessage(key) {
     feedback.dataset.message = key;
     const languageIndex = ['ru','uz','en','tr'].indexOf(document.documentElement.lang);
-    feedback.textContent = messages[key][languageIndex].replace('{name}', () => receipt.name);
+    const message=messages[key][languageIndex].replace('{name}', () => receipt.name);
+    contactError.hidden=key!=='phone'&&key!=='name';
+    contactError.textContent=contactError.hidden?'':message;
+    feedback.textContent=contactError.hidden?message:'';
     if (key === 'received') {
         const summary = document.createElement('span');
         summary.className = 'receipt';
@@ -864,6 +875,7 @@ const done = dialog.querySelector('.done');
 const fields = document.getElementById('fields');
 done.onclick=()=>dialog.close();
 function clearErrors(){
+    contactError.hidden=true;contactError.textContent='';
     for(const input of [form.elements.customer,form.elements.phone])input.removeAttribute('aria-invalid');
     if(['phone','name','invalid','date','lookChanged'].includes(feedback.dataset.message)){
         feedback.textContent='';
@@ -1190,11 +1202,15 @@ const looks=(()=>{
  const refs=[
    {id:3,names:['Вишня','Olcha','Cherry','Vişne']},
    {id:4,names:['Микрофренч','Mikro-french','Micro French','Mikro French']},
-   {id:5,names:['Жемчуг','Marvarid','Pearl','İnci']}
+   {id:5,names:['Жемчуг','Marvarid','Pearl','İnci']},
+   {id:1,names:['Розовый нюд','Pushti nyud','Rose nude','Pembe nude']},
+   {id:2,names:['Молочный','Sutrang','Milky white','Süt beyazı']},
+   {id:6,names:['Тонкая линия','Nozik chiziq','Fine line','İnce çizgi']}
  ];
  const locale=()=>Math.max(0,['ru','uz','en','tr'].indexOf(document.documentElement.lang));
  const lang=a=>a[locale()];
  const refLabel=['Идея для вдохновения','Ilhom uchun g‘oya','Inspiration','İlham'];
+ const aiLabel=['Идея для вдохновения · ИИ','Ilhom uchun g‘oya · AI','Inspiration · AI','İlham · Yapay zekâ'];
  const w=()=>words[document.documentElement.lang]||words.ru;
  const wish=$('masterWish'),origin=$('origin');
  let angle=0,timer=0,owner='',picked=null,candidate=null,down=null,swiped=false,seq=0,lookup=null;
@@ -1225,7 +1241,7 @@ const looks=(()=>{
    const name=ref==null?w()[id+4]:lang(refs[ref].names);
    result.textContent=(picked?w()[4]+' · ':'')+name;
    if(src){if(photo.getAttribute('src')!==src)photo.src=src;photo.alt=name;photo.hidden=false}
-   origin.textContent=ref!=null?lang(refLabel):src?lang(['Работа мастера','Usta ishi','Artist’s work','Uzmanın çalışması']):lang(['Мастер увидит название стиля','Usta uslub nomini ko‘radi','Your artist will see the style name','Uzman stilin adını görecek']);
+   origin.textContent=ref!=null?lang(ref===3||ref===4?aiLabel:refLabel):src?lang(['Работа мастера','Usta ishi','Artist’s work','Uzmanın çalışması']):lang(['Мастер увидит название стиля','Usta uslub nomini ko‘radi','Your artist will see the style name','Uzman stilin adını görecek']);
    choose.hidden=!!picked;mark(ref)
  }
  // Older tagged work may be outside the first page of the artist's portfolio.
@@ -1275,7 +1291,7 @@ const looks=(()=>{
    const labels=w();['lookTitle','spinLook','skipLook','chooseLook'].forEach((id,i)=>$(id).textContent=labels[i]);
    $('lookHelp').textContent=lang(['Нажмите на сектор или смахните в сторону','Sektorni bosing yoki yon tomonga suring','Tap a section or swipe sideways','Bir dilime dokunun veya yana kaydırın']);
    $('refHeading').textContent=lang(['Идеи для вдохновения','Ilhom uchun g‘oyalar','Inspiration','İlham fikirleri']);
-   $('refNote').textContent=lang(['Примеры из подборки, отдельно от работ мастера','Usta portfelidan tashqari namunalar','Examples outside the artist’s portfolio','Uzmanın portföyü dışından örnekler']);
+   $('refNote').textContent=lang(['Примеры дизайна, включая ИИ-иллюстрации. Работы мастера смотрите в портфолио.','Dizayn namunalari, jumladan sun’iy intellekt yaratgan rasmlar. Ustaning ishlari portfolioda.','Design ideas include AI images. See the artist’s portfolio for their work.','Yapay zekâ görselleri de içeren tasarım fikirleri. Uzmanın çalışmaları portföyde.']);
    disc.replaceChildren();$('refs').replaceChildren();
    labels.slice(5).forEach((name,i)=>{
      const b=document.createElement('button');b.type='button';
@@ -1286,7 +1302,7 @@ const looks=(()=>{
    });
    refs.forEach((r,i)=>{
      const b=document.createElement('button');b.type='button';
-     const img=new Image();img.src='mira-idea-'+(i+1)+'.webp';img.alt='';
+     const img=new Image();img.loading='lazy';img.src='mira-idea-'+(i+1)+'.webp';img.alt='';
      b.append(img,lang(r.names));b.onclick=()=>spin(r.id-1,i);$('refs').append(b);
    });
    mark(-1);display();validate()
@@ -1357,7 +1373,7 @@ function advance(){
     if(!priceSummary(selectedServices,form.elements.artist.value))return;
     updateTime();
     if(day.reportValidity() && time.reportValidity()){
-        feedback.textContent='';
+        clearErrors();feedback.textContent='';
         delete feedback.dataset.message;
         stage(true);
     }
@@ -1367,7 +1383,7 @@ form.elements.customer.addEventListener('input',heading);
 dialog.querySelector('.back').onclick=()=>{
     if(submitButton.disabled)return;
     feedback.textContent='';delete feedback.dataset.message;
-    stage(false);
+    clearErrors();stage(false);
 };
 time.addEventListener('input',updateTime);
 function updateTime() {
@@ -1479,7 +1495,7 @@ form.addEventListener('submit', async event => {
         stage(false);showMessage('date');
         (day.validity.valid?time:day).focus();return;
     }
-    looks.validate();if(!form.reportValidity())return;
+    looks.validate();
     const values = Object.fromEntries(new FormData(form));
     looks.apply(values);delete values.service; values.chosen=[...selectedServices];values.expected=priceList.version;
     values.customer = values.customer.trim();
@@ -1494,20 +1510,22 @@ form.addEventListener('submit', async event => {
         input.setAttribute('aria-invalid','true');
         showMessage(key);
         input.focus();
+        input.scrollIntoView({block:'center',behavior:'instant'});
         return;
     }
+    if(!form.reportValidity())return;
     if (!values.artist) delete values.artist;
     const lang = document.documentElement.lang;
     const dateLabel = miraDateText(new Date(values.requested_day+'T12:00:00Z'),lang,{dateStyle:'long',timeZone:'UTC'});
     const note = {
-        ru:'Желаемое время по Ташкенту',
+        ru:'Время по Ташкенту. Дождитесь подтверждения студии.',
         uz:'Toshkent vaqti. Studiyadan tasdiq kuting.',
         en:'Tashkent time. Please wait for the studio to confirm.',
         tr:'Taşkent saati. Lütfen stüdyonun onayını bekleyin.'
     }[lang];
     const details = [
         fullServiceLabel()+' · '+form.elements.artist.selectedOptions[0].textContent,quoteText(),
-        dateLabel+' · '+values.requested_time,values.look_id?document.querySelector('#lookResult').textContent:null,values.wish?.replace(/^MIRA #[1-3] · [^\n]+\n?/,'').trim(),note
+        dateLabel+' · '+values.requested_time,values.look_id?document.querySelector('#lookResult').textContent:null,values.wish?.replace(/^MIRA #[1-6] · [^\n]+\n?/,'').trim(),note
     ].filter(Boolean).join('\n');
     const payload = JSON.stringify(values);
     if (previousPayload !== payload) {

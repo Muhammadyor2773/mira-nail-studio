@@ -1318,7 +1318,7 @@ tagsPanel.ontoggle=async()=>{
 };
 function visitLook(card,row,who){
  const d=row.data,uz=document.documentElement.lang==='uz';
- const sample=/^MIRA #([1-3]) · [^\n]+(?:\n|$)/.exec(d.client_wish||'');
+ const sample=/^MIRA #([1-6]) · [^\n]+(?:\n|$)/.exec(d.client_wish||'');
  const note=sample?d.client_wish.slice(sample[0].length):d.client_wish;
  if(note)miraNode(card,'p',(uz?'Izoh · ':'Комментарий · ')+note);
  if(sample){
