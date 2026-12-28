@@ -685,6 +685,34 @@ main input:not([type=checkbox]),main textarea,main select{font-size:16px}
 #studioInfo #siForm{margin:10px 0;padding:0;border:0;box-shadow:none;background:transparent}
 #studioInfo input,#studioInfo textarea{padding:10px}
 @media(max-width:420px){#studioInfo fieldset{padding:10px}#studioInfo legend{padding:0 4px}#studioInfo #siLinks>*{flex-basis:104px}}
+.studioPanel{border:1px solid var(--line);color:var(--mira-ink,#33242a);overflow-wrap:anywhere}
+.studioPanel>summary{font-weight:600;color:var(--berry);position:relative}
+.studioPanel>summary::before{content:"";position:absolute;inset:-8px 0}
+.studioPanel .hint,.studioPanel [role=status]{font:400 14px/1.5 system-ui;color:var(--mira-muted,#715360);margin:12px 0}
+.studioPanel [role=status]:empty{display:none}
+.studioPanel label{font:500 15px/1.45 system-ui;margin:12px 0}
+.studioPanel :is(input,select,textarea){width:100%;margin-top:6px;min-width:0;font:400 16px/1.4 system-ui}
+.studioPanel :is(button,.pickImage){width:100%;min-height:46px;font:600 15px/1.4 system-ui;padding:11px 12px;margin-top:8px;white-space:normal}
+.studioPanel :is(.soft,.pickImage){color:var(--berry);background:var(--mira-soft,#f6e9ee);border-radius:24px}
+.studioPanel .pickImage{display:block;position:relative;text-align:center;overflow:hidden}
+.studioPanel .pickImage:focus-within{outline:2px solid var(--berry);outline-offset:2px}
+.studioPanel .pickImage input{position:absolute;inset:0;height:100%;margin:0;opacity:0;cursor:pointer}
+#imageSample{display:block;width:100%;max-height:300px;object-fit:contain;margin:12px auto;border-radius:14px}
+#siLogo{display:block;margin:12px auto}
+#studioInfo #siLinks>*{width:auto;flex:1 1 110px;min-height:46px}
+#studioInfo #siLinks{align-items:stretch}
+@media(max-width:540px){
+ #studioInfo #siLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #studioInfo #siLinks a{grid-column:1/-1}
+}
+#studioInfo #siLinks a{text-decoration:none}
+#studioInfo #siStatus{color:var(--berry)}
+#studioWorks .workList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:16px 12px}
+#studioWorks .workList>:is(p,button){grid-column:1/-1}
+#studioWorks .workList>div{min-width:0}
+#studioWorks img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:14px}
+#studioWorks small{display:block;margin:4px 0;text-align:center}
+@media(max-width:384px){#studioWorks .workList>div{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px}#studioWorks small{grid-column:1/-1}#studioWorks select{margin:0;padding-inline:6px}}
 </style><div id="teamNav" hidden data-verbatim>
 <button id="teamOpen" type="button" aria-controls="teamSide" aria-expanded="false">☰ Меню</button>
 <div id="teamShade" hidden></div>
@@ -751,7 +779,7 @@ main input:not([type=checkbox]),main textarea,main select{font-size:16px}
 </div>
 <p class="inboxHint">Заявки с сайта за все даты. В «Новых» видны все заявки без мастера, в том числе за прошлые дни.</p>
 </section>
-<details id="studioInfo" hidden data-verbatim>
+<details id="studioInfo" class="studioPanel" hidden data-verbatim>
  <summary id="siTitle">Управление сайтом</summary>
  <div id="siLinks">
  <button type="button" id="siPhotos"></button><button type="button" id="siRates"></button><a href="/" id="siVisit" target="_blank" rel="noopener"></a>
@@ -761,7 +789,7 @@ main input:not([type=checkbox]),main textarea,main select{font-size:16px}
  <fieldset><legend id="siCommon"></legend>
  <div id="siFields"></div>
  <p class="hint" id="siLinkHint"></p>
- <label><span id="siLogoLabel"></span><input type="file" accept="image/png,image/jpeg,image/webp" id="siFile"></label>
+ <label><span id="siLogoLabel"></span><span class="pickImage"><span id="siPick"></span><input type="file" accept="image/png,image/jpeg,image/webp" id="siFile"></span></label>
  <img hidden id="siLogo" alt="MIRA NAILS" width="120">
  <button type="button" class="soft" id="siDefault"></button>
  </fieldset>
@@ -775,16 +803,23 @@ main input:not([type=checkbox]),main textarea,main select{font-size:16px}
  </form>
  <p role="status" id="siStatus"></p><button id="siReload" type="button" class="soft"></button>
 </details>
-<details id="siteImages" hidden><summary>Фото сайта / Sayt rasmlari</summary>
-<p>Фото сразу появится на сайте. Загружайте только работы, разрешённые к публикации.</p>
-<label>Раздел / Bo‘lim<select id="imagePlace"></select></label>
-<img id="imageSample" hidden alt="MIRA" style="width:100%;max-height:260px;object-fit:contain;margin:14px auto">
-<label>Фото / Rasm<input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp"></label>
-<label>Подпись / Izoh<input id="imageLabel" maxlength="90"></label>
-<button type="button" id="imageSave">Опубликовать / Joylash</button>
-<button type="button" id="imageRemove">Вернуть исходное / Qaytarish</button>
-<p role="status" id="imageFeedback"></p></details>
-<details hidden id="studioTags"><summary>Стили работ / Ish uslublari</summary><div id="studioWorks"></div></details><details id="rosterPanel" hidden>
+<details id="siteImages" class="studioPanel" hidden>
+ <summary>Фото сайта</summary>
+ <p class="hint">Выберите раздел и проверьте фото перед публикацией. Используйте только снимки, которые можно разместить на сайте.</p>
+ <label>Раздел<select id="imagePlace"></select></label>
+ <img id="imageSample" hidden alt="MIRA NAILS">
+ <label><span>JPEG, PNG или WebP до 15 МБ</span><span class="pickImage"><span>Выбрать фото</span><input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp"></span></label>
+ <label>Подпись к фото<input id="imageLabel" maxlength="90"></label>
+ <p role="status" id="imageFeedback"></p>
+ <button type="button" id="imageSave">Опубликовать фото</button>
+ <button type="button" class="soft" id="imageRemove">Вернуть исходное фото</button>
+</details>
+<details hidden id="studioTags" class="studioPanel">
+ <summary>Стили работ</summary>
+ <p class="hint">Выберите мастера и укажите стиль каждой работы. Изменения сохраняются сразу.</p>
+ <div id="studioWorks"></div>
+</details>
+<details id="rosterPanel" hidden>
 <summary>График работы</summary>
 <p class="hoursHelp">Время Ташкента. Изменения касаются новых заявок. Существующие записи сохранятся.</p>
 <label id="rosterWho">Мастер<select id="rosterSelect"></select></label>
@@ -1153,93 +1188,116 @@ async function openFinishVisit(card,row,current){
   save.disabled=false;amount.focus();
  }catch{if(alive())msg.textContent='Не удалось загрузить данные. Закройте окно и попробуйте снова.'}
 }
-const lookLabels=()=>document.documentElement.lang==='uz'?['Uslubsiz','Nyud','Sutrang','Olcha','French','Jilo','Minimalizm']:['Без стиля','Нюд','Молочный','Вишня','Френч','Сияние','Минимализм'];
+const lookLabels=(lang=document.documentElement.lang)=>lang==='uz'?['Uslubsiz','Nyud','Sutrang','Olcha','French','Jilo','Minimalizm']:['Без стиля','Нюд','Молочный','Вишня','Френч','Сияние','Минимализм'];
 function tagField(card,row,artist,who){
- const select=miraNode(card,'select');select.setAttribute('aria-label','Стиль / Uslub');
- lookLabels().forEach((name,i)=>select.add(new Option(name,String(i))));
+ const select=miraNode(card,'select');select.classList.add('workStyle');select.setAttribute('aria-label','Стиль');
+ lookLabels('ru').forEach((name,i)=>select.add(new Option(name,String(i))));
  select.value=String(row.mira_style||0);
- const status=miraNode(card,'small');status.setAttribute('role','status');
+ const status=miraNode(card,'small','','workStyle');status.setAttribute('role','status');
  select.onchange=async()=>{
  if(who!==session||who.saving){select.value=String(row.mira_style||0);return}
- select.disabled=true;status.textContent='…';
+ select.disabled=true;status.textContent='Сохранение…';
  try{
- await request('/rest/v1/rpc/mira_tag_work',who.access_token,{a:artist,s:row.slot,style_id:Number(select.value)||null});
- row.mira_style=Number(select.value)||null;status.textContent='✓'
- }catch{select.value=String(row.mira_style||0);status.textContent='Ошибка / Xato'}
+ const ok=await request('/rest/v1/rpc/mira_tag_work',who.access_token,{a:artist,s:row.slot,style_id:Number(select.value)||null});
+ if(ok!==true)throw Error();
+ row.mira_style=Number(select.value)||null;status.textContent='Стиль сохранён'
+ }catch{select.value=String(row.mira_style||0);status.textContent='Не удалось сохранить стиль'}
  finally{select.disabled=false}
  }
 }
 function clearSiteImages(){
+ get('siteImages').dispatchEvent(new Event('clearDraft'));
  get('siteImages').open=false;get('siteImages').hidden=true;
  get('imageInput').value=get('imageLabel').value=get('imageFeedback').textContent='';
  get('imageSample').removeAttribute('src');get('imageSample').hidden=true
 }
 (()=>{
  const el=get('siteImages'),place=get('imagePlace'),file=get('imageInput'),label=get('imageLabel'),photo=get('imageSample'),save=get('imageSave'),remove=get('imageRemove'),status=get('imageFeedback');
- const names={hero:'Главная · Bosh sahifa',about:'О нас · Biz haqimizda',service1:'Маникюр · Manikyur',service2:'Гель-лак · Gel-lak',service3:'Наращивание · Uzaytirish',service4:'Педикюр · Pedikyur'};
- for(let i=1;i<=6;i++)names['work'+i]='Работа · Ish '+i;
- for(let i=1;i<=3;i++)names['room'+i]='Атмосфера · Muhit '+i;
+ const names={hero:'Главная',about:'О нас',service1:'Маникюр',service2:'Гель-лак',service3:'Наращивание',service4:'Педикюр'};
+ for(let i=1;i<=6;i++)names['work'+i]='Работа '+i;
+ for(let i=1;i<=3;i++)names['room'+i]='Атмосфера '+i;
  Object.entries(names).forEach(([id,name])=>place.add(new Option(name,id)));
- let epoch=0,current=null;
- const lock=b=>{for(const input of [save,remove,place,file,label])input.disabled=b;remove.disabled=b||!current};
+ let epoch=0,current=null,dirty=false,loading=false,slot='hero';
+ const lock=b=>{loading=b;for(const input of [save,remove,place,file,label])input.disabled=b;remove.disabled=b||!current};
  function paint(src){photo.hidden=!src;if(src)photo.src=src;else photo.removeAttribute('src')}
  async function refresh(){
-  const who=session,t=++epoch;if(!el.open||who?.role!=='admin')return;
+  const who=session;if(who?.role!=='admin')return;
+  const t=++epoch;slot=place.value;dirty=false;
   current=null;paint(null);lock(true);status.textContent='…';label.value=file.value='';
   try{
    const rows=await request('/rest/v1/mira_site_photos?select=photo,caption&slot=eq.'+place.value,who.access_token);
    if(who!==session||t!==epoch)return;
-   current=rows[0];paint(current?.photo);label.value=current?.caption||'';status.textContent=current?'':'Исходный вид · Asl holat'
-  }catch{if(t===epoch)status.textContent='Ошибка загрузки · Xato'}
+   current=rows[0];paint(current?.photo);label.value=current?.caption||'';status.textContent=current?'':'Сейчас используется исходное фото.';return true
+  }catch{if(t===epoch)status.textContent='Не удалось загрузить фото. Откройте раздел заново.'}
   finally{if(t===epoch)lock(false)}
  }
- el.ontoggle=place.onchange=refresh;
+ el.ontoggle=()=>{if(el.open&&!dirty&&!loading)refresh()};
+ label.oninput=()=>{dirty=true};
+ place.onchange=async()=>{
+  const who=session,next=place.value;
+  if(dirty){
+   place.value=slot;
+   if(!await miraConfirm(trSec('Отменить несохранённые изменения фото?','Rasmga kiritilgan o‘zgarishlar bekor qilinsinmi?'))||who!==session)return;
+   place.value=next
+  }
+  refresh()
+ };
+ el.addEventListener('clearDraft',()=>{epoch++;dirty=false;current=null;place.value=slot='hero';lock(false)});
  file.onchange=async()=>{
-  const t=epoch,src=file.files[0];if(!src){paint(current?.photo);return}
+  const t=epoch,src=file.files[0];if(!src)return;
   lock(true);
-  try{const data=await compressPhoto(src);if(t===epoch){paint(data);status.textContent='Предпросмотр · Ko‘rinish'}}
-  catch{if(t===epoch){status.textContent='Выберите JPEG, WebP или PNG до 15 МБ';file.value='';paint(current?.photo)}}
+  try{const data=await compressPhoto(src);if(t===epoch){paint(data);dirty=true;status.textContent='Предпросмотр. Фото ещё не опубликовано.'}}
+  catch{if(t===epoch){status.textContent='Выберите JPEG, WebP или PNG до 15 МБ';file.value=''}}
   finally{if(t===epoch)lock(false)}
  };
  async function write(reset){
   const who=session,t=epoch,k=place.value;
   if(who?.role!=='admin'||!el.open)return;
-  if(!reset&&!photo.hasAttribute('src')){status.textContent='Выберите фото · Rasm tanlang';return}
-  if(!await miraConfirm((reset?'Вернуть исходный вид? ':'Опубликовать фото? ')+names[k])||who!==session||t!==epoch)return;
+  if(!reset&&!photo.hasAttribute('src')){status.textContent='Сначала выберите фото.';return}
+  if(!reset&&/[<>]/.test(label.value)){status.textContent='Уберите знаки < и > из подписи.';label.focus();return}
+  const prompt=reset?trSec('Вернуть исходное фото','Asl rasmni qaytarish'):trSec('Опубликовать фото','Rasmni joylash');
+  if(!await miraConfirm(prompt+' · '+place.selectedOptions[0].textContent+'?')||who!==session||t!==epoch)return;
   lock(true);
   try{
-   await request('/rest/v1/rpc/mira_save_site_photo',who.access_token,{k,img:reset?null:photo.src,label:label.value});
-   if(t===epoch&&session===who){await refresh();if(session===who)status.textContent='Сохранено · Saqlandi'}
-  }catch{if(t===epoch){status.textContent='Не сохранено · Saqlanmadi';lock(false)}}
+   if(await request('/rest/v1/rpc/mira_save_site_photo',who.access_token,{k,img:reset?null:photo.src,label:label.value})!==true)throw Error();
+   if(t!==epoch||session!==who)return;
+   if(await refresh()&&session===who&&epoch===t+1){
+    if(reset?!!current:!current)status.textContent='Не удалось подтвердить изменения. Проверьте фото.';
+    else status.textContent=reset?'Исходное фото восстановлено.':'Фото опубликовано.'
+   }
+  }catch{if(t===epoch){status.textContent='Не удалось сохранить фото. Попробуйте снова.';lock(false)}}
  }
  save.onclick=()=>write(false);remove.onclick=()=>write(true)
 })();
 
-const tagsPanel=get('studioTags');
+const tagsPanel=get('studioTags');let tagsSeq=0;
 tagsPanel.ontoggle=async()=>{
  const who=session;if(!tagsPanel.open||who?.role!=='admin')return;
- const box=get('studioWorks');box.replaceChildren();
+ const box=get('studioWorks'),seq=++tagsSeq;box.textContent='Загрузка работ…';
  try{
  const users=await request('/rest/v1/mira_artists?select=slug,name&order=name',who.access_token);
- if(session!==who)return;
- const artist=miraNode(box,'select');artist.setAttribute('aria-label','Мастер / Usta');
+ if(session!==who||seq!==tagsSeq)return;
+ box.replaceChildren();
+ if(!users.length){box.textContent='Нет доступных мастеров.';return}
+ const artist=miraNode(miraNode(box,'label','Мастер'),'select');artist.dataset.verbatim='';
+ artist.id='styleArtist';
  users.forEach(u=>artist.add(new Option(u.name,u.slug)));
- const works=miraNode(box,'div');let n=0;
+ const works=miraNode(box,'div','','workList');let n=0;
  async function load(cursor){
  const token=++n,a=artist.value;
  if(!cursor)works.replaceChildren();
- const msg=miraNode(works,'p','…');
+ const msg=miraNode(works,'p','Загрузка работ…');
  try{
  const rows=await request('/rest/v1/mira_portfolio?select=slot,photo,mira_style&artist_slug=eq.'+encodeURIComponent(a)+'&slot=gt.0&order=slot.desc&limit=8'+(cursor?'&slot=lt.'+cursor:''),who.access_token);
- if(session!==who||token!==n)return;
+ if(session!==who||token!==n||seq!==tagsSeq)return;
  msg.remove();
- if(!rows.length&&!cursor)miraNode(works,'p','Нет работ / Ishlar yo‘q');
+ if(!rows.length&&!cursor)miraNode(works,'p','У мастера пока нет работ.');
  for(const row of rows){const card=miraNode(works,'div');const img=miraNode(card,'img');img.alt=artist.selectedOptions[0].textContent;img.src=row.photo;img.width=112;tagField(card,row,a,who)}
- if(rows.length===8){const next=miraBtn(works,'Ещё / Yana',()=>{next.remove();load(rows.at(-1).slot)})}
- }catch{msg.textContent='Ошибка загрузки / Yuklashda xato'}
+ if(rows.length===8){miraBtn(works,'Показать ещё работы',e=>{e.currentTarget.remove();load(rows.at(-1).slot)})}
+ }catch{if(session!==who||token!==n||seq!==tagsSeq)return;msg.textContent='Не удалось загрузить работы.';miraBtn(works,'Повторить загрузку',e=>{msg.remove();e.currentTarget.remove();load(cursor)},'soft')}
  }
  artist.onchange=()=>load();if(users.length)load()
- }catch{if(session===who)box.textContent='Ошибка загрузки / Yuklashda xato'}
+ }catch{if(session===who&&seq===tagsSeq)box.textContent='Не удалось загрузить мастеров. Откройте раздел заново.'}
 };
 function visitLook(card,row,who){
  const d=row.data,uz=document.documentElement.lang==='uz';
@@ -4303,6 +4361,60 @@ function autoRoster(){
 };
 
 const uiWords={"Звук заявок":"Arizalar ovozi","Выходные и разовые смены":"Dam olish kunlari va alohida smenalar","Добавить выходной":"Dam olish kunini qo‘shish","По умолчанию мастер работает каждый день круглосуточно. Выходной действует только в выбранную дату. Для короткой смены снимите галочку и укажите часы.":"Usta odatda har kuni tun-u kun ishlaydi. Dam olish faqat tanlangan sanaga tegishli. Qisqa smena uchun belgini olib tashlang va vaqtni kiriting.","Контакты и портфолио":"Kontaktlar va portfolio","Выберите склад":"Omborni tanlang","Склад студии":"Studiya ombori","Мой склад":"Mening omborim","Личный склад. Эти покупки не входят в расходы студии.":"Shaxsiy ombor. Bu xaridlar studiya xarajatlariga kiritilmaydi.","Пустой комментарий сохранит предыдущую заметку в карточке.":"Izohni bo‘sh qoldirsangiz, avvalgi izoh saqlanadi.","Например, телефон продавца":"Masalan, sotuvchining telefoni","Контакты для клиентов":"Mijozlar uchun kontaktlar","Ссылки появятся в вашей карточке на сайте сразу после сохранения. Чтобы убрать ссылку, очистите поле и сохраните.":"Saqlagach, havolalar saytdagi kartangizda ko‘rinadi. Havolani olib tashlash uchun maydonni tozalang va saqlang.","Можно вставить ссылку на профиль или указать @имя.":"Profil havolasini yoki @foydalanuvchi nomini kiriting.","Сохранить контакты":"Kontaktlarni saqlash","Повторить загрузку":"Qayta yuklash","Загружаем контакты…":"Kontaktlar yuklanmoqda…","Контакты обновлены на сайте.":"Saytdagi kontaktlar yangilandi.","Не удалось сохранить контакты. Проверьте ссылки и повторите.":"Kontaktlar saqlanmadi. Havolalarni tekshirib qayta urinib ko‘ring.","Не удалось загрузить контакты.":"Kontaktlar yuklanmadi.","Проверьте ссылку на профиль Telegram.":"Telegram profilingiz havolasini tekshiring.","Проверьте ссылку на профиль Instagram.":"Instagram profilingiz havolasini tekshiring.","Штука":"Dona","Пара":"Juft","Набор":"To‘plam","Упаковка":"Qadoq","Миллилитр":"Millilitr","Грамм":"Gramm","Литр":"Litr","Килограмм":"Kilogramm","Минимальный остаток":"Eng kam qoldiq","Единица измерения":"O‘lchov birligi","Выходной":"Dam olish kuni","Вне смены":"Smenadan tashqari","Нет услуги":"Xizmat mavjud emas","Недоступен":"Mavjud emas","На это время нет подходящего мастера.":"Bu vaqtga mos usta yo‘q.","У мастера выходной. Выберите другого мастера.":"Usta dam oladi. Boshqa ustani tanlang.","Визит выходит за пределы смены. Выберите другого мастера.":"Tashrif smenaga sig‘maydi. Boshqa ustani tanlang.","Другой аккаунт":"Boshqa hisob","Выйти":"Chiqish","Профиль":"Profil","О себе":"Men haqimda","Фото и портфолио":"Rasmlar va portfolio","Персонализация":"Shaxsiy sozlamalar","Сменить пароль":"Parolni o‘zgartirish","Вход для команды":"Jamoa uchun kirish","Повторить вход":"Qayta kirish","Установите пароль для входа в кабинет мастера. Используйте минимум 12 символов.":"Usta kabinetiga kirish uchun kamida 12 belgili parol o‘rnating.","Новый пароль":"Yangi parol","Повторите пароль":"Parolni takrorlang","Установить пароль":"Parol o‘rnatish","Вернуться ко входу":"Kirishga qaytish","Мастерам доступны свои записи, администратору — расписание всей студии.":"Ustalar o‘z yozuvlarini, administrator butun studiya jadvalini ko‘radi.","Электронная почта":"Elektron pochta","Пароль":"Parol","Запомнить меня на этом устройстве":"Shu qurilmada eslab qolish","Отдельный вход: сохранённый аккаунт в других вкладках не изменится.":"Alohida kirish boshqa oynalardagi hisobga ta’sir qilmaydi.","Вход сохранится без ограничения по времени. Используйте только на личном устройстве.":"Kirish muddatsiz saqlanadi. Faqat shaxsiy qurilmada foydalaning.","Войти":"Kirish","На сайт студии":"Studiya saytiga","Клиенты":"Mijozlar","К расписанию":"Jadvalga qaytish","Все":"Barchasi","Напоминания":"Eslatmalar","Обновить":"Yangilash","Расписание":"Jadval","Заявки":"Arizalar","Новые":"Yangi","Назначенные":"Tayinlangan","Выполненные":"Bajarilgan","Отменённые":"Bekor qilingan","Заявки с сайта за все даты. В «Новых» видны все заявки без мастера, в том числе за прошлые дни.":"Saytdan kelgan barcha arizalar. Ustasi belgilanmagan eski arizalar ham «Yangi» bo‘limida.","Финансы и статистика":"Moliya va statistika","Сегодня":"Bugun","Неделя":"Hafta","Месяц":"Oy","С":"Dan","По":"Gacha","Обновить отчёт":"Hisobotni yangilash","Чистая прибыль студии":"Studiyaning sof foydasi","Оплачено по визитам":"Tashriflar uchun to‘lovlar","Выполнено визитов":"Yakunlangan tashriflar","Средний чек":"O‘rtacha chek","По мастерам":"Ustalar bo‘yicha","Начисления мастеров":"Ustalarga hisoblangan","Мой процент сейчас":"Hozirgi foizim","Начислено за период":"Davr uchun hisoblangan","Проценты мастеров":"Ustalar foizlari","Введите процент от оплаты для каждого мастера. Новый процент действует только на визиты, завершённые после сохранения.":"Har bir ustaning foizini kiriting. Yangi foiz faqat saqlangandan keyin yakunlangan tashriflarga amal qiladi.","Расходы студии":"Studiya xarajatlari","+ Добавить расход":"+ Xarajat qo‘shish","Дата расхода":"Xarajat sanasi","Сумма, сум":"Summa, so‘m","Категория":"Toifa","Материалы":"Materiallar","Аренда":"Ijara","Коммунальные услуги":"Kommunal xizmatlar","Реклама":"Reklama","Оборудование":"Uskunalar","Налоги":"Soliqlar","Прочее":"Boshqa","Комментарий (необязательно)":"Izoh (ixtiyoriy)","Сохранить":"Saqlash","Закрыть":"Yopish","Расходы за выбранный период":"Davr xarajatlari","Без зарплат мастеров.":"Ustalar maoshisiz.","Назад":"Orqaga","Далее":"Keyingi","Склад":"Ombor","+ Добавить":"+ Qo‘shish","Инструменты":"Asboblar","Единица":"Birlik","шт":"dona","пара":"juft","набор":"to‘plam","уп":"qadoq","мл":"ml","г":"g","л":"l","кг":"kg","Название":"Nomi","Количество":"Miqdor","Мин. остаток":"Eng kam qoldiq","Цена за единицу, сум":"Birlik narxi, so‘m","Комментарий":"Izoh","Новая покупка · учесть в расходах":"Yangi xarid · xarajatga kiritish","Отмена":"Bekor qilish","Все позиции":"Barcha mahsulotlar","Заканчивается":"Tugayapti","Удалённые":"O‘chirilgan","История":"Tarix","Выплаты мастерам":"Ustalarga to‘lovlar","За всё время":"Barcha vaqt","Услуги и цены":"Xizmatlar va narxlar","Отметьте доступные услуги в профиле мастера. Здесь можно изменить стоимость и длительность каждой услуги.":"Usta profilida xizmatlarni belgilang. Bu yerda ularning narxi va davomiyligini o‘zgartirish mumkin.","Показывать цены на сайте":"Narxlarni saytda ko‘rsatish","Оставьте цену пустой, если её нужно уточнить. Ноль означает бесплатную услугу. Время указывается в минутах.":"Narxni aniqlash kerak bo‘lsa, bo‘sh qoldiring. Nol bepul xizmatni anglatadi. Vaqt daqiqalarda.","Сохранить прайс":"Narxlarni saqlash","Сбросить правки":"O‘zgarishlarni bekor qilish","Загрузить заново":"Qayta yuklash","Управление сотрудниками":"Xodimlarni boshqarish","Создайте профиль и передайте личную ссылку мастеру. Пароль мастер задаст самостоятельно.":"Profil yarating va shaxsiy havolani ustaga bering. Parolni usta o‘zi belgilaydi.","Добавить мастера":"Usta qo‘shish","Новый мастер":"Yangi usta","Карточка на сайте":"Saytdagi profil","Имя мастера":"Usta ismi","Отчество · необязательно":"Otasining ismi · ixtiyoriy","Почта для входа":"Kirish pochtasi","Услуги мастера":"Usta xizmatlari","Фото профиля · по желанию":"Profil rasmi · ixtiyoriy","Имя, услуги и фото появятся на сайте. Почта останется в кабинете.":"Ism, xizmatlar va rasm saytda ko‘rinadi. Pochta kabinetda qoladi.","Создать и получить ссылку":"Yaratish va havola olish","Личная ссылка для установки пароля":"Parol o‘rnatish uchun shaxsiy havola","Письмо не отправляется. Передайте ссылку только этому мастеру в личном сообщении. Если она истекла, создайте новую.":"Xat yuborilmaydi. Havolani faqat shu ustaga shaxsiy xabarda bering. Muddati o‘tsa yangisini yarating.","Скопировать ссылку":"Havolani nusxalash","Скрыть":"Yashirish","Создать с паролем вручную":"Parolni qo‘lda belgilash","Имя и отчество мастера":"Ustaning ismi va otasining ismi","Почта мастера":"Usta pochtasi","Пароль для входа":"Kirish paroli","От 12 символов. Проверьте почту и передайте пароль мастеру лично. Письмо не отправляется.":"Kamida 12 belgi. Pochtani tekshiring va parolni ustaga shaxsan bering. Xat yuborilmaydi.","Создать аккаунт":"Hisob yaratish","Завтра":"Ertaga","Мой профиль и портфолио":"Profilim va portfoliom","Фото":"Rasm","Фото профиля":"Profil rasmi","Выбрать аватар":"Avatar tanlash","Сохранить аватар":"Avatarni saqlash","Удалить":"O‘chirish","Добавить работы":"Ishlar qo‘shish","Выбрать фотографии":"Rasmlarni tanlash","Можно выбрать несколько сразу · до 15 МБ каждое":"Bir nechta rasm tanlash mumkin · har biri 15 MB gacha","Опубликовать работы":"Ishlarni e’lon qilish","Мои работы":"Ishlarim","Сначала новые · порядок можно менять":"Avval yangilari · tartibni o‘zgartirish mumkin","Пока нет работ. Добавьте первые фотографии.":"Hozircha ishlar yo‘q. Birinchi rasmlarni qo‘shing.","Показать ещё":"Yana ko‘rsatish","Имя в кабинете":"Kabinetdagi ism","Телефон":"Telefon","Эти данные видны только в вашем кабинете. Имя на сайте и в расписании студии останется прежним.":"Bu ma’lumotlar faqat kabinetingizda ko‘rinadi. Sayt va studiya jadvalidagi ism o‘zgarmaydi.","Сохранить данные":"Ma’lumotlarni saqlash","Текущий пароль":"Joriy parol","Не менее 10 символов":"Kamida 10 belgi","Повторите новый пароль":"Yangi parolni takrorlang","Цветовая тема":"Rang mavzusi","MIRA · розовая":"MIRA · pushti","Шалфей · зелёная":"Mavrak · yashil","Лаванда · сиреневая":"Lavanda · binafsha","Песочная · бежевая":"Qum · och jigarrang","Шалфей":"Mavrak","Лаванда":"Lavanda","Песочная":"Qum","Размер интерфейса":"Interfeys o‘lchami","Обычный":"Oddiy","Компактный":"Ixcham","По умолчанию":"Standart","График работы":"Ish jadvali","Время Ташкента. Изменения касаются новых заявок. Существующие записи сохранятся.":"Toshkent vaqti. O‘zgarishlar yangi arizalar uchun amal qiladi. Mavjud yozuvlar saqlanadi.","Мастер":"Usta","Отдельные даты":"Alohida sanalar","Для отпуска или разовой смены укажите дату. Она важнее графика недели.":"Ta’til yoki alohida smena uchun sanani kiriting. Shu kun uchun haftalik jadval o‘rniga alohida jadval ishlaydi.","Добавить дату":"Sana qo‘shish","Дата смены":"Smena sanasi","Сохранение не подтверждено. Проверьте соединение.":"Saqlash tasdiqlanmadi. Internet aloqasini tekshiring.","Повторить":"Qayta urinish","Обновить график":"Jadvalni yangilash","Понедельник":"Dushanba","Вторник":"Seshanba","Среда":"Chorshanba","Четверг":"Payshanba","Пятница":"Juma","Суббота":"Shanba","Воскресенье":"Yakshanba","Выходной":"Dam olish kuni","Начало":"Boshlanishi","Конец":"Tugashi","Убрать дату":"Sanani olib tashlash","Сохраните изменения.":"O‘zgarishlarni saqlang.","Загружаем график…":"Jadval yuklanmoqda…","График уже изменён. Обновите его.":"Jadval o‘zgargan. Uni yangilang.","Проверьте время смены.":"Smena vaqtini tekshiring.","Нет активных мастеров.":"Faol ustalar yo‘q.","График сохранён.":"Jadval saqlandi.","Не удалось обновить график. Попробуйте ещё раз.":"Jadvalni yangilab bo‘lmadi. Qayta urinib ko‘ring.","Сбросить несохранённые изменения?":"Saqlanmagan o‘zgarishlar bekor qilinsinmi?","Эта дата уже добавлена.":"Bu sana allaqachon qo‘shilgan.","Конец смены должен быть позже начала.":"Smena tugash vaqti boshlanishidan keyin bo‘lishi kerak.","Подтвердить":"Tasdiqlash","Моё расписание":"Mening jadvalim","Вся студия":"Butun studiya","Администратор":"Administrator","Только мои записи":"Faqat mening yozuvlarim","Все мастера и записи без назначения":"Barcha ustalar va tayinlanmagan yozuvlar","Время Ташкента":"Toshkent vaqti","Только мои визиты":"Faqat mening tashriflarim","по дате записи":"yozuv sanasi bo‘yicha","по дате выполненных визитов":"yakunlangan tashriflar sanasi bo‘yicha","Мои выплаты":"Mening to‘lovlarim","Мои начисления":"Hisoblangan mablag‘larim","Начислено мне за период":"Davr uchun menga hisoblandi","На этот день записей нет.":"Bu kunga yozuvlar yo‘q.","Проверяем сохранённый вход…":"Saqlangan hisob tekshirilmoqda…","Обновляем расписание…":"Jadval yangilanmoqda…","Вы вышли.":"Hisobdan chiqdingiz.","День записи":"Yozuv sanasi","Предыдущий день":"Oldingi kun","Следующий день":"Keyingi kun","Закрыть профиль":"Profilni yopish","Смена пароля":"Parolni o‘zgartirish","Новые пароли не совпадают.":"Yangi parollar mos emas.","Проверьте номер телефона.":"Telefon raqamini tekshiring.","Сохраняем…":"Saqlanmoqda…","Сохранено.":"Saqlandi.","Данные сохранены.":"Ma’lumotlar saqlandi.","Пароль изменён.":"Parol o‘zgartirildi.","Настройки сохранены для вашего аккаунта.":"Sozlamalar hisobingizga saqlandi.","Поиск клиента":"Mijoz qidirish","Клиентов пока нет или измените поиск.":"Mijozlar yo‘q yoki qidiruvni o‘zgartiring.","Поиск":"Qidirish","Поиск по складу":"Ombordan qidirish","Показать на складе":"Omborda ko‘rsatish","Новая позиция":"Yangi mahsulot","Добавьте первый инструмент или материал.":"Birinchi asbob yoki materialni qo‘shing.","Приход":"Kirim","Списать":"Hisobdan chiqarish","Изменить":"Tahrirlash","Восстановить":"Tiklash","Необязательно":"Ixtiyoriy","Загружаем склад…":"Ombor yuklanmoqda…","Например, кусачки":"Masalan, qisqich","Только мои клиенты":"Faqat mening mijozlarim","Добавить услугу":"Xizmat qo‘shish","Цена, сум":"Narx, so‘m","Длительность, мин":"Davomiyligi, daqiqa","Добавляйте свои услуги, устанавливайте цену и длительность.":"Xizmatlarni qo‘shing, narx va davomiylikni belgilang.","Этот профиль скрыт от клиентов.":"Bu profil mijozlardan yashirilgan.","Оставьте цену пустой, если её нужно уточнить.":"Narxni aniqlash kerak bo‘lsa, bo‘sh qoldiring.","За этот период выполненных визитов нет.":"Bu davrda yakunlangan tashriflar yo‘q.","За этот период расходов пока нет.":"Bu davrda xarajatlar yo‘q.","Начислено":"Hisoblandi","Выплачено":"To‘landi","К выплате":"To‘lash kerak","Переплата":"Ortiqcha to‘lov","Выручка":"Tushum","Начислено мастерам":"Ustalarga hisoblandi","Расходы":"Xarajatlar","Сохранить процент":"Foizni saqlash","Сейчас":"Hozir","Нет новых заявок.":"Yangi arizalar yo‘q.","Назначить":"Tayinlash","Выполнено":"Bajarildi","Отменено":"Bekor qilindi","Снять назначение":"Tayinlovni bekor qilish","Карточка клиента":"Mijoz kartasi","Визиты":"Tashriflar","Без мастера":"Ustasiz","Заметки":"Eslatmalar","Отменить":"Bekor qilish","Сохранить изменения":"O‘zgarishlarni saqlash","Для имеющихся запасов или уже учтённых покупок оставьте поле без отметки.":"Mavjud zaxiralar yoki hisobga olingan xaridlar uchun belgini qo‘ymang.","Маникюр":"Manikyur","Педикюр":"Pedikyur","Наращивание ногтей":"Tirnoq uzaytirish","Покрытие гель-лаком":"Gel-lak bilan qoplash","Загружаем настройки…":"Sozlamalar yuklanmoqda…","Загружаем отчёт…":"Hisobot yuklanmoqda…","Загружаем расходы…":"Xarajatlar yuklanmoqda…","Загружаем начисления…":"Hisoblar yuklanmoqda…","Расход сохранён.":"Xarajat saqlandi.","Отменить расход":"Xarajatni bekor qilish","Недостаточно данных":"Ma’lumot yetarli emas","По внесённым данным. Укажите налоги в расходах. Начисления мастерам уже вычтены.":"Kiritilgan ma’lumotlar bo‘yicha. Soliqlarni xarajatlarga kiriting. Ustalar haqi allaqachon ayrilgan.","Отменить заявку":"Arizani bekor qilish","Отметить визит как выполненный":"Tashrifni yakunlangan deb belgilash","Запись":"Yozuv","Завершить визит":"Tashrifni yakunlash","Клиент":"Mijoz","Оказанная услуга":"Ko‘rsatilgan xizmat","Введите услугу":"Xizmatni kiriting","Оплачено, сум":"To‘langan, so‘m","Подарок выдан клиенту":"Sovg‘a mijozga berildi","Загружаем данные…":"Ma’lumotlar yuklanmoqda…","Сохранить и завершить":"Saqlash va yakunlash","Укажите услугу.":"Xizmatni kiriting.","Данные клиента":"Mijoz ma’lumotlari","Имя не указано":"Ism kiritilmagan","Подарок выдан":"Sovg‘a berildi","Телефон не указан":"Telefon kiritilmagan","Услуги":"Xizmatlar","Услуга":"Xizmat","При записи":"Yozilish paytida","По прайсу":"Narxnoma bo‘yicha","Дата":"Sana","Время":"Vaqt","Вы":"Siz","Не назначен":"Tayinlanmagan","Пожелание":"Istak","Позвонить":"Qo‘ng‘iroq qilish","Написать в Telegram":"Telegramda yozish","Мастер для записи":"Yozuv uchun usta","Выберите мастера выше.":"Yuqoridan ustani tanlang.","Мастер назначен.":"Usta tayinlandi.","Выберите дату.":"Sanani tanlang.","Загружаем заявки…":"Arizalar yuklanmoqda…","Запланировано":"Rejalashtirilgan","Мастер назначен":"Usta tayinlandi","Новая заявка":"Yangi ariza","Открыть карточку клиента":"Mijoz kartasini ochish","В этом разделе пока нет заявок.":"Bu bo‘limda hozircha arizalar yo‘q.","Войдите снова.":"Qayta kiring.","Введите имя.":"Ismni kiriting.","Проверяем доступ…":"Kirish tekshirilmoqda…","Проверьте почту и пароль.":"Pochta va parolni tekshiring.","Работа":"Ish","↑ Выше":"↑ Yuqoriga","↓ Ниже":"↓ Pastga","Удалить эту работу с сайта?":"Bu ish saytdan o‘chirilsinmi?","Фото удалено.":"Rasm o‘chirildi.","Порядок сохранён.":"Tartib saqlandi.","Аватар сохранён.":"Avatar saqlandi.","Подождите…":"Kutib turing…","Профиль мастера":"Usta profili","Создать новую карточку":"Yangi karta yaratish","Выберите карточку":"Kartani tanlang","Доступ закрыт":"Kirish yopilgan","Активен":"Faol","Новая ссылка":"Yangi havola","Закрыть доступ":"Kirishni yopish","Включить доступ":"Kirishga ruxsat berish","Ссылка скопирована.":"Havola nusxalandi.","Изменения сохранены.":"O‘zgarishlar saqlandi.","Первый вход":"Birinchi kirish","Пароли не совпадают.":"Parollar mos emas.","Часы":"Soat","Минуты":"Daqiqa","Предыдущий месяц":"Oldingi oy","Следующий месяц":"Keyingi oy","До первого визита":"Birinchi tashrifgacha","Новичок":"Yangi","Искра":"Uchqun","Сияние":"Yog‘du","Жемчуг":"Marvarid","Серебро":"Kumush","Золото":"Oltin","Сапфир":"Yoqut","Рубин":"Qizil yoqut","Бриллиант":"Olmos","Легенда MIRA":"MIRA afsonasi","Связать с карточкой клиента":"Mijoz kartasiga bog‘lash","Найти карточку":"Kartani topish","Имя или телефон":"Ism yoki telefon","Сохранить связь":"Bog‘lanishni saqlash","Без телефона":"Telefonsiz","Загружаем историю…":"Tarix yuklanmoqda…","Повторить":"Qayta urinish","Есть невыданный сюрприз":"Berilmagan sovg‘a bor","Нет подходящих напоминаний.":"Mos eslatmalar yo‘q.","Сумма не указана":"Summa kiritilmagan","‹ К списку":"‹ Ro‘yxatga","Ваших визитов":"Sizdagi tashriflar","Всего визитов":"Jami tashriflar","Всего визитов в MIRA":"MIRA’dagi jami tashriflar","Уровень MIRA":"MIRA darajasi","До следующего сюрприза":"Keyingi sovg‘agacha","Оплачено":"To‘langan","Не указано":"Ko‘rsatilmagan","Последний визит":"Oxirgi tashrif","Сведения о клиенте":"Mijoz haqida","История посещений":"Tashriflar tarixi","Посмотреть фото":"Rasmni ko‘rish","Скрыть фото":"Rasmni yashirish","Заметки мастера":"Usta izohlari","Название услуги":"Xizmat nomi","Например, дизайн ногтей":"Masalan, tirnoq dizayni","Новая услуга":"Yangi xizmat","Не задана":"Belgilanmagan","Убрать строку":"Qatorni olib tashlash","скрыт от клиентов":"mijozlardan yashirilgan","Загружаем прайс…":"Narxlar yuklanmoqda…","Изменения ещё не сохранены.":"O‘zgarishlar hali saqlanmagan.","Цена уточняется":"Narx aniqlashtiriladi","Считаем…":"Hisoblanmoqda…","Убыток студии":"Studiya zarari","Прочие расходы":"Boshqa xarajatlar","Не полностью":"To‘liq emas","Нет данных":"Ma’lumot yo‘q","Всего начислено мастерам":"Ustalarga jami hisoblandi","Процент сохранён.":"Foiz saqlandi.","Когда выдали деньги":"To‘lov sanasi","Выдано, сум":"Berildi, so‘m","Записать выплату":"To‘lovni saqlash","Отметить выплату":"To‘lovni belgilash","Добавление":"Qo‘shish","Списание":"Hisobdan chiqarish","Удаление":"O‘chirish","Восстановление":"Tiklash","Изменение":"O‘zgartirish","Нет удалённых позиций.":"O‘chirilgan mahsulotlar yo‘q.","Запасов достаточно.":"Zaxira yetarli.","В этой категории пока пусто.":"Bu toifa hozircha bo‘sh.","Операций пока нет.":"Amallar yo‘q.","Позиция восстановлена.":"Mahsulot tiklandi.","Ничего не найдено.":"Hech narsa topilmadi.","Позиция перемещена в «Удалённые».":"Mahsulot «O‘chirilgan» bo‘limiga o‘tkazildi.","Сохранено. Покупка учтена в расходах.":"Saqlandi. Xarid xarajatlarga kiritildi."};
+const panelWords={
+ "Не удалось подтвердить изменения. Проверьте фото.":"O‘zgarishlar tasdiqlanmadi. Rasmni tekshiring.",
+ "Фото сайта": "Sayt rasmlari",
+ "Стили работ": "Ish uslublari",
+ "Выберите раздел и проверьте фото перед публикацией. Используйте только снимки, которые можно разместить на сайте.": "Bo‘limni tanlang va joylashdan oldin rasmni tekshiring. Faqat e’lon qilishga ruxsat berilgan rasmlardan foydalaning.",
+ "Выберите мастера и укажите стиль каждой работы. Изменения сохраняются сразу.": "Ustani tanlang va har bir ishning uslubini belgilang. O‘zgarishlar darhol saqlanadi.",
+ "Раздел": "Bo‘lim",
+ "Выбрать фото": "Rasm tanlash",
+ "Подпись к фото": "Rasm izohi",
+ "JPEG, PNG или WebP до 15 МБ": "JPEG, PNG yoki WebP, 15 MB gacha",
+ "Опубликовать фото": "Rasmni joylash",
+ "Вернуть исходное фото": "Asl rasmni qaytarish",
+ "Главная": "Bosh sahifa",
+ "О нас": "Biz haqimizda",
+ "Маникюр": "Manikyur",
+ "Гель-лак": "Gel-lak",
+ "Наращивание": "Tirnoq uzaytirish",
+ "Педикюр": "Pedikyur",
+ "Стиль": "Uslub",
+ "Без стиля": "Uslubsiz",
+ "Нюд": "Nyud",
+ "Молочный": "Sutrang",
+ "Вишня": "Olcha",
+ "Френч": "French",
+ "Сияние": "Jilo",
+ "Минимализм": "Minimalizm",
+ "Сохранение…": "Saqlanmoqda…",
+ "Стиль сохранён": "Uslub saqlandi",
+ "Не удалось сохранить стиль": "Uslub saqlanmadi",
+ "Сейчас используется исходное фото.": "Hozir asl rasm ko‘rsatilmoqda.",
+ "Не удалось загрузить фото. Откройте раздел заново.": "Rasm yuklanmadi. Bo‘limni qayta oching.",
+ "Предпросмотр. Фото ещё не опубликовано.": "Ko‘rib chiqish. Rasm hali joylanmagan.",
+ "Выберите JPEG, WebP или PNG до 15 МБ": "15 MB gacha JPEG, WebP yoki PNG tanlang",
+ "Сначала выберите фото.": "Avval rasm tanlang.",
+ "Уберите знаки < и > из подписи.": "Izohdan < va > belgilarini olib tashlang.",
+ "Исходное фото восстановлено.": "Asl rasm tiklandi.",
+ "Фото опубликовано.": "Rasm joylandi.",
+ "Не удалось сохранить фото. Попробуйте снова.": "Rasm saqlanmadi. Qayta urinib ko‘ring.",
+ "Загрузка работ…": "Ishlar yuklanmoqda…",
+ "Нет доступных мастеров.": "Ustalar mavjud emas.",
+ "У мастера пока нет работ.": "Ustaning ishlari hali yo‘q.",
+ "Показать ещё работы": "Yana ishlarni ko‘rsatish",
+ "Не удалось загрузить работы.": "Ishlar yuklanmadi.",
+ "Не удалось загрузить мастеров. Откройте раздел заново.": "Ustalar yuklanmadi. Bo‘limni qayta oching.",
+ "Работа 1": "Ish 1",
+ "Работа 2": "Ish 2",
+ "Работа 3": "Ish 3",
+ "Работа 4": "Ish 4",
+ "Работа 5": "Ish 5",
+ "Работа 6": "Ish 6",
+ "Атмосфера 1": "Muhit 1",
+ "Атмосфера 2": "Muhit 2",
+ "Атмосфера 3": "Muhit 3"
+};
 const uiLocale=get('uiLocale'),localeOriginal=new WeakMap();
 function translateView(node){
  if(node.nodeType===3){
@@ -4310,7 +4422,7 @@ function translateView(node){
   if(!parent||parent.closest('script,style,textarea,[data-verbatim],#profileName,#rosterSelect,#ownLogin'))return;
   const prior=localeOriginal.get(node);
   const raw=prior&&prior.display===node.data?prior.raw:node.data;
-  const display=uiLocale.value==='uz'?translateLabel(raw):raw;
+  const display=uiLocale.value==='uz'?translateLabel(raw,parent):raw;
   if(display!==node.data){localeOriginal.set(node,{raw,display});node.data=display}
   return;
  }
@@ -4320,17 +4432,19 @@ function translateView(node){
   if(!node.hasAttribute(key))continue;
   const old=localeOriginal.get(node)||{},prev=old[key],now=node.getAttribute(key);
   const raw=prev&&prev.display===now?prev.raw:now;
-  const display=uiLocale.value==='uz'?translateLabel(raw):raw;
+  const display=uiLocale.value==='uz'?translateLabel(raw,node):raw;
   if(now!==display){old[key]={raw,display};localeOriginal.set(node,old);node.setAttribute(key,display)}
  }
  for(const child of node.childNodes)translateView(child);
 }
-function translateLabel(raw){
+function translateLabel(raw,element){
+ if(Object.hasOwn(panelWords,raw.trim())&&element?.closest('.studioPanel,.workStyle'))return raw.replace(raw.trim(),panelWords[raw.trim()]);
  const one=s=>{const word=s.trim();return Object.hasOwn(uiWords,word)?s.replace(word,uiWords[word]):s};
  if(Object.hasOwn(uiWords,raw.trim()))return one(raw);
  return raw.split(/( · |\. (?=[А-Я]))/).map((v,i,a)=>a[i+1]==='. '?one(v+'.').replace(/\.$/,''):one(v)).join('').replace(/(\d) сум\b/gu,'$1 so‘m').replace(/(\d) сум(?=$|\s)/g,'$1 so‘m');
 }
 function changeUI(){
+ get('imageSample').alt=uiLocale.value==='uz'?'Rasmni ko‘rish':'Предпросмотр фото';
  insPaint();paintBell();
  document.documentElement.lang=uiLocale.value;
  for(const el of document.querySelectorAll('[data-stock-ru]'))el.textContent=uiLocale.value==='uz'?el.dataset.stockUz:el.dataset.stockRu;
@@ -4505,17 +4619,23 @@ const studioSettings=(()=>{
    if(field.tagName==='TEXTAREA')field.rows=key==='about'?6:3;
    if(shared){field.autocapitalize='none';field.spellcheck=false}
    if(key==='phone')field.type='tel';
-   field.oninput=()=>{dirty=true;status.textContent='';field.setCustomValidity('')}
+   field.oninput=()=>{dirty=true;notify();if(invalid?.field===field)invalid=null;field.setCustomValidity('')}
+ }
+ let notice=[],invalid=null;
+ function notify(...pair){
+   notice=pair;status.textContent=pair.length?t(...pair):'';
  }
  function translate(){
+   notify(...notice);
+   if(invalid)invalid.field.setCustomValidity(t(...invalid.pair));
    const words={
-    Title:['Управление сайтом','Saytni boshqarish'],Photos:['Фото сайта','Sayt rasmlari'],Rates:['Услуги и цены','Xizmatlar va narxlar'],Visit:['Открыть сайт ↗','Saytni ochish ↗'],
+    Title:['Управление сайтом','Saytni boshqarish'],Photos:['Фото сайта','Sayt rasmlari'],Rates:['Услуги и цены','Xizmatlar va narxlar'],Visit:['Открыть сайт ↗','Saytni ochish ↗'],
     Tip:['После сохранения эти сведения увидят посетители сайта. Указывайте только публичные контакты.','Saqlangandan so‘ng ma’lumotlar saytda ko‘rinadi. Faqat ochiq aloqa ma’lumotlarini yozing.'],
     Common:['Контакты и логотип','Aloqa va logotip'],Text:['Тексты сайта','Sayt matnlari'],LangLabel:['Язык текста','Matn tili'],
     LinkHint:['Для соцсетей подойдёт @имя или ссылка на профиль. Для карты вставьте ссылку из Google, Яндекс, 2ГИС или Apple Maps. Пустые контакты скроются.','Ijtimoiy tarmoq uchun @nom yoki profil havolasini kiriting. Google, Yandex, 2GIS yoki Apple Maps havolasini qo‘ying. Bo‘sh joylar yashiriladi.'],
     Fallback:['Можно заполнить все четыре языка перед сохранением. Если перевода нет, покажем русский текст. Чтобы убрать акцию, очистите её на всех языках.','Saqlashdan oldin to‘rt tilda yozish mumkin. Tarjima bo‘lmasa, ruscha matn ko‘rinadi. Aksiyani olib tashlash uchun barcha tillarda o‘chiring.'],
     HoursHint:['Здесь меняется текст на сайте. Доступное время записи задаётся в разделе «График работы».','Bu yerda faqat saytdagi matn o‘zgaradi. Bo‘sh vaqtlar «Ish jadvali» bo‘limida belgilanadi.'],
-    LogoLabel:['Логотип · PNG, JPEG или WebP','Logotip · PNG, JPEG yoki WebP'],Default:['Вернуть исходный логотип','Asl logotipni qaytarish'],
+    Pick:['Выбрать логотип','Logotip tanlash'],LogoLabel:['Логотип · PNG, JPEG или WebP до 10 МБ','Logotip · PNG, JPEG yoki WebP, 10 MB gacha'],Default:['Вернуть исходный логотип','Asl logotipni qaytarish'],
     Save:['Сохранить на сайте','Saytda saqlash'],Reload:['Загрузить заново','Qayta yuklash']};
    for(const [key,v] of Object.entries(words))get('si'+key).textContent=t(...v);
    for(const [key,d] of Object.entries(defs))labels[key].textContent=t(d[0],d[1]);
@@ -4523,7 +4643,7 @@ const studioSettings=(()=>{
  function lock(v){busy=v;form.inert=v;reload.disabled=v;get('siSave').disabled=v;form.setAttribute('aria-busy',String(v))}
  function paintLogo(){logo.hidden=!row?.logo;get('siDefault').hidden=logo.hidden;if(logo.hidden)logo.removeAttribute('src');else logo.src=row.logo}
  function draw(){
-   locale.value=lang;
+   invalid=null;locale.value=lang;
    for(const [key,f] of Object.entries(inputs)){
     f.value=(common.includes(key)?row.info:row.info[lang])[key]||'';
     f.setCustomValidity('')
@@ -4535,19 +4655,19 @@ const studioSettings=(()=>{
  }
  locale.onchange=()=>{if(!row)return;capture();lang=locale.value;draw()};
  function wipe(){
-   epoch++;row=null;dirty=false;form.reset();form.hidden=true;el.open=false;el.hidden=true;status.textContent='';paintLogo();lock(false);
+   epoch++;invalid=null;row=null;dirty=false;form.reset();form.hidden=true;el.open=false;el.hidden=true;notify();paintLogo();lock(false);
  }
  async function load(){
    const user=session;if(user?.role!=='admin'||busy)return;
    if(dirty&&!await miraConfirm(t('Отменить несохранённые изменения?','Saqlanmagan o‘zgarishlar bekor qilinsinmi?')))return;
    if(session!==user)return;
-   const seq=++epoch;lock(true);status.textContent=t('Загружаем…','Yuklanmoqda…');
+   const seq=++epoch;lock(true);notify('Загружаем…','Yuklanmoqda…');
    try{
     const [record]=await request('/rest/v1/mira_site_info?select=info,revision,logo&id=eq.1',user.access_token);
     if(user!==session||seq!==epoch)return;
     if(!record?.info?.ru)throw Error();
-    row=record;lang=get('uiLocale').value==='uz'?'uz':'ru';dirty=false;file.value='';draw();form.hidden=false;status.textContent=''
-   }catch{if(seq===epoch)status.textContent=t('Не удалось загрузить данные. Попробуйте снова.','Yuklashda xato. Qayta urinib ko‘ring.')}
+    row=record;lang=get('uiLocale').value==='uz'?'uz':'ru';dirty=false;file.value='';draw();form.hidden=false;notify()
+   }catch{if(seq===epoch)notify('Не удалось загрузить данные. Попробуйте снова.','Yuklashda xato. Qayta urinib ko‘ring.')}
    finally{if(seq===epoch)lock(false)}
  }
  function social(value,ig){
@@ -4557,8 +4677,8 @@ const studioSettings=(()=>{
     if(ig)return /^[a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?$/i.test(v)&&!v.includes('..')?v:null;
     return /^[a-z][a-z0-9_]{4,31}$/i.test(v)?v:null
  }
- function fail(k,message,l=lang){
-   lang=l;draw();const f=inputs[k];f.setCustomValidity(message);status.textContent=message;f.focus();f.reportValidity()
+ function fail(k,pair,l=lang){
+   lang=l;draw();const f=inputs[k];invalid={field:f,pair};f.setCustomValidity(t(...pair));notify(...pair);f.focus();f.reportValidity()
  }
  const allowedMap=/^https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.(?:com|uz)\/|(?:www\.)?google\.(?:com|uz)\/maps(?:\/|\?)|(?:www\.)?yandex\.(?:uz|ru|com)\/(?:maps|navi|profile)\/|yandex\.by\/maps\/|ya\.ru\/maps\/|(?:www\.)?2gis\.(?:uz|ru|com)\/|go\.2gis\.com\/|2gis\.page\.link\/|maps\.apple\.com\/)[^\s<>]+$/;
  form.onsubmit=async e=>{
@@ -4566,26 +4686,26 @@ const studioSettings=(()=>{
    if(!row||user?.role!=='admin'||busy)return;
    capture();const v=row.info;
    for(const k of ['instagram','telegram']){
-     const name=social(v[k],k==='instagram');if(name===null)return fail(k,t('Проверьте имя профиля.','Profil nomini tekshiring.'));v[k]=name
+     const name=social(v[k],k==='instagram');if(name===null)return fail(k,['Проверьте имя профиля.','Profil nomini tekshiring.']);v[k]=name
    }
    v.phone=v.phone.replace(/[\s()–-]/g,'');
-   if(v.phone&&!/^\+[1-9]\d{7,14}$/.test(v.phone))return fail('phone',t('Укажите номер с плюсом и кодом страны.','+ va davlat kodi bilan kiriting.'));
-   if(v.map&&!allowedMap.test(v.map))return fail('map',t('Вставьте ссылку на карту с https://','Xarita havolasini https:// bilan kiriting.'));
+   if(v.phone&&!/^\+[1-9]\d{7,14}$/.test(v.phone))return fail('phone',['Укажите номер с плюсом и кодом страны.','+ va davlat kodi bilan kiriting.']);
+   if(v.map&&!allowedMap.test(v.map))return fail('map',['Вставьте ссылку на карту с https://','Xarita havolasini https:// bilan kiriting.']);
    for(const code of ['ru','uz','en','tr'])for(const [k,val] of Object.entries(v[code])){
-    if(code==='ru'&&['headline','intro','aboutTitle','about'].includes(k)&&!val)return fail(k,t('Заполните основной текст на русском.','Rus tilida asosiy matnni kiriting.'),code);
-    if(/[<>]/.test(val))return fail(k,t('Уберите символы < и >.','< va > belgilarini olib tashlang.'),code)
+    if(code==='ru'&&['headline','intro','aboutTitle','about'].includes(k)&&!val)return fail(k,['Заполните основной текст на русском.','Rus tilida asosiy matnni kiriting.'],code);
+    if(/[<>]/.test(val))return fail(k,['Уберите символы < и >.','< va > belgilarini olib tashlang.'],code)
    }
    const seq=epoch;
    if(!await miraConfirm(t('Опубликовать изменения для всех посетителей сайта?','O‘zgarishlar barcha tashrif buyuruvchilar uchun e’lon qilinsinmi?'))||user!==session||seq!==epoch)return;
-   lock(true);status.textContent=t('Сохраняем…','Saqlanmoqda…');
+   lock(true);notify('Сохраняем…','Saqlanmoqda…');
    try{
     const rev=await request('/rest/v1/rpc/mira_publish_studio',user.access_token,{expected_revision:row.revision,content:v,mark:row.logo});
     if(user!==session||seq!==epoch)return;
-    if(rev===0){status.textContent=t('Сайт уже изменён в другой вкладке. Скопируйте свой текст и загрузите свежие данные.','Boshqa oynada ma’lumotlar o‘zgargan. Matningizni nusxalang va qayta yuklang.');return}
+    if(rev===0){notify('Сайт уже изменён в другой вкладке. Скопируйте свой текст и загрузите свежие данные.','Boshqa oynada ma’lumotlar o‘zgargan. Matningizni nusxalang va qayta yuklang.');return}
     if(rev!==row.revision+1)throw Error();
-    row.revision=rev;dirty=false;draw();status.textContent=t('Сохранено. Изменения опубликованы на сайте.','Saqlandi. O‘zgarishlar saytda e’lon qilindi.');
+    row.revision=rev;dirty=false;draw();notify('Сохранено. Изменения опубликованы на сайте.','Saqlandi. O‘zgarishlar saytda e’lon qilindi.');
     try{localStorage.setItem('mira-site-updated',String(rev))}catch{}
-   }catch{if(seq===epoch)status.textContent=t('Не удалось подтвердить сохранение. Проверьте подключение и данные.','Saqlash tasdiqlanmadi. Aloqa va ma’lumotlarni tekshiring.')}
+   }catch{if(seq===epoch)notify('Не удалось подтвердить сохранение. Проверьте подключение и данные.','Saqlash tasdiqlanmadi. Aloqa va ma’lumotlarni tekshiring.')}
    finally{if(seq===epoch)lock(false)}
  };
  file.onchange=async()=>{
@@ -4600,11 +4720,11 @@ const studioSettings=(()=>{
          canvas.width=Math.max(1,Math.round(img.width*r));canvas.height=Math.max(1,Math.round(img.height*r));
          canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
          const src=canvas.toDataURL('image/png');
-         if(src.length<=240000){if(seq===epoch){row.logo=src;dirty=true;paintLogo();status.textContent=''}return}
+         if(src.length<=240000){if(seq===epoch){row.logo=src;dirty=true;paintLogo();notify()}return}
        }
        throw Error()
      }finally{img.close()}
-   }catch{if(seq===epoch)status.textContent=t('Выберите PNG, JPEG или WebP до 10 МБ.','10 MB gacha PNG, JPEG yoki WebP tanlang.')}
+   }catch{if(seq===epoch)notify('Выберите PNG, JPEG или WebP до 10 МБ.','10 MB gacha PNG, JPEG yoki WebP tanlang.')}
    finally{if(seq===epoch){file.value='';lock(false)}}
  };
  get('siDefault').onclick=()=>{if(row){row.logo=null;dirty=true;paintLogo()}};
