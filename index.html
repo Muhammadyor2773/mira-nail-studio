@@ -966,8 +966,8 @@ function markShift(){
 }
 function syncShifts(){
  const field=form.elements.artist;
- if(workHours&&field.value&&!onDuty(field.value)){field.value='';shiftNotice=true}
- for(const card of document.querySelectorAll('#profiles article[data-slug]'))card.hidden=!onDuty(card.dataset.slug);
+ if(workHours)shiftNotice=!!field.value&&!onDuty(field.value);
+ // Public profiles and portfolios remain visible on days off. The picker enforces the shift.
  for(const opt of Array.from(field.options).slice(1))opt.hidden=!onDuty(opt.value);
 }
 let hoursBusy=false,profilesVisible=false,hoursTimer;
@@ -989,7 +989,7 @@ async function readHours(force=false,background=false){
  const seq=++workSeq;
  const previous=workHours,previousDay=workDay;
  workDay=d;workFailed=false;
- if(!background||previousDay!==d)shiftNotice=false;
+ if(previousDay!==d)shiftNotice=false;
  const picker=document.getElementById('artistList');
  const changing=previousDay!==d||!previous;
  if(changing){
@@ -1035,7 +1035,7 @@ function artistTiles(field,box){
     any.onclick=()=>{shiftNotice=false;document.getElementById('serviceHint').textContent='';field.value='';sync();paintServices()};
     const keep=new Set();
  for(const option of Array.from(field.options).slice(1)){
-        if(!onDuty(option.value))continue;
+        if(!onDuty(option.value)&&option.value!==field.value)continue;
   const photo=artists.find(p=>p.slug===option.value)?.photos.find(p=>p.slot===0);
         let tile=[...box.children].find(n=>n.value===option.value);
   if(!tile||tile.tileName!==option.textContent||tile.tilePhoto!==photo?.photo){
@@ -1045,7 +1045,7 @@ function artistTiles(field,box){
   }
         tile.value=option.value;
         const person=artists.find(p=>p.slug===option.value);
-        tile.disabled=!!person?.services && !selectedServices.every(x=>person.services.includes(x));
+        tile.disabled=!onDuty(option.value)||!!person?.services && !selectedServices.every(x=>person.services.includes(x));
         tile.onclick=()=>{shiftNotice=false;document.getElementById('serviceHint').textContent='';field.value=option.value;sync();paintServices()};
         keep.add(tile);
   if(tile.parentNode!==box)box.append(tile);
@@ -1062,12 +1062,12 @@ const rateWords={
 };
 const rw=i=>(rateWords[document.documentElement.lang]||rateWords.ru)[i];
 const qBox=document.getElementById('bundleTotal'),hint=document.getElementById('serviceHint');
-function priceSummary(codes,artist){
+function priceSummary(codes,artist,portfolio=false){
  if(!priceList||!codes.length)return null;
  const combos=[];
  const ids=new Set(priceList.rows.map(r=>r.artist));
  for(const id of ids){
-  if((artist&&id!==artist)||(workHours&&day.value&&!onDuty(id)))continue;
+  if((artist&&id!==artist)||(!portfolio&&workHours&&day.value&&!onDuty(id)))continue;
   const rows=codes.map(code=>priceList.rows.find(r=>r.service===code&&r.artist===id));
   if(rows.some(x=>!x))continue;
   combos.push({name:rows[0].name,time:rows.reduce((v,r)=>v+r.duration,0),price:rows.every(r=>r.cost!=null)?rows.reduce((v,r)=>v+r.cost,0):null});
@@ -1112,7 +1112,7 @@ function syncServiceMenu(){
   miraNode(item,'span',original.lastElementChild.textContent);
   item.onclick=e=>{
    e.preventDefault();selectedServices=[name];f.value=name;
-   if(!priceSummary([name],form.elements.artist.value))form.elements.artist.value='';
+   if(!priceSummary([name],form.elements.artist.value,true))form.elements.artist.value='';
    showBooking();
   };
   menu.insertBefore(item,anchor);
@@ -1248,7 +1248,7 @@ const looks=(()=>{
  async function findWork(artist,id,signal){
    if(!artist)return null;
    const matches=p=>p.slot>0&&p.mira_style===id&&p.photo;
-   const list=artist.photos.filter(matches);
+   const list=(artist.photos||[]).filter(matches);
    if(list.length)return list[Math.floor(Math.random()*list.length)];
    if(!artist.hasMoreWorks)return null;
    try{
@@ -1430,7 +1430,7 @@ function showBooking() {
     else if(day.value<day.min){day.value=day.min;time.value='';}
     clearErrors();
     warning.textContent='';
-    refreshTiles();
+    syncShifts();refreshTiles();
     if(feedback.dataset.message!=='received'){
         stage(false);
         feedback.textContent='';
@@ -1709,7 +1709,7 @@ function renderArtists(){
             serviceLine.className='artistMenu';
             for(const o of form.elements.service.options){
                 if(!person.services.includes(o.value))continue;
-                const summary=priceSummary([o.value],person.slug);
+                const summary=priceSummary([o.value],person.slug,true);
                 const row=miraNode(serviceLine,'span',o.dataset[lang]||o.value);
                 if(summary)miraNode(row,'small',summary.label);
             }
